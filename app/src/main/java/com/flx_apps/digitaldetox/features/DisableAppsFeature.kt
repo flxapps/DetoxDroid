@@ -1,11 +1,13 @@
 package com.flx_apps.digitaldetox.features
 
+import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -295,6 +297,11 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * suspended, so it gets the block screen in every mode. So does an app while Shizuku is not
      * running, which it is not after every reboot until started again: a lock that cannot suspend
      * blocks rather than letting the app through.
+     *
+     * A suspension does not close an app that is open already: the system only stops it from
+     * being started again. So in that mode the app in front gets the block screen as well, or,
+     * without the overlay permission, the home screen. A suspended app cannot come to the front,
+     * so this only happens when its lock took hold while it was open, or the suspension did not.
      */
     private fun enforceOn(context: Context, packageName: String) {
         blockCounter.increment(packageName)
@@ -304,15 +311,26 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             else -> operationMode
         }
         when (mode) {
-            DisableAppsMode.BLOCK -> {
-                blockScreenOver = packageName
-                context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
-                    putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-                })
+            DisableAppsMode.BLOCK -> showBlockScreen(context, packageName)
+            DisableAppsMode.DEACTIVATE -> syncHeldBackApps(context)
+            DisableAppsMode.SUSPEND -> {
+                syncHeldBackApps(context)
+                if (Settings.canDrawOverlays(context)) {
+                    showBlockScreen(context, packageName)
+                } else {
+                    DetoxDroidAccessibilityService.instance?.performGlobalAction(
+                        AccessibilityService.GLOBAL_ACTION_HOME
+                    )
+                }
             }
-
-            DisableAppsMode.DEACTIVATE, DisableAppsMode.SUSPEND -> syncHeldBackApps(context)
         }
+    }
+
+    private fun showBlockScreen(context: Context, packageName: String) {
+        blockScreenOver = packageName
+        context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
+            putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
+        })
     }
 
     /**

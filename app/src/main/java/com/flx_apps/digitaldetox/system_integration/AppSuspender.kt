@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.system_integration
 
+import android.content.pm.ApplicationInfo
+import android.os.Process
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -40,12 +42,17 @@ object AppSuspender {
 
     /**
      * Suspends [packageNames], minus the ones already suspended and DetoxDroid itself.
+     *
+     * "Already suspended" is asked of the system, not of the record: the record also holds apps
+     * whose command failed or that the system refused (the launcher, the dialer, a device admin),
+     * and apps someone else has released since. Skipping those would leave them open for as long
+     * as the lock lasts.
      */
     fun suspend(packageNames: Collection<String>) {
         val targets = packageNames
             .filter { ShizukuUtils.isSafePackageName(it) }
             .filterNot { it == DetoxDroidApplication.appContext.packageName }
-            .minus(suspendedApps)
+            .filter { isInstalledAndNotSuspended(it) }
         if (targets.isEmpty()) return
         if (!isAvailable) {
             Timber.w("Cannot suspend %s, Shizuku is not available", targets)
@@ -80,11 +87,26 @@ object AppSuspender {
         }
     }
 
+    private fun isInstalledAndNotSuspended(packageName: String): Boolean = runCatching {
+        val info = DetoxDroidApplication.appContext.packageManager.getApplicationInfo(packageName, 0)
+        info.flags and ApplicationInfo.FLAG_SUSPENDED == 0
+    }.getOrDefault(false)
+
+    /**
+     * Runs [command] for each of [packages] in the user DetoxDroid runs in. Without `--user` the
+     * package manager acts on the system user, so on a secondary user every command would succeed
+     * and change nothing there. Its exit code does not say whether an app was suspended either: a
+     * refused one still exits with 0 and prints "new suspended state: false".
+     */
     private fun run(command: String, packages: List<String>, onResult: (Boolean) -> Unit) {
-        val script = packages.joinToString("\n") { "$command $it" }
+        val user = Process.myUid() / PER_USER_RANGE
+        val script = packages.joinToString("\n") { "$command --user $user $it" }
         ShizukuUtils.executeCommand(script) { success, output ->
             Timber.i("%s %s: success=%b %s", command, packages, success, output)
             onResult(success)
         }
     }
+
+    /** The span of uids each Android user gets; a uid divided by it is the user id. */
+    private const val PER_USER_RANGE = 100_000
 }
