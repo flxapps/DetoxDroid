@@ -1,8 +1,7 @@
 package com.flx_apps.digitaldetox.system_integration
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
-import android.content.Intent
-import android.os.Handler
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -21,8 +20,7 @@ internal class CommitmentPasswordTamperGuard(
         val hasSwitchLikeControl: Boolean
     )
 
-    private var tamperActionInFlight = false
-    private var lastTamperActionAt = 0L
+    private var lastWarningAt = 0L
     private var lastUninstallBlockAssertionAt = 0L
 
     private val settingsPackages = setOf(
@@ -52,18 +50,18 @@ internal class CommitmentPasswordTamperGuard(
 
         assertUninstallBlockedIfPossible()
         val attemptType = detectTamperAttemptType(accessibilityEvent) ?: return false
-        val now = System.currentTimeMillis()
-        if (tamperActionInFlight || now - lastTamperActionAt < 1500L) {
-            return true
-        }
 
-        tamperActionInFlight = true
-        lastTamperActionAt = now
-
+        // Back closes the page or the dialog first, so Settings opened again from recents does
+        // not show the switch; home then leaves Settings. Every attempt is sent away, also one
+        // right after the last: Settings is back from recents faster than the warning cooldown.
+        service.performGlobalAction(GLOBAL_ACTION_BACK)
         val kickedOut = service.performGlobalAction(GLOBAL_ACTION_HOME)
+
+        val now = System.currentTimeMillis()
+        if (now - lastWarningAt < WARNING_COOLDOWN_MS) return true
+        lastWarningAt = now
         Timber.w("Tamper attempt blocked: $attemptType, kickedOut=$kickedOut")
         showTamperWarning(attemptType)
-        Handler(service.mainLooper).postDelayed({ tamperActionInFlight = false }, 1500L)
         return true
     }
 
@@ -100,10 +98,12 @@ internal class CommitmentPasswordTamperGuard(
                 || snapshot.text.contains("${appPackageName}.system_integration.detoxdroidaccessibilityservice")
         if (!hasDetoxAccessibilityServiceMarker) return false
 
+        // the dialog that confirms switching the service off is a plain dialog window that names it
         val isAccessibilityContext = className.contains("accessibility")
                 || className.contains("toggleaccessibilityservice")
                 || className.contains("accessibilityservicewarning")
                 || className.contains("accessibilitydetails")
+                || className.contains("dialog")
 
         val isServiceToggleOrWarningSurface = snapshot.hasSwitchLikeControl
                 || className.contains("toggleaccessibilityservice")
@@ -184,5 +184,6 @@ internal class CommitmentPasswordTamperGuard(
 
     companion object {
         private const val MAX_WINDOW_SNAPSHOT_NODES = 500
+        private const val WARNING_COOLDOWN_MS = 1500L
     }
 }
