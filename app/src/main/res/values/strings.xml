@@ -58,6 +58,10 @@
 
     <!-- region Common Formats -->
     <string name="duration_minutes">%d min</string>
+    <plurals name="duration_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
     <string name="duration_hoursMinutes">%1$d h %2$d min</string>
     <string name="duration_hours">%d h</string>
     <string name="duration_hours_short">%dh</string>
@@ -668,7 +672,7 @@
     <string name="feature_commitmentPassword_walkthrough_passphrase">Changing them takes your passphrase</string>
     <string name="feature_commitmentPassword_walkthrough_stop">DetoxDroid can\'t be stopped while they\'re locked</string>
     <string name="feature_commitmentPassword_walkthrough_attempts">3 wrong tries pause input for 5 minutes</string>
-    <string name="feature_commitmentPassword_walkthrough_recovery">Forgot it? Recovery takes 24 hours</string>
+    <string name="feature_commitmentPassword_walkthrough_recovery">Forgot it? Recovery takes %s</string>
     <string name="feature_commitmentPassword_walkthrough_next">You get your passphrase on the next step. Keep it somewhere safe.</string>
     <string name="feature_commitmentPassword_walkthrough_proceed">I understand</string>
     <string name="feature_commitmentPassword_generated_title">Your passphrase</string>
@@ -691,16 +695,18 @@
     <string name="feature_commitmentPassword_lockedOut">Too many failed attempts. Try again in %s.</string>
     <string name="feature_commitmentPassword_forgot">Forgot your passphrase?</string>
     <string name="feature_commitmentPassword_recovery_title">Passphrase recovery</string>
-    <string name="feature_commitmentPassword_recovery_message">If you forgot your passphrase, start a 24-hour recovery timer. After it ends, you can reset the passphrase.\n\nSettings stay locked during recovery.</string>
-    <string name="feature_commitmentPassword_recovery_initiate">Start the 24-hour recovery</string>
+    <string name="feature_commitmentPassword_recovery_message">If you forgot your passphrase, start the recovery. It takes %s, then you can reset the passphrase.\n\nSettings stay locked until then.</string>
+    <string name="feature_commitmentPassword_recovery_initiate">Start the recovery</string>
     <string name="feature_commitmentPassword_recovery_inProgress">Recovery in progress</string>
     <string name="feature_commitmentPassword_recovery_timeRemaining">Time remaining: %s</string>
     <string name="feature_commitmentPassword_recovery_ready">Recovery ready</string>
-    <string name="feature_commitmentPassword_recovery_ready_message">The 24-hour waiting period is complete. You can now reset your passphrase.</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">The wait is over. You can reset your passphrase now.</string>
     <string name="feature_commitmentPassword_recovery_channelName">Password recovery</string>
     <string name="feature_commitmentPassword_recovery_channelDescription">Notifications about commitment password recovery</string>
     <string name="feature_commitmentPassword_recovery_cancel">Cancel recovery</string>
     <string name="feature_commitmentPassword_recovery_complete">Reset passphrase</string>
+    <string name="feature_commitmentPassword_recoveryDays">Recovery wait</string>
+    <string name="feature_commitmentPassword_recoveryDays_description">How long a forgotten passphrase takes to reset. While your settings are locked, you can only make it longer.</string>
     <string name="feature_commitmentPassword_disable_title">Disable protection?</string>
     <string name="feature_commitmentPassword_disable_enterPassword">Enter your passphrase to disable Commitment Password.</string>
     <string name="feature_commitmentPassword_disable">Disable protection</string>

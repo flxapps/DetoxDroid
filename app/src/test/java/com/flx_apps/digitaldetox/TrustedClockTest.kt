@@ -115,7 +115,7 @@ class TrustedClockTest {
         setDateForward(2 * DAY)
         reboot(offMs = 0L)
         assertFalse(CommitmentPasswordFeature.isRecoveryReady())
-        pass(CommitmentPasswordFeature.RECOVERY_DURATION_MS)
+        pass(CommitmentPasswordFeature.recoveryDurationMs)
         assertTrue(CommitmentPasswordFeature.isRecoveryReady())
     }
 

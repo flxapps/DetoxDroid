@@ -54,6 +54,10 @@
 
     <!-- region Common Formats -->
     <string name="duration_minutes">%d Min.</string>
+    <plurals name="duration_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
     <string name="duration_hoursMinutes">%1$d Std. %2$d Min.</string>
     <string name="duration_hours">%d Std.</string>
     <string name="duration_hours_short">%dh</string>
@@ -647,7 +651,7 @@
     <string name="feature_commitmentPassword_walkthrough_passphrase">Ändern kannst du sie nur mit deiner Passphrase</string>
     <string name="feature_commitmentPassword_walkthrough_stop">Solange sie gesperrt sind, lässt sich DetoxDroid nicht stoppen</string>
     <string name="feature_commitmentPassword_walkthrough_attempts">Nach 3 falschen Versuchen ist die Eingabe 5 Minuten gesperrt</string>
-    <string name="feature_commitmentPassword_walkthrough_recovery">Vergessen? Die Wiederherstellung dauert 24 Stunden</string>
+    <string name="feature_commitmentPassword_walkthrough_recovery">Vergessen? Die Wiederherstellung dauert %s</string>
     <string name="feature_commitmentPassword_walkthrough_next">Deine Passphrase bekommst du im nächsten Schritt. Leg sie dir irgendwo sicher ab.</string>
     <string name="feature_commitmentPassword_walkthrough_proceed">Verstanden</string>
     <string name="feature_commitmentPassword_generated_title">Deine Passphrase</string>
@@ -670,16 +674,18 @@
     <string name="feature_commitmentPassword_lockedOut">Zu viele Fehlversuche. Versuch\'s in %s noch mal.</string>
     <string name="feature_commitmentPassword_forgot">Passphrase vergessen?</string>
     <string name="feature_commitmentPassword_recovery_title">Passphrase-Wiederherstellung</string>
-    <string name="feature_commitmentPassword_recovery_message">Hast du deine Passphrase vergessen, kannst du einen 24-Stunden-Timer starten. Danach lässt sie sich zurücksetzen.\n\nBis dahin bleiben die Einstellungen gesperrt.</string>
-    <string name="feature_commitmentPassword_recovery_initiate">24-Stunden-Wiederherstellung starten</string>
+    <string name="feature_commitmentPassword_recovery_message">Hast du deine Passphrase vergessen, starte die Wiederherstellung. Sie dauert %s, danach lässt sich die Passphrase zurücksetzen.\n\nBis dahin bleiben die Einstellungen gesperrt.</string>
+    <string name="feature_commitmentPassword_recovery_initiate">Wiederherstellung starten</string>
     <string name="feature_commitmentPassword_recovery_inProgress">Wiederherstellung läuft</string>
     <string name="feature_commitmentPassword_recovery_timeRemaining">Verbleibende Zeit: %s</string>
     <string name="feature_commitmentPassword_recovery_ready">Wiederherstellung bereit</string>
-    <string name="feature_commitmentPassword_recovery_ready_message">Die 24 Stunden sind um. Du kannst deine Passphrase jetzt zurücksetzen.</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">Die Wartezeit ist um. Du kannst deine Passphrase jetzt zurücksetzen.</string>
     <string name="feature_commitmentPassword_recovery_channelName">Passwort-Wiederherstellung</string>
     <string name="feature_commitmentPassword_recovery_channelDescription">Benachrichtigungen zur Wiederherstellung des Commitment-Passworts</string>
     <string name="feature_commitmentPassword_recovery_cancel">Wiederherstellung abbrechen</string>
     <string name="feature_commitmentPassword_recovery_complete">Passphrase zurücksetzen</string>
+    <string name="feature_commitmentPassword_recoveryDays">Wiederherstellung</string>
+    <string name="feature_commitmentPassword_recoveryDays_description">So lange wartest du, bevor du eine vergessene Passphrase zurücksetzen kannst. Solange deine Einstellungen gesperrt sind, lässt sich die Wartezeit nur verlängern.</string>
     <string name="feature_commitmentPassword_disable_title">Schutz deaktivieren?</string>
     <string name="feature_commitmentPassword_disable_enterPassword">Gib deine Passphrase ein, um das Commitment-Passwort zu deaktivieren.</string>
     <string name="feature_commitmentPassword_disable">Schutz deaktivieren</string>

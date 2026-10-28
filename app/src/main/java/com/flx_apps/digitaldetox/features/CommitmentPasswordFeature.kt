@@ -39,7 +39,7 @@ val CommitmentPasswordFeatureId = Feature.createId(CommitmentPasswordFeature::cl
  * Security:
  * - BCrypt hashing (work factor 12) stored in an [EncryptedPrefs] store
  * - Max 3 attempts → 5-minute cooldown
- * - 24-hour recovery period for forgotten passphrases
+ * - A recovery wait of 1 to 30 days for forgotten passphrases, see [recoveryDays]
  * - Both waits run on [TrustedClock], so setting the date forward cuts neither short
  * - Device Admin required; Device Owner enables uninstall blocking
  */
@@ -60,7 +60,8 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
 
     const val MAX_FAILED_ATTEMPTS = 3
     const val LOCKOUT_DURATION_MS = 5 * 60 * 1000L
-    const val RECOVERY_DURATION_MS = 24 * 60 * 60 * 1000L
+    val RECOVERY_DAYS_RANGE = 1..30
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     private const val PASSPHRASE_WORD_COUNT = 5
 
@@ -92,6 +93,28 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
     var recoveryInitiatedAt: Long by DataStoreProperty(
         longPreferencesKey("${id}_recoveryInitiatedAt"), 0L
     )
+
+    /**
+     * How many days a recovery waits before the passphrase can be reset. A recovery that is
+     * running already follows a change. While the settings are locked the wait can only grow, see
+     * [changeRecoveryDays], or forgetting the passphrase on purpose would be the quick way out.
+     */
+    var recoveryDays: Int by DataStoreProperty(
+        intPreferencesKey("${id}_recoveryDays"), RECOVERY_DAYS_RANGE.first
+    )
+        private set
+
+    val recoveryDurationMs: Long get() = recoveryDays.coerceIn(RECOVERY_DAYS_RANGE) * DAY_MS
+
+    /** Whether [days] may be set now: any length while unlocked, only a longer one while locked. */
+    fun mayChangeRecoveryDays(days: Int): Boolean =
+        days in RECOVERY_DAYS_RANGE && (days >= recoveryDays || !isActivated || sessionUnlocked)
+
+    fun changeRecoveryDays(days: Int) {
+        if (!mayChangeRecoveryDays(days)) return
+        recoveryDays = days
+        notifyStateChanged()
+    }
 
     /**
      * Set of feature IDs explicitly selected to be locked by the password.
@@ -201,13 +224,13 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
         (lockoutUntil - TrustedClock.now()).coerceAtLeast(0L)
 
     fun isRecoveryInProgress(): Boolean =
-        recoveryInitiatedAt > 0 && TrustedClock.now() < recoveryInitiatedAt + RECOVERY_DURATION_MS
+        recoveryInitiatedAt > 0 && TrustedClock.now() < recoveryInitiatedAt + recoveryDurationMs
 
     fun isRecoveryReady(): Boolean =
-        recoveryInitiatedAt > 0 && TrustedClock.now() >= recoveryInitiatedAt + RECOVERY_DURATION_MS
+        recoveryInitiatedAt > 0 && TrustedClock.now() >= recoveryInitiatedAt + recoveryDurationMs
 
     fun getRemainingRecoveryTime(): Long =
-        (recoveryInitiatedAt + RECOVERY_DURATION_MS - TrustedClock.now()).coerceAtLeast(0L)
+        (recoveryInitiatedAt + recoveryDurationMs - TrustedClock.now()).coerceAtLeast(0L)
 
     // endregion
 

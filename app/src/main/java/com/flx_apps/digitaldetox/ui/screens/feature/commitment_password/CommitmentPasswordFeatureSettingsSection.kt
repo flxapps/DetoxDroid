@@ -30,8 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.screens.permissions_required.GrantPermissionsCommand
 import com.flx_apps.digitaldetox.ui.widgets.CopyableText
 import com.flx_apps.digitaldetox.ui.widgets.IconCard
+import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 import com.flx_apps.digitaldetox.util.formatCountdown
@@ -61,6 +64,7 @@ fun CommitmentPasswordFeatureSettingsSection(
 ) {
     val currentState by viewModel.currentState.collectAsState()
     val showDialog by viewModel.showDialog.collectAsState()
+    val recoveryDays by viewModel.recoveryDays.collectAsState()
     val context = LocalContext.current
     val navViewModel: NavViewModel = NavViewModel.navViewModel()
 
@@ -80,6 +84,15 @@ fun CommitmentPasswordFeatureSettingsSection(
             onCancelRecovery = { viewModel.cancelRecovery() },
             onReset = { viewModel.completeRecovery() },
             onDismiss = { viewModel.dismissDialog() }
+        )
+
+        CommitmentPasswordDialog.RECOVERY_DAYS -> NumberPickerDialog(
+            titleText = stringResource(R.string.feature_commitmentPassword_recoveryDays),
+            initialValue = recoveryDays,
+            range = viewModel.selectableRecoveryDays(),
+            label = { context.resources.getQuantityString(R.plurals.duration_days, it, it) },
+            onValueSelected = { viewModel.changeRecoveryDays(it) },
+            onDismissRequest = { viewModel.dismissDialog() }
         )
 
         CommitmentPasswordDialog.UNLOCK_TO_DISABLE -> UnlockToDisableDialog(
@@ -118,8 +131,22 @@ fun CommitmentPasswordFeatureSettingsSection(
     val selectionEnabled = currentState != CommitmentPasswordState.SET_AND_LOCKED
     FeatureSelectionSection(viewModel = viewModel, enabled = selectionEnabled)
     SettingsGroup {
+        RecoveryDaysTile(recoveryDays, onClick = { viewModel.showRecoveryDaysDialog() })
         RecoveryStatusTile(viewModel)
     }
+}
+
+/** Open while locked like the lock list: a longer wait never needs the passphrase. */
+@Composable
+private fun RecoveryDaysTile(recoveryDays: Int, onClick: () -> Unit) {
+    SimpleListTile(
+        leadingIcon = Icons.Default.History,
+        titleText = stringResource(R.string.feature_commitmentPassword_recoveryDays),
+        subtitleText = stringResource(R.string.feature_commitmentPassword_recoveryDays_description),
+        trailing = { Text(pluralStringResource(R.plurals.duration_days, recoveryDays, recoveryDays)) },
+        allowClickWhenLocked = true,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -215,23 +242,28 @@ private fun RecoveryStatusTile(viewModel: CommitmentPasswordViewModel) {
 }
 
 /** What turning the password on means, one point per line, each with its icon. */
-private val WalkthroughPoints = listOf(
-    Icons.Default.Lock to R.string.feature_commitmentPassword_walkthrough_lock,
-    Icons.Default.Key to R.string.feature_commitmentPassword_walkthrough_passphrase,
-    Icons.Default.StopCircle to R.string.feature_commitmentPassword_walkthrough_stop,
-    Icons.Default.Timer to R.string.feature_commitmentPassword_walkthrough_attempts,
-    Icons.Default.History to R.string.feature_commitmentPassword_walkthrough_recovery,
+@Composable
+private fun walkthroughPoints(recoveryDays: Int): List<Pair<ImageVector, String>> = listOf(
+    Icons.Default.Lock to stringResource(R.string.feature_commitmentPassword_walkthrough_lock),
+    Icons.Default.Key to stringResource(R.string.feature_commitmentPassword_walkthrough_passphrase),
+    Icons.Default.StopCircle to stringResource(R.string.feature_commitmentPassword_walkthrough_stop),
+    Icons.Default.Timer to stringResource(R.string.feature_commitmentPassword_walkthrough_attempts),
+    Icons.Default.History to stringResource(
+        R.string.feature_commitmentPassword_walkthrough_recovery,
+        pluralStringResource(R.plurals.duration_days, recoveryDays, recoveryDays)
+    ),
 )
 
 @Composable
 private fun WalkthroughDialog(viewModel: CommitmentPasswordViewModel) {
+    val recoveryDays by viewModel.recoveryDays.collectAsState()
     AlertDialog(
         onDismissRequest = { viewModel.dismissDialog() },
         icon = { Icon(Icons.Default.Warning, contentDescription = null) },
         title = { Text(stringResource(R.string.feature_commitmentPassword_walkthrough_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                WalkthroughPoints.forEach { (icon, text) ->
+                walkthroughPoints(recoveryDays).forEach { (icon, text) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = icon,
@@ -239,7 +271,7 @@ private fun WalkthroughDialog(viewModel: CommitmentPasswordViewModel) {
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = stringResource(text),
+                            text = text,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(start = 16.dp)
                         )
