@@ -566,7 +566,7 @@
     <!-- region Feature: Emergency Brake -->
     <string name="feature_brake">Emergency Brake</string>
     <string name="feature_brake_subtitle">Everything strict, right now</string>
-    <string name="feature_brake_description">For the moment you notice you\'re slipping. For a set time, every group and feature you have switched on runs at its strictest: the whole screen goes gray, locked apps stay locked whatever is left of their budget, schedules don\'t count, and pausing is off.</string>
+    <string name="feature_brake_description">For the moment you notice you\'re slipping. For a set time, each group does what you pick below, locked, gray or as usual, whatever its schedule and budget say. Apps in no group turn gray, and pausing is off.</string>
     <string name="feature_brake_status_off">Pick how long, then pull.</string>
     <string name="feature_brake_status_notActivated">Switch the brake on at the top first.</string>
     <string name="feature_brake_status_notRunning">DetoxDroid isn\'t running, so there is nothing to brake.</string>
@@ -599,6 +599,19 @@
     <string name="feature_brake_autoPull_window_description">Further apart than this, and they don\'t add up.</string>
     <string name="feature_brake_autoPull_duration">Brake duration</string>
     <string name="feature_brake_autoPull_duration_description">A brake that pulled itself can\'t be undone, only ended early.</string>
+    <string name="feature_brake_during_header">During a brake</string>
+    <string name="feature_brake_mode_lock">Locked</string>
+    <string name="feature_brake_mode_lock_description">Blocked for the whole brake, whatever is left of the budget.</string>
+    <string name="feature_brake_mode_gray">Gray</string>
+    <string name="feature_brake_mode_gray_description">Gray right away, whatever the schedule says. Doomscrolling gets cut off sooner, and the app stays closed until the brake is over.</string>
+    <string name="feature_brake_mode_asUsual">As usual</string>
+    <string name="feature_brake_mode_asUsual_description">Keeps to its own schedule and budget, as if there were no brake.</string>
+    <string name="feature_brake_others">Apps in no group</string>
+    <string name="feature_brake_others_description">The home screen and every app no group covers.</string>
+    <string name="feature_brake_others_gray_description">Gray, with a light blur at most, so maps and your bank stay readable.</string>
+    <string name="feature_brake_others_asUsual_description">They stay as they are.</string>
+    <string name="feature_brake_others_list">Which of them turn gray</string>
+    <string name="feature_brake_others_list_all">All of them. Leave your messenger out to keep it in color.</string>
     <!-- endregion -->
 
     <!-- region Feature: Break Doom Scrolling -->

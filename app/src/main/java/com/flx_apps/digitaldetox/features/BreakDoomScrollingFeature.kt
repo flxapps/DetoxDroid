@@ -266,11 +266,11 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
 
         val timeUntilWarning = timeUntilWarningFor(pkg) ?: return
 
-        // under a brake every app is on probation from the start, and
+        // under a brake every app it grays or locks is on probation from the start, and
         // while another surface of this app is still cooling down, the app is on probation:
         // detection fires sooner and at stricter thresholds, so moving the scrolling to a
         // different surface right after a break is caught quickly (see the class docs)
-        val onProbation = cooldowns.hasAnyCooldown(pkg) || EmergencyBrakeFeature.covers(this)
+        val onProbation = cooldowns.hasAnyCooldown(pkg) || EmergencyBrakeFeature.covers(this, pkg)
         val sensitivity = if (onProbation) detectionSensitivity.stricter() else detectionSensitivity
         val minSessionMs =
             if (onProbation) probationSessionGateMs(timeUntilWarning) else timeUntilWarning
@@ -444,7 +444,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         val onProbation = cooldowns.hasAnyCooldown(packageName)
         // the break that is one too many pulls the brake, and is then the first one under it
         val pulledBrake = EmergencyBrakeFeature.onDoomScrollingBreak(context)
-        val braking = EmergencyBrakeFeature.covers(this)
+        val braking = EmergencyBrakeFeature.covers(this, packageName)
         val escalateToWholeApp = onProbation || braking
         val cooldownScope = if (escalateToWholeApp) null else surfaceId
         breakCounter.increment(packageName)
@@ -505,7 +505,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
      */
     fun startFinishGrace(context: Context, packageName: String) {
         // finishing first is a way out, and a brake closes those
-        if (EmergencyBrakeFeature.covers(this)) return
+        if (EmergencyBrakeFeature.covers(this, packageName)) return
         val appContext = context.applicationContext
         cooldowns.clear(packageName)
         activeScrollViews.clear()

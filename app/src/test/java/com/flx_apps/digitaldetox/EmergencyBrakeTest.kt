@@ -9,6 +9,7 @@ import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
@@ -29,8 +30,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * A brake runs for the time it was pulled for, on a clock the date settings cannot move, and ends
- * early only after a wait. While it runs, the groups act as if their schedule were open and their
- * budget spent, and none of it touches what the user has set up.
+ * early only after a wait. While it runs, each group does what it is set to do under a brake,
+ * whatever its schedule and budget say, and none of it touches what the user has set up.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -196,15 +197,18 @@ class EmergencyBrakeTest {
         assertTrue(Rules.resolve(listed, null, now).covering.isEmpty())
 
         EmergencyBrakeFeature.pull(context, halfAnHour)
-        assertEquals(listOf(group.id), Rules.resolve(listed, null, now).covering.map { it.group.id })
+        assertEquals(listOf(group.id), Rules.resolve(listed, null, now).braked.map { it.group.id })
     }
 
     @Test
     fun aGroupThatIsOffStaysOff() {
         group.isEnabled = false
+        group.brakeMode = BrakeMode.LOCK
         EmergencyBrakeFeature.pull(context, halfAnHour)
-        assertFalse(GrayscaleAppsFeature.isActive())
-        assertTrue(Rules.resolve(listed, null).covering.isEmpty())
+        val foreground = Rules.resolve(listed, null)
+        assertTrue(foreground.covering.isEmpty())
+        assertTrue(foreground.braked.isEmpty())
+        assertFalse(Rules.lockDecision(listed) is Rules.LockDecision.Locked)
     }
 
     @Test

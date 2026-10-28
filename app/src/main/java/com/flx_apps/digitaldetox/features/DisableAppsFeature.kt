@@ -24,6 +24,7 @@ import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.PausableFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
@@ -149,9 +150,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         return if (enforcing) Rules.lockedApps() else emptySet()
     }
 
-    /** Every app a switched-on group can lock, whether its lock has taken hold or not. */
+    /**
+     * Every app a switched-on group can lock, whether its lock has taken hold or not, and the
+     * apps of the groups a brake locks.
+     */
     private fun lockableApps(): Set<String> = RuleGroups.enabled()
-        .filter { it.locks && it.canHoldBackApps }
+        .filter { (it.locks || it.brakeMode == BrakeMode.LOCK) && it.canHoldBackApps }
         .flatMapTo(mutableSetOf()) { Websites.appsOf(it.appExceptions) }
 
     /**

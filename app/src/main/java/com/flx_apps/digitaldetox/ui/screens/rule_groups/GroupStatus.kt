@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.GroupBudgets
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
@@ -38,6 +39,13 @@ class GroupStatus(
             if (!group.isEnabled) {
                 return GroupStatus(context.getString(R.string.state_off), Icons.Default.PauseCircle, false)
             }
+            // a brake that locks or grays the group does so whatever its schedule says
+            if (EmergencyBrakeFeature.isBraking() && group.brakeMode != BrakeMode.AS_USUAL) {
+                val icon = if (group.brakeMode == BrakeMode.LOCK) Icons.Default.Lock else Icons.Default.Contrast
+                return GroupStatus(
+                    context.getString(R.string.feature_brake_shortcut), icon, true, R.color.blue
+                )
+            }
             if (!group.isActiveAt(now)) {
                 val until = (scheduleStatus(group.scheduleRules, now) as? ScheduleStatus.InactiveUntil)?.until
                 val text = if (until != null) {
@@ -48,11 +56,6 @@ class GroupStatus(
                     context.getString(R.string.state_off)
                 }
                 return GroupStatus(text, Icons.Default.Schedule, false)
-            }
-            if (EmergencyBrakeFeature.isBraking() && (group.locks || group.grays)) {
-                return GroupStatus(
-                    context.getString(R.string.feature_brake_shortcut), Icons.Default.Lock, true, R.color.blue
-                )
             }
             if (group.hasBudget) {
                 val leftMs = GroupBudgets.leftMs(group) ?: 0L

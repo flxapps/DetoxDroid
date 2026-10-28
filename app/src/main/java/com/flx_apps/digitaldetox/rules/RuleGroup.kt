@@ -11,7 +11,6 @@ import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
-import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.LocalDateTime
@@ -45,6 +44,24 @@ enum class Step(val feature: Feature) {
 
     /** The apps are kept out of reach once the budget is used, or always without one. */
     LOCK(DisableAppsFeature),
+}
+
+/**
+ * What a running brake does to the apps and websites of a group, from the mildest up. An app that
+ * several groups cover gets the strictest of theirs.
+ */
+enum class BrakeMode {
+    /** The group runs as it does without a brake. */
+    AS_USUAL,
+
+    /**
+     * Gray from the first minute and the scroll break at its strictest, whatever the schedule.
+     * The lock and the wait keep to the schedule and the budget.
+     */
+    GRAY,
+
+    /** Kept out of reach for the whole brake, see [RuleGroup.canHoldBackApps]. */
+    LOCK,
 }
 
 /**
@@ -117,6 +134,24 @@ class RuleGroup internal constructor(val id: GroupId) :
     /** Whether the apps are kept out of reach once the budget is used, or always without one. */
     var locks: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_locks"), false)
 
+    /** The [brakeMode] the user picked, blank while they have not. */
+    private var brakeModePicked: String by DataStoreProperty(stringPreferencesKey("${id}_brakeMode"), "")
+
+    /**
+     * What a running brake does to the group. Until the user picks, it follows the steps: a group
+     * that locks is locked, every other one turns gray. Only a group that can hold back its apps
+     * is ever locked.
+     */
+    var brakeMode: BrakeMode
+        get() {
+            val mode = BrakeMode.entries.firstOrNull { it.name == brakeModePicked }
+                ?: if (locks) BrakeMode.LOCK else BrakeMode.GRAY
+            return if (mode == BrakeMode.LOCK && !canHoldBackApps) BrakeMode.GRAY else mode
+        }
+        set(value) {
+            brakeModePicked = value.name
+        }
+
     val hasBudget: Boolean get() = budgetMs > 0L
 
     val waits: Boolean get() = waitBeforeOpeningMs > 0L
@@ -169,11 +204,11 @@ class RuleGroup internal constructor(val id: GroupId) :
     fun usesFeature(feature: Feature): Boolean = steps.any { it.feature == feature }
 
     /**
-     * Whether the group counts right now: switched on and inside its schedule. A running brake
-     * opens every schedule, as it does for the features.
+     * Whether the group counts right now: switched on and inside its schedule. What a running
+     * brake does on top is up to [brakeMode].
      */
     fun isActiveAt(atDateTime: LocalDateTime = LocalDateTime.now()): Boolean =
-        isEnabled && (isScheduled(atDateTime) || EmergencyBrakeFeature.isBraking())
+        isEnabled && isScheduled(atDateTime)
 
     /**
      * Puts the fields back into the shape the rest of the app relies on: a gray threshold is a

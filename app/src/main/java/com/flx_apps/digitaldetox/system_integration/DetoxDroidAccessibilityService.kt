@@ -24,6 +24,7 @@ import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository
 import com.flx_apps.digitaldetox.feature_types.Feature
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScrollEventSubscriptionFeature
+import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
@@ -613,10 +614,16 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     /**
      * Follows the websites of [app] when it is a browser and websites matter to some active group
      * (see [Websites.matterTo]), or the user has the time on them counted. Otherwise the address
-     * bar is never read and no content change is asked for.
+     * bar is never read and no content change is asked for. Under a brake every switched-on
+     * group counts, as what it lists decides what the brake does, and so does the brake's own
+     * list.
      */
     private fun watchWebsites(app: String) {
-        val groups = RuleGroups.active().filter(Websites::matterTo)
+        val braking = EmergencyBrakeFeature.isBraking()
+        val brake = EmergencyBrakeFeature.takeIf { braking && it.graysOthers }
+        val counting = if (braking) RuleGroups.enabled() else RuleGroups.active()
+        val groups = (counting + listOfNotNull<SupportsAppExceptionsFeature>(brake))
+            .filter(Websites::matterTo)
         val collections = groups
             .flatMap { it.appExceptions.mapNotNull(Websites::collectionOf) }
             .toSet()

@@ -38,14 +38,25 @@ object Rules {
      * @param subject what the step features are told is in front: the app, or for a website the
      * most specific entry any group lists it under (or the page's own site under "every website
      * except"). An identity for waits, cooldowns and block screens, nothing more.
+     * @param covering the groups whose schedule is open
+     * @param braked the groups a running brake makes gray or locks it for, whatever their
+     * schedule; none without a brake
+     * @param brake what a running brake does to it: the strictest [RuleGroup.brakeMode] of every
+     * switched-on group that covers it, or for what no group covers,
+     * [EmergencyBrakeFeature.graysOthers]
      */
     class Foreground(
         val app: String,
         val page: WebPage?,
         val subject: String,
         val covering: List<Coverage>,
+        val braked: List<Coverage>,
+        val brake: BrakeMode,
     ) {
         fun groups(): List<RuleGroup> = covering.map { it.group }
+
+        /** Whether it is gray only as one of the apps no group covers, see [brake]. */
+        val brakedAsOther: Boolean get() = brake != BrakeMode.AS_USUAL && braked.isEmpty()
     }
 
     sealed interface LockDecision {
@@ -82,12 +93,13 @@ object Rules {
     val foreground: Foreground? get() = current
 
     /**
-     * Works out who covers [app] showing [page] at [now], without remembering it. The groups are
-     * the active ones; a website is matched the way each group's own list sees it, see
-     * [Websites.foregroundEntry].
+     * Works out who covers [app] showing [page] at [now], without remembering it. A website is
+     * matched the way each group's own list sees it, see [Websites.foregroundEntry]. Every
+     * switched-on group that covers it has a say in what a running brake does, the ones set to
+     * "as usual" included: they keep their apps out of what the brake does to all other apps.
      */
     fun resolve(app: String, page: WebPage?, now: LocalDateTime = LocalDateTime.now()): Foreground {
-        val covering = RuleGroups.active(now).mapNotNull { group ->
+        val members = RuleGroups.enabled().mapNotNull { group ->
             val entry = if (page != null) {
                 Websites.foregroundEntry(group, page) ?: app
             } else {
@@ -95,13 +107,22 @@ object Rules {
             }
             if (group.appliesTo(entry)) Coverage(group, entry) else null
         }
+        val covering = members.filter { it.group.isActiveAt(now) }
+        val braking = EmergencyBrakeFeature.isBraking()
+        val braked = if (braking) members.filter { it.group.brakeMode != BrakeMode.AS_USUAL } else emptyList()
+        val brake = when {
+            !braking -> BrakeMode.AS_USUAL
+            members.isNotEmpty() -> members.maxOf { it.group.brakeMode }
+            EmergencyBrakeFeature.graysOther(app, page) -> BrakeMode.GRAY
+            else -> BrakeMode.AS_USUAL
+        }
         val subject = if (page != null) {
             // the most specific website entry anyone listed wins over the browser itself
-            Websites.bestMatch(covering.map { it.entry }, page) ?: app
+            Websites.bestMatch((covering + braked).map { it.entry }, page) ?: app
         } else {
             app
         }
-        return Foreground(app, page, subject, covering)
+        return Foreground(app, page, subject, covering, braked, brake)
     }
 
     /**
@@ -117,6 +138,15 @@ object Rules {
         return foreground
     }
 
+    /**
+     * Works out what is in front again for the same app and page, after the brake changed without
+     * an app switch. The budgets are left alone: they count by schedule, which a brake does not
+     * touch.
+     */
+    fun refreshForeground() {
+        current = current?.let { resolve(it.app, it.page) }
+    }
+
     /** Nothing is in front: the screen went off, DetoxDroid paused or stopped. */
     fun onNothingInFront() {
         current = null
@@ -128,23 +158,37 @@ object Rules {
      * else (a test, a check on an app that is not open) it is worked out as if the app came to the
      * front now.
      */
-    fun coverage(subject: String): List<Coverage> =
-        current?.takeIf { it.subject == subject }?.covering ?: resolve(subject, null).covering
+    fun coverage(subject: String): List<Coverage> = foregroundOf(subject).covering
+
+    /**
+     * What a running brake does to [subject], worked out the way [coverage] is: for what is in
+     * front from the app and page it was resolved from.
+     */
+    fun brakeMode(subject: String): BrakeMode = foregroundOf(subject).brake
+
+    /** Whether [subject] is gray only as one of the apps no group covers, see [Foreground.brakedAsOther]. */
+    fun brakesAsOther(subject: String): Boolean = foregroundOf(subject).brakedAsOther
+
+    private fun foregroundOf(subject: String): Foreground =
+        current?.takeIf { it.subject == subject } ?: resolve(subject, null)
 
     /**
      * What the lock and the wait make of [subject]. A website is held back by every group that
      * lists it; an app, and a website a group only covers through its browser, by groups that name
-     * their apps, see [RuleGroup.canHoldBackApps]. Under a brake every lock takes hold, whatever is
-     * left of its budget.
+     * their apps, see [RuleGroup.canHoldBackApps]. Under a brake a group set to lock holds it back
+     * whatever its steps, schedule and budget say.
      */
     fun lockDecision(subject: String): LockDecision {
-        val holding = coverage(subject)
+        val foreground = foregroundOf(subject)
+        foreground.braked.firstOrNull { it.group.brakeMode == BrakeMode.LOCK }?.let {
+            return LockDecision.Locked(it.group)
+        }
+        val holding = foreground.covering
             .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
             .map { it.group }
         val locking = holding.filter { it.locks }
         if (locking.isNotEmpty()) {
-            val braking = EmergencyBrakeFeature.isBraking()
-            locking.firstOrNull { braking || !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
+            locking.firstOrNull { !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
                 return LockDecision.Locked(it)
             }
         }
@@ -165,27 +209,58 @@ object Rules {
         return GrayDecision.Color(grayInMs)
     }
 
-    /** The scroll break [subject] gets, or null when no covering group has the step. */
-    fun scrollBreak(subject: String): ScrollBreak? =
-        coverage(subject).map { it.group }.filter { it.breaksScrolling }
+    /**
+     * The scroll break [subject] gets, or null when no covering group has the step. A group the
+     * brake makes gray has its scroll break outside its schedule too.
+     */
+    fun scrollBreak(subject: String): ScrollBreak? {
+        val foreground = foregroundOf(subject)
+        return (foreground.covering + foreground.braked).map { it.group }.filter { it.breaksScrolling }
             .minOfOrNull { it.scrollBreakAfterMs }?.let { ScrollBreak(it) }
+    }
 
     /**
-     * The apps that a group locks right now: named apps of groups whose lock has taken hold.
-     * Websites are not in it, they are held back by the block screen when shown.
+     * The apps that a group locks right now: named apps of groups whose lock has taken hold, and
+     * under a brake those of the groups set to lock. Websites are not in it, they are held back by
+     * the block screen when shown.
      */
     fun lockedApps(now: LocalDateTime = LocalDateTime.now()): Set<String> {
         val braking = EmergencyBrakeFeature.isBraking()
-        return RuleGroups.active(now)
-            .filter { it.locks && it.canHoldBackApps }
-            .filter { braking || !it.hasBudget || GroupBudgets.isExhausted(it) }
+        return RuleGroups.enabled()
+            .filter { it.canHoldBackApps }
+            .filter { group ->
+                val holds = group.locks && group.isActiveAt(now) &&
+                        (!group.hasBudget || GroupBudgets.isExhausted(group))
+                holds || (braking && group.brakeMode == BrakeMode.LOCK)
+            }
             .flatMapTo(mutableSetOf()) { Websites.appsOf(it.appExceptions) }
     }
 
     /**
-     * Whether [feature] has anything to do right now: a switched-on group uses one of its steps.
+     * Whether [feature] has anything to do right now: a switched-on group uses one of its steps, or
+     * a running brake locks or grays something with it.
      */
-    fun usesFeature(feature: Feature): Boolean = RuleGroups.enabled().any { it.usesFeature(feature) }
+    fun usesFeature(feature: Feature): Boolean =
+        RuleGroups.enabled().any { it.usesFeature(feature) } || brakeUses(feature)
+
+    private fun brakeUses(feature: Feature): Boolean =
+        EmergencyBrakeFeature.isBraking() && brakeSteps().any { it.feature == feature }
+
+    /**
+     * The steps a running brake takes beyond the groups' own: gray where it turns things gray, the
+     * lock for the groups set to lock. What it locks needs no gray on top.
+     */
+    private fun brakeSteps(): Set<Step> {
+        val modes = RuleGroups.enabled().map { it.brakeMode }
+        return buildSet {
+            if (EmergencyBrakeFeature.graysOthers || BrakeMode.GRAY in modes) add(Step.GRAY)
+            if (BrakeMode.LOCK in modes) add(Step.LOCK)
+        }
+    }
+
+    /** The steps a running brake takes that miss a permission, see [stepsMissingPermission]. */
+    fun brakeStepsMissingPermission(context: Context): Set<Step> =
+        missingPermission(context, brakeSteps())
 
     /**
      * The steps of [group] (or of every switched-on group) whose feature is missing a permission
@@ -194,11 +269,14 @@ object Rules {
      */
     fun stepsMissingPermission(context: Context, group: RuleGroup? = null): Set<Step> {
         val groups = group?.let { listOf(it) } ?: RuleGroups.enabled()
-        return groups.flatMap { it.steps }.toSet().filterTo(mutableSetOf()) { step ->
+        return missingPermission(context, groups.flatMap { it.steps }.toSet())
+    }
+
+    private fun missingPermission(context: Context, steps: Set<Step>): Set<Step> =
+        steps.filterTo(mutableSetOf()) { step ->
             val feature = step.feature
             feature is NeedsPermissionsFeature && !feature.hasPermissions(context)
         }
-    }
 
     /**
      * Judges the app in front again without a window event: a budget ran out, a group's window

@@ -545,7 +545,7 @@
     <!-- region Feature: Emergency Brake -->
     <string name="feature_brake">Notbremse</string>
     <string name="feature_brake_subtitle">Alle Regeln auf Anschlag, sofort</string>
-    <string name="feature_brake_description">Für den Moment, in dem du merkst, dass du gerade abdriftest. Eine Zeit lang läuft dann alles, was du eingeschaltet hast, auf der strengsten Stufe: Der ganze Bildschirm wird grau, gesperrte Apps bleiben gesperrt, egal wie viel Zeit noch übrig wäre, Zeitpläne gelten nicht, und pausieren kannst du auch nicht.</string>
+    <string name="feature_brake_description">Für den Moment, in dem du merkst, dass du gerade abdriftest. Eine Zeit lang macht dann jede Gruppe, was du unten auswählst, also gesperrt, grau oder wie immer, egal was Zeitplan und Zeitbudget sagen. Apps ohne Gruppe werden grau, und pausieren kannst du auch nicht.</string>
     <string name="feature_brake_status_off">Wähl aus, wie lange, und los geht\'s.</string>
     <string name="feature_brake_status_notActivated">Schalte die Notbremse erst oben ein.</string>
     <string name="feature_brake_status_notRunning">DetoxDroid läuft nicht, da gibt es nichts zu bremsen.</string>
@@ -578,6 +578,19 @@
     <string name="feature_brake_autoPull_window_description">Liegt mehr Zeit dazwischen, zählt es nicht zusammen.</string>
     <string name="feature_brake_autoPull_duration">Dauer der Notbremse</string>
     <string name="feature_brake_autoPull_duration_description">Hat sie von selbst ausgelöst, lässt sie sich nicht zurücknehmen, nur früher beenden.</string>
+    <string name="feature_brake_during_header">Während der Notbremse</string>
+    <string name="feature_brake_mode_lock">Gesperrt</string>
+    <string name="feature_brake_mode_lock_description">Bleibt die ganze Notbremse über zu, egal wie viel Zeit noch übrig wäre.</string>
+    <string name="feature_brake_mode_gray">Grau</string>
+    <string name="feature_brake_mode_gray_description">Sofort grau, egal was der Zeitplan sagt. Beim Doomscrolling wirst du früher unterbrochen, und die App bleibt zu, bis die Notbremse vorbei ist.</string>
+    <string name="feature_brake_mode_asUsual">Wie immer</string>
+    <string name="feature_brake_mode_asUsual_description">Hält sich an den eigenen Zeitplan und das Zeitbudget, als gäbe es keine Notbremse.</string>
+    <string name="feature_brake_others">Apps ohne Gruppe</string>
+    <string name="feature_brake_others_description">Der Startbildschirm und alle Apps, die in keiner Gruppe sind.</string>
+    <string name="feature_brake_others_gray_description">Grau und höchstens leicht verschwommen, damit Karten und Banking-App lesbar bleiben.</string>
+    <string name="feature_brake_others_asUsual_description">Bleiben, wie sie sind.</string>
+    <string name="feature_brake_others_list">Welche davon grau werden</string>
+    <string name="feature_brake_others_list_all">Alle. Nimm deinen Messenger doch raus, dann bleibt er bunt.</string>
     <!-- endregion -->
 
     <!-- region Feature: Break Doom Scrolling -->

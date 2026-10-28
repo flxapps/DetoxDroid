@@ -2,51 +2,79 @@ package com.flx_apps.digitaldetox.ui.screens.feature.emergency_brake
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoMode
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
+import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
 import com.flx_apps.digitaldetox.ui.screens.feature.AddQuickSettingsTile
 import com.flx_apps.digitaldetox.ui.screens.feature.FeatureViewModel
+import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
+import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.PermissionNotes
+import com.flx_apps.digitaldetox.ui.theme.brandTone
+import com.flx_apps.digitaldetox.ui.widgets.CardOption
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.DurationPickerDialog
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
+import com.flx_apps.digitaldetox.ui.widgets.OptionCards
 import com.flx_apps.digitaldetox.ui.widgets.OptionChip
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 import com.flx_apps.digitaldetox.util.formatDurationMsCompact
+import com.flx_apps.digitaldetox.util.observeAsState
 import java.util.concurrent.TimeUnit
 
 /**
@@ -72,8 +100,8 @@ private fun rememberBrakeState(): BrakeState {
 }
 
 /**
- * The settings section for the emergency brake: the brake itself on top, the ways to pull it
- * below. Which features it tightens is not a setting: every feature that is switched on.
+ * The settings section for the emergency brake: the brake itself on top, what it does to each
+ * group below it, then the ways to pull it.
  */
 @Composable
 fun EmergencyBrakeFeatureSettingsSection(
@@ -85,9 +113,12 @@ fun EmergencyBrakeFeatureSettingsSection(
         EmergencyBrakeDialog.AUTO_PULL_BREAKS -> AutoPullBreaksDialog()
         EmergencyBrakeDialog.AUTO_PULL_WINDOW -> AutoPullWindowDialog()
         EmergencyBrakeDialog.AUTO_PULL_DURATION -> AutoPullDurationDialog()
+        EmergencyBrakeDialog.GROUP_BRAKE_MODE -> GroupBrakeModeSheet()
+        EmergencyBrakeDialog.OTHERS_BRAKE_MODE -> OthersBrakeModeSheet()
         EmergencyBrakeDialog.NONE -> {}
     }
     BrakeCard()
+    DuringBrakeSection()
     SectionHeader(title = stringResource(id = R.string.feature_brake_ways))
     SettingsGroup {
         // before Android 13 an app cannot offer its tile, it can only be dragged in by hand
@@ -270,6 +301,195 @@ private fun HomeScreenIconTile(viewModel: EmergencyBrakeFeatureSettingsViewModel
         subtitleText = stringResource(id = R.string.feature_brake_fromHomeScreen_description),
         allowClickWhenLocked = true,
         onClick = { viewModel.requestHomeScreenIcon() })
+}
+
+private val BrakeMode.labelRes: Int
+    get() = when (this) {
+        BrakeMode.LOCK -> R.string.feature_brake_mode_lock
+        BrakeMode.GRAY -> R.string.feature_brake_mode_gray
+        BrakeMode.AS_USUAL -> R.string.feature_brake_mode_asUsual
+    }
+
+private val BrakeMode.icon: ImageVector
+    get() = when (this) {
+        BrakeMode.LOCK -> Icons.Default.Lock
+        BrakeMode.GRAY -> Icons.Default.Contrast
+        BrakeMode.AS_USUAL -> Icons.Default.Schedule
+    }
+
+/**
+ * What a brake does, one row per switched-on group and one for the apps in no group. The rows
+ * are the setting and the explanation at once, so there is nothing to look up elsewhere. A step
+ * the brake needs but cannot take yet says so above them.
+ */
+@Composable
+private fun DuringBrakeSection(viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel()) {
+    val context = LocalContext.current
+    val navViewModel = NavViewModel.navViewModel()
+    val groupsToken by RuleGroups.changes.collectAsState()
+    val graysOthers = viewModel.graysOthers.collectAsState().value
+    val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
+    val groups = remember(groupsToken) { RuleGroups.enabled() }
+    val missing = remember(groupsToken, graysOthers, lifecycleState) {
+        Rules.brakeStepsMissingPermission(context)
+    }
+    SectionHeader(title = stringResource(id = R.string.feature_brake_during_header))
+    if (missing.isNotEmpty()) {
+        Box(modifier = Modifier.padding(top = 8.dp)) {
+            PermissionNotes(steps = missing, navViewModel = navViewModel)
+        }
+    }
+    SettingsGroup {
+        groups.forEach { group ->
+            key(group.id) { GroupBrakeModeTile(group, groupsToken) }
+        }
+        SimpleListTile(
+            leadingIcon = if (graysOthers) BrakeMode.GRAY.icon else BrakeMode.AS_USUAL.icon,
+            titleText = stringResource(id = R.string.feature_brake_others),
+            subtitleText = stringResource(id = R.string.feature_brake_others_description),
+            trailing = {
+                Text(stringResource(id = if (graysOthers) BrakeMode.GRAY.labelRes else BrakeMode.AS_USUAL.labelRes))
+            },
+            onClick = { viewModel.setVisibilityOfDialog(EmergencyBrakeDialog.OTHERS_BRAKE_MODE) })
+        if (graysOthers) OthersListTile()
+    }
+}
+
+@Composable
+private fun GroupBrakeModeTile(
+    group: RuleGroup, groupsToken: Long, viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val scope = remember(group, groupsToken) {
+        GroupTexts.scope(context, group)?.first ?: context.getString(R.string.ruleGroups_scope_nothingYet)
+    }
+    val mode = group.brakeMode
+    SimpleListTile(
+        leadingIcon = mode.icon,
+        titleText = GroupTexts.name(context, group),
+        subtitleText = scope,
+        trailing = { Text(stringResource(id = mode.labelRes)) },
+        onClick = { viewModel.pickBrakeMode(group.id) })
+}
+
+/**
+ * Opens the brake's own list, which says which of the apps in no group turn gray, see
+ * [EmergencyBrakeFeature.graysOther]. Tappable while the settings are locked, like a schedule
+ * tile: the list screen holds the lock itself.
+ */
+@Composable
+private fun OthersListTile() {
+    val context = LocalContext.current
+    val navViewModel = NavViewModel.navViewModel()
+    val entries = EmergencyBrakeFeature.appExceptions
+    val listType = EmergencyBrakeFeature.appExceptionListType
+    val websiteListType = EmergencyBrakeFeature.websiteListType
+    val scope = remember(entries, listType, websiteListType) {
+        if (entries.isEmpty() && listType == AppExceptionListType.NOT_LIST) null
+        else GroupTexts.scope(context, EmergencyBrakeFeature)?.first
+    }
+    SimpleListTile(
+        leadingIcon = Icons.Default.Apps,
+        titleText = stringResource(id = R.string.feature_brake_others_list),
+        subtitleText = scope ?: stringResource(id = R.string.feature_brake_others_list_all),
+        trailing = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        },
+        allowClickWhenLocked = true,
+        onClick = {
+            navViewModel.openRoute(NavigationRoutes.AppExceptions(EmergencyBrakeFeature.id))
+        })
+}
+
+/** Picks what a brake does to one group. Lock is not on offer where the group cannot lock its apps. */
+@Composable
+private fun GroupBrakeModeSheet(viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel()) {
+    val context = LocalContext.current
+    val group = viewModel.brakeModeGroupId.collectAsState().value?.let { RuleGroups.get(it) }
+    if (group == null) {
+        // deleted while the sheet was on its way
+        LaunchedEffect(Unit) { viewModel.setVisibilityOfDialog(EmergencyBrakeDialog.NONE) }
+        return
+    }
+    val modes = BrakeMode.entries.reversed().filter { it != BrakeMode.LOCK || group.canHoldBackApps }
+    BrakeModeSheet(
+        title = GroupTexts.name(context, group),
+        options = modes.map { mode ->
+            CardOption(
+                value = mode,
+                icon = mode.icon,
+                title = stringResource(id = mode.labelRes),
+                description = stringResource(
+                    id = when (mode) {
+                        BrakeMode.LOCK -> R.string.feature_brake_mode_lock_description
+                        BrakeMode.GRAY -> R.string.feature_brake_mode_gray_description
+                        BrakeMode.AS_USUAL -> R.string.feature_brake_mode_asUsual_description
+                    }
+                ),
+            )
+        },
+        selected = group.brakeMode,
+        onSelect = { viewModel.setBrakeMode(group.id, it) })
+}
+
+/** Picks whether a brake turns the apps in no group gray. They are never locked. */
+@Composable
+private fun OthersBrakeModeSheet(viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel()) {
+    BrakeModeSheet(
+        title = stringResource(id = R.string.feature_brake_others),
+        options = listOf(
+            CardOption(
+                value = BrakeMode.GRAY,
+                icon = BrakeMode.GRAY.icon,
+                title = stringResource(id = BrakeMode.GRAY.labelRes),
+                description = stringResource(id = R.string.feature_brake_others_gray_description),
+            ),
+            CardOption(
+                value = BrakeMode.AS_USUAL,
+                icon = BrakeMode.AS_USUAL.icon,
+                title = stringResource(id = BrakeMode.AS_USUAL.labelRes),
+                description = stringResource(id = R.string.feature_brake_others_asUsual_description),
+            ),
+        ),
+        selected = if (viewModel.graysOthers.collectAsState().value) BrakeMode.GRAY else BrakeMode.AS_USUAL,
+        onSelect = { viewModel.setGraysOthers(it == BrakeMode.GRAY) })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrakeModeSheet(
+    title: String,
+    options: List<CardOption<BrakeMode>>,
+    selected: BrakeMode,
+    onSelect: (BrakeMode) -> Unit,
+    viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel()
+) {
+    ModalBottomSheet(
+        onDismissRequest = { viewModel.setVisibilityOfDialog(EmergencyBrakeDialog.NONE) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+            )
+            OptionCards(
+                options = options,
+                selected = selected,
+                tone = brandTone(R.color.blue),
+                onSelect = onSelect
+            )
+        }
+    }
 }
 
 /**
