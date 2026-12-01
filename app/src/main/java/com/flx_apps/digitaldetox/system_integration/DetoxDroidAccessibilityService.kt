@@ -8,12 +8,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Browser
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -27,6 +29,7 @@ import com.flx_apps.digitaldetox.feature_types.OnScrollEventSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
@@ -95,6 +98,19 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         private const val LEAVE_WEBSITE_RECHECK_MS = 600L
 
         /**
+         * How long the windows have to hold still before the app holding the focus is looked at,
+         * see [checkLockedAppInFront]. An app switch or the way home moves several windows in a
+         * burst, and the focus is only worth reading once it has come to rest.
+         */
+        private const val FOCUS_CHECK_DELAY_MS = 400L
+
+        /** The window changes that can move the focus to another app. */
+        private const val FOCUS_WINDOW_CHANGES = AccessibilityEvent.WINDOWS_CHANGE_ADDED or
+                AccessibilityEvent.WINDOWS_CHANGE_REMOVED or
+                AccessibilityEvent.WINDOWS_CHANGE_FOCUSED or
+                AccessibilityEvent.WINDOWS_CHANGE_LAYER
+
+        /**
          * The current instance of the [DetoxDroidAccessibilityService]. This is set in
          * [onCreate] and unset in [onDestroy]. It is guaranteed by Android that only one instance
          * of the service exists at a time, so out of simplicity, we can use a static variable here
@@ -145,6 +161,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     private val settleForegroundApp = Runnable {
         foregroundAppMonitor.settle(SystemClock.uptimeMillis())?.let { dispatchForegroundApp(it) }
     }
+
+    /** Looks at the app holding the focus, see [checkLockedAppInFront]. */
+    private val judgeFocusedApp = Runnable { judgeFocusedApp() }
 
     /**
      * The package that is currently in front ("" before the first window event). Features that
@@ -438,6 +457,79 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             handleAppOpenedEvent(accessibilityEvent)
             return
         }
+        if (accessibilityEvent.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            // only asked for while a lock can hold something back, see updateWindowEvents
+            val moved = Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+                    accessibilityEvent.windowChanges and FOCUS_WINDOW_CHANGES != 0
+            if (moved) checkLockedAppInFront()
+            return
+        }
+    }
+
+    /**
+     * Looks at the app that holds the focus once the windows have held still, and has it judged
+     * again when the window events missed it, see [DisableAppsFeature.needsJudging]. A window event
+     * only says that a window opened. A screenshot preview or an edge panel opening over a locked
+     * app takes its block screen down, and closing it brings the app back without an event of its
+     * own; coming back from the home screen or the recent apps before either has counted as in
+     * front looks to [ForegroundAppMonitor] as if the app had never left. The system's list of
+     * windows says which app has the focus in all of these.
+     */
+    fun checkLockedAppInFront() {
+        mainHandler.removeCallbacks(judgeFocusedApp)
+        mainHandler.postDelayed(judgeFocusedApp, FOCUS_CHECK_DELAY_MS)
+    }
+
+    private fun judgeFocusedApp() {
+        if (!DisableAppsFeature.watchesFocus()) return
+        val app = focusedApp() ?: return
+        if (app == packageName || !DisableAppsFeature.needsJudging(app)) return
+        Timber.i("%s has the focus without a window event saying so, judging it again", app)
+        val decision = foregroundAppMonitor.publishNow(
+            app, isFullScreen = true, nowMs = SystemClock.uptimeMillis()
+        )
+        if (decision is ForegroundDecision.Changed) {
+            mainHandler.removeCallbacks(settleForegroundApp)
+            dispatchForegroundApp(decision)
+        } else if (foregroundAppMonitor.currentPackage == app) {
+            redispatchForegroundApp()
+        }
+    }
+
+    /**
+     * The app whose window has the input focus, or null when no app's window has it (the
+     * notification shade, the lock screen) or the windows cannot be read.
+     */
+    private fun focusedApp(): String? = kotlin.runCatching {
+        val window = windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+        } ?: return@runCatching null
+        val root = window.root ?: return@runCatching null
+        root.packageName?.toString().also { root.recycle() }
+    }.onFailure { Timber.w(it, "Could not read the focused window") }.getOrNull()
+
+    /**
+     * Asks for window changes, and for the list of windows they come with, only while a lock can
+     * hold something back. Not declared in the service XML for that reason: if this fails, the
+     * block screen relies on the window events alone, as before.
+     */
+    private fun updateWindowEvents(needed: Boolean) {
+        val info = serviceInfo ?: return
+        val windowsChanged = AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        val interactiveWindows = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        val asked = info.eventTypes and windowsChanged != 0
+        val listed = info.flags and interactiveWindows != 0
+        if (asked == needed && listed == needed) return
+        if (needed) {
+            info.eventTypes = info.eventTypes or windowsChanged
+            info.flags = info.flags or interactiveWindows
+        } else {
+            info.eventTypes = info.eventTypes and windowsChanged.inv()
+            info.flags = info.flags and interactiveWindows.inv()
+            mainHandler.removeCallbacks(judgeFocusedApp)
+        }
+        kotlin.runCatching { serviceInfo = info }
+            .onFailure { Timber.w(it, "Could not update the window change events") }
     }
 
     /**
@@ -553,6 +645,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         val foreground = Rules.onForeground(packageName, pageInFront(packageName))
         dispatchedSubject = foreground.subject
         dispatchToFeatures(foreground.subject, accessibilityEvent)
+        updateWindowEvents(DisableAppsFeature.watchesFocus())
     }
 
     /** Hands [subject] to the active [OnAppOpenedSubscriptionFeature]s a pause does not suspend. */
@@ -580,6 +673,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         } finally {
             redispatching = false
         }
+        updateWindowEvents(DisableAppsFeature.watchesFocus())
     }
 
     /** True while [redispatchForegroundApp] hands the app in front to the features once more. */
@@ -718,6 +812,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         ForceStopRecovery.recordRunning(this, false)
 
         mainHandler.removeCallbacks(settleForegroundApp)
+        mainHandler.removeCallbacks(judgeFocusedApp)
         // pausing stops the budgets as well: nothing is in front of a service that is gone
         PauseButtonFeature.pauseFeatures(this, stop = true)
         kotlin.runCatching { unregisterReceiver(screenTurnedOffReceiver) }

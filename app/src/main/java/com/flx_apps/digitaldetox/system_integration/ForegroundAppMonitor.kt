@@ -174,12 +174,15 @@ class ForegroundAppMonitor(
 
     /**
      * Publishes [packageName] without waiting for anything, for the cases where the foreground was
-     * read directly rather than announced by an event (the screen coming back on).
+     * read directly rather than announced by an event (the screen coming back on, the window list).
+     * What was read beats a switch that is still settling: when it is the app already in front, the
+     * switch is dropped.
      */
     fun publishNow(packageName: String, isFullScreen: Boolean, nowMs: Long): ForegroundDecision {
         val signal = WindowSignal(packageName, "", isFullScreen)
         if (isTransient(signal)) return ForegroundDecision.Unchanged
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
+            pending = null
             return ForegroundDecision.Unchanged
         }
         return publish(signal, nowMs)

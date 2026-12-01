@@ -139,15 +139,47 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /** The subject the block screen was last put over, while it may still be up. */
     private var blockScreenOver: String? = null
 
+    /** Whether locks are enforced right now: DetoxDroid runs and the feature is neither off nor paused. */
+    private fun isEnforcing(): Boolean = DetoxDroidAccessibilityService.instance != null &&
+            isActive() && !PauseButtonFeature.isFeaturePaused(this)
+
     /**
      * The apps that are locked right now: named by a group whose lock has taken hold. Opening one
      * ends on the block screen, or finds it deactivated or suspended. None while DetoxDroid is not
      * running or the feature is paused.
      */
-    fun blockedApps(): Set<String> {
-        val enforcing = DetoxDroidAccessibilityService.instance != null && isActive() &&
-                !PauseButtonFeature.isFeaturePaused(this)
-        return if (enforcing) Rules.lockedApps() else emptySet()
+    fun blockedApps(): Set<String> = if (isEnforcing()) Rules.lockedApps() else emptySet()
+
+    /**
+     * Whether the app in front is worth checking beyond what the window events say, see
+     * [needsJudging]: some group can lock an app.
+     */
+    fun watchesFocus(): Boolean = isEnforcing() && lockableApps().isNotEmpty()
+
+    /**
+     * Whether [app], which holds the focus according to the system's list of windows, has to be
+     * judged again although no window event named it. Either it is locked and no block screen is
+     * up, because the block screen came down for a window that has gone again (a screenshot
+     * preview, an edge panel, the home screen on the way back) and the app did not announce its
+     * return. Or a block screen is still up over another app while [app] is not locked. A website's
+     * block screen is left alone: the browser holds the focus under it either way.
+     */
+    fun needsJudging(app: String): Boolean {
+        if (!isEnforcing()) return false
+        val locked = app in Rules.lockedApps()
+        if (!AppDisabledOverlayService.isUp) return locked
+        val over = blockScreenOver ?: return false
+        return !locked && over != app && !Websites.isWebsite(over)
+    }
+
+    /**
+     * The block screen left the screen. Whatever took it down, the app in front is looked at once
+     * the windows hold still, see [needsJudging]. Not when it never made it onto the screen (no
+     * overlay permission): trying again would only fail again.
+     */
+    fun onBlockScreenGone(wasShown: Boolean) {
+        if (!AppDisabledOverlayService.isUp) blockScreenOver = null
+        if (wasShown) DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
     }
 
     /**

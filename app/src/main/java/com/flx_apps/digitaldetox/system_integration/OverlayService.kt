@@ -51,6 +51,12 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
     /** Guards against a second dismiss (e.g. double tap) removing an already-removed view. */
     private var dismissed = false
 
+    /** Whether the overlay made it onto the screen at all. */
+    private var attached = false
+
+    /** Whether the overlay is on the screen and not on its way out. */
+    val isUp: Boolean get() = !dismissed
+
     /**
      * The package name of the app that was in the foreground when the overlay was requested, or
      * the website entry a feature was told about instead (empty if the launching intent did not
@@ -105,7 +111,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         params.gravity = Gravity.RIGHT or Gravity.TOP
         // addView throws (BadTokenException) if the overlay permission was revoked after the
         // feature was activated — degrade to not showing the overlay instead of crashing
-        kotlin.runCatching { windowManager.addView(contentView, params) }.onFailure {
+        kotlin.runCatching { windowManager.addView(contentView, params) }.onSuccess {
+            attached = true
+        }.onFailure {
             Timber.e(it, "Could not attach overlay window")
             dismissed = true
             stopSelf()
@@ -148,6 +156,10 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      * Closes the overlay and takes the user out of what it was shown over: home from an app (and
      * with [forceStop], the app out of the recent apps as well, where that is possible), back in the
      * browser from a website, see [DetoxDroidAccessibilityService.leaveWebsite].
+     *
+     * Opening the app again right away counts as opening it. The home screen only counts as in
+     * front once it has held still for a moment, and an app that comes back before that would
+     * otherwise look as if it had never left, with the overlay gone.
      */
     fun leave(forceStop: Boolean = false) {
         if (isOverWebsite) {
@@ -155,6 +167,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
             DetoxDroidAccessibilityService.instance?.leaveWebsite()
             return
         }
+        DetoxDroidAccessibilityService.instance?.forgetForegroundPackage()
         closeOverlay()
         if (forceStop) ForceStopUtil.tryForceStop(this, runningAppPackageName)
     }
@@ -180,12 +193,21 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      */
     override fun onDestroy() {
         if (!dismissed && ::contentView.isInitialized) {
-            dismissed = true
             val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
             kotlin.runCatching { windowManager.removeView(contentView) }
         }
+        dismissed = true
+        onOverlayGone(wasShown = attached)
         super.onDestroy()
     }
+
+    /**
+     * Called once the overlay has left the screen, whichever way it went: closed by the user,
+     * stopped by a feature, or never attached ([wasShown] false). A start request that reaches the
+     * service while it is on its way out is lost with it, so whoever relies on the overlay being up
+     * hears it here.
+     */
+    protected open fun onOverlayGone(wasShown: Boolean) {}
 }
 
 /**
