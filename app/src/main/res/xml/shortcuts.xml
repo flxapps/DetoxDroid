@@ -2,7 +2,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_brake"
+        android:icon="@drawable/ic_brake_shortcut"
         android:shortcutId="pullBrake"
         android:shortcutLongLabel="@string/feature_brake_pull"
         android:shortcutShortLabel="@string/feature_brake_shortcut">

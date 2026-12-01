@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher sets a plain glyph on a white shape, where a white hand disappears, so the
+     shortcut brings its own background. The hand fills about half of the visible circle. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/blue" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_brake"
+            android:inset="33%" />
+    </foreground>
+</adaptive-icon>
