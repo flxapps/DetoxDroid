@@ -565,7 +565,7 @@
 
     <!-- region Feature: Emergency Brake -->
     <string name="feature_brake">Emergency Brake</string>
-    <string name="feature_brake_subtitle">Everything strict, right now</string>
+    <string name="feature_brake_subtitle">Strict where you want it, now</string>
     <string name="feature_brake_description">For the moment you notice you\'re slipping. For a set time, each group does what you pick below, locked, gray or as usual, whatever its schedule and budget say. Apps in no group turn gray, and pausing is off.</string>
     <string name="feature_brake_status_off">Pick how long, then pull.</string>
     <string name="feature_brake_status_notActivated">Switch the brake on at the top first.</string>

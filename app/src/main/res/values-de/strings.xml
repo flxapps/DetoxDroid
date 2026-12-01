@@ -544,7 +544,7 @@
 
     <!-- region Feature: Emergency Brake -->
     <string name="feature_brake">Notbremse</string>
-    <string name="feature_brake_subtitle">Alle Regeln auf Anschlag, sofort</string>
+    <string name="feature_brake_subtitle">Sofort streng, wo du es willst</string>
     <string name="feature_brake_description">Für den Moment, in dem du merkst, dass du gerade abdriftest. Eine Zeit lang macht dann jede Gruppe, was du unten auswählst, also gesperrt, grau oder wie immer, egal was Zeitplan und Zeitbudget sagen. Apps ohne Gruppe werden grau, und pausieren kannst du auch nicht.</string>
     <string name="feature_brake_status_off">Wähl aus, wie lange, und los geht\'s.</string>
     <string name="feature_brake_status_notActivated">Schalte die Notbremse erst oben ein.</string>
