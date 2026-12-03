@@ -76,6 +76,11 @@ class ForegroundAppMonitor(
             "com.android.internal.app.ResolverActivity",
             "com.android.intentresolver."
         )
+
+        /** The packages the share sheet and the "open with" dialog come from. */
+        private val CHOOSER_PACKAGES = setOf(
+            "android", "com.android.intentresolver", "com.google.android.intentresolver"
+        )
     }
 
     /**
@@ -86,9 +91,17 @@ class ForegroundAppMonitor(
      * filter would follow it there and stay, because collapsing the shade does not have to emit a
      * window event for the app underneath.
      *
-     * The enabled keyboards are added through [ignorePackages].
+     * More can be added through [ignorePackages].
      */
     private val ignoredPackages = mutableSetOf("com.android.systemui")
+
+    /**
+     * Packages that host an enabled keyboard. The keyboard opening over an app is no switch, but
+     * the package can be an app of its own as well: voice typing is served by the Google app on
+     * many phones, and an app that ships a keyboard is still an app. So only their windows that
+     * do not fill the screen are dropped; the keyboard's own window class is dropped anyway.
+     */
+    private val keyboardPackages = mutableSetOf<String>()
 
     /**
      * Packages that always have to wait out the settle window, however quiet it was before them,
@@ -120,6 +133,11 @@ class ForegroundAppMonitor(
     /** @see ignoredPackages */
     fun ignorePackages(packageNames: Collection<String>) {
         ignoredPackages += packageNames
+    }
+
+    /** @see keyboardPackages */
+    fun ignoreKeyboardsOf(packageNames: Collection<String>) {
+        keyboardPackages += packageNames
     }
 
     /** @see alwaysSettlingPackages */
@@ -188,6 +206,18 @@ class ForegroundAppMonitor(
         return publish(signal, nowMs)
     }
 
+    /**
+     * Whether [packageName], found holding the focus without a window event, may be put in front
+     * by [publishNow]. Not what is dropped anyway, and not a launcher: the recent apps live in its
+     * package and hold the focus while the user is choosing, which is no switch, and the way home
+     * comes with a window event of its own. Not the share sheet's packages either, which the
+     * window events drop by class name, a name the list of windows does not give.
+     */
+    fun mayPublishFocused(packageName: String): Boolean =
+        !isTransient(WindowSignal(packageName, "", isFullScreen = true)) &&
+                packageName !in alwaysSettlingPackages &&
+                packageName !in CHOOSER_PACKAGES
+
     private fun publish(signal: WindowSignal, nowMs: Long): ForegroundDecision.Changed {
         pending = null
         currentPackage = signal.packageName
@@ -208,6 +238,7 @@ class ForegroundAppMonitor(
     private fun isTransient(signal: WindowSignal): Boolean =
         signal.packageName.isEmpty() ||
                 signal.packageName in ignoredPackages ||
+                signal.packageName in keyboardPackages && !signal.isFullScreen ||
                 IGNORED_CLASS_PREFIXES.any { signal.className.startsWith(it) } ||
                 isRecentsWindow(signal.className) ||
                 isOwnOverlayWindow(signal)

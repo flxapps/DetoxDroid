@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
-import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -178,8 +177,21 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * overlay permission): trying again would only fail again.
      */
     fun onBlockScreenGone(wasShown: Boolean) {
+        val over = blockScreenOver
         if (!AppDisabledOverlayService.isUp) blockScreenOver = null
-        if (wasShown) DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
+        if (wasShown) {
+            DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
+            return
+        }
+        // it could not be drawn at all, which must not leave the locked app open: out of it, the
+        // way its Close button would have taken
+        val service = DetoxDroidAccessibilityService.instance ?: return
+        if (over == null || !isEnforcing()) return
+        if (Websites.isWebsite(over)) {
+            service.leaveWebsite()
+        } else if (over in Rules.lockedApps()) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        }
     }
 
     /**
@@ -220,10 +232,20 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      */
     override fun onStart(context: Context) {
         releaseSuspendedAppsIfEntitled()
+        // hidden apps are not looked at again until a schedule changes something, and one that
+        // closed while DetoxDroid was not running would keep them hidden until it opens and
+        // closes once more
+        if (operationMode == DisableAppsMode.DEACTIVATE) syncHeldBackApps(context)
     }
 
     override fun onPause(context: Context) {
         waitedForApps.clear()
+        // nothing takes a block screen down while the feature is paused or has nothing left to
+        // lock (a brake that ends), and it would stay over an app nothing locks any more
+        if (blockScreenOver != null) {
+            blockScreenOver = null
+            context.stopService(Intent(context, AppDisabledOverlayService::class.java))
+        }
         if (operationMode == DisableAppsMode.DEACTIVATE) {
             // whatever is hidden comes back when DetoxDroid is paused
             setAppsDeactivated(context, lockableApps() + hiddenApps, false)
@@ -239,12 +261,14 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      */
     fun releaseSuspendedAppsIfEntitled() {
         if (!AppSuspender.hasSuspendedApps) return
-        val stillLocked = if (isActive() && operationMode == DisableAppsMode.SUSPEND) {
+        // enforcing, not just switched on: DetoxDroid switched off, paused or not running holds
+        // nothing back, whatever the groups would lock
+        val stillLocked = if (isEnforcing() && operationMode == DisableAppsMode.SUSPEND) {
             Rules.lockedApps()
         } else {
             emptySet()
         }
-        AppSuspender.release(AppSuspender.suspended - stillLocked)
+        AppSuspender.releaseAllExcept(stillLocked)
     }
 
     /**
@@ -267,7 +291,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             DisableAppsMode.BLOCK -> {}
             DisableAppsMode.SUSPEND -> {
                 val locked = Rules.lockedApps()
-                AppSuspender.release(AppSuspender.suspended - locked)
+                AppSuspender.releaseAllExcept(locked)
                 AppSuspender.suspend(locked)
             }
 
@@ -344,6 +368,10 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         val mode = when {
             Websites.isWebsite(packageName) -> DisableAppsMode.BLOCK
             operationMode == DisableAppsMode.SUSPEND && !AppSuspender.isAvailable -> DisableAppsMode.BLOCK
+            // hiding needs device owner, which a restored settings file or a cancelled uninstall
+            // can leave the mode without
+            operationMode == DisableAppsMode.DEACTIVATE &&
+                    !DetoxDroidDeviceAdminReceiver.isGranted(context) -> DisableAppsMode.BLOCK
             else -> operationMode
         }
         when (mode) {
@@ -351,13 +379,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             DisableAppsMode.DEACTIVATE -> syncHeldBackApps(context)
             DisableAppsMode.SUSPEND -> {
                 syncHeldBackApps(context)
-                if (Settings.canDrawOverlays(context)) {
-                    showBlockScreen(context, packageName)
-                } else {
-                    DetoxDroidAccessibilityService.instance?.performGlobalAction(
-                        AccessibilityService.GLOBAL_ACTION_HOME
-                    )
-                }
+                // a block screen that cannot be drawn sends the user home, see onBlockScreenGone
+                showBlockScreen(context, packageName)
             }
         }
     }

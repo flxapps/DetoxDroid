@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -47,6 +48,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
     override val savedStateRegistry: SavedStateRegistry
         get() = savedStateRegistryController.savedStateRegistry
     private lateinit var contentView: View
+
+    /** The window manager the overlay was added through, see [overlayHost]. */
+    private lateinit var windowManager: WindowManager
 
     /** Guards against a second dismiss (e.g. double tap) removing an already-removed view. */
     private var dismissed = false
@@ -94,11 +98,12 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 
         // add ComposeView to window; the layout flags make the overlay truly edge-to-edge, so it
         // also covers the status/navigation bar areas instead of stopping above them
-        val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        val (host, windowType) = overlayHost()
+        windowManager = host.getSystemService(WINDOW_SERVICE) as WindowManager
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_FULLSCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                     or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                     or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -120,10 +125,40 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         }
     }
 
+    /**
+     * Where the overlay is drawn: over other apps where that is allowed, the usual layer, under
+     * the status and navigation bars. Taking that permission away must not take the overlay with
+     * it, so without it the overlay goes on the accessibility service's own layer, which needs
+     * nothing granted for as long as DetoxDroid runs. That layer sits above the system bars; the
+     * overlay's own button is the way out there.
+     */
+    private fun overlayHost(): Pair<Context, Int> {
+        if (!Settings.canDrawOverlays(this)) {
+            DetoxDroidAccessibilityService.instance?.let {
+                return it to WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            }
+        }
+        return this to WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        // the system restarts a killed service without an intent, and an overlay brought back that
+        // way would stand over whatever is in front with nothing left that knows it is there
+        if (intent == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         // get the package name of the app that is currently running in the foreground
-        runningAppPackageName = intent?.getStringExtra(EXTRA_RUNNING_APP_PACKAGE_NAME) ?: ""
-        return super.onStartCommand(intent, flags, startId)
+        runningAppPackageName = intent.getStringExtra(EXTRA_RUNNING_APP_PACKAGE_NAME) ?: ""
+        // asked for again while fading out: the request would die with this instance, so the
+        // overlay stays instead
+        if (dismissed && attached && contentView.visibility == View.VISIBLE) {
+            dismissed = false
+            contentView.animate().cancel()
+            contentView.animate().alpha(1f).setDuration(250L).start()
+        }
+        return START_NOT_STICKY
     }
 
     /**
@@ -181,7 +216,6 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         // remove overlay after animation and stop service
         contentView.animate().alpha(0f).setDuration(250L).withEndAction {
             contentView.visibility = View.GONE
-            val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
             kotlin.runCatching { windowManager.removeView(contentView) }
             stopSelf()
         }.start()
@@ -192,8 +226,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      * [dismissOverlay], the window would outlive the service — remove it here so it cannot leak.
      */
     override fun onDestroy() {
-        if (!dismissed && ::contentView.isInitialized) {
-            val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        if (attached && contentView.visibility == View.VISIBLE) {
             kotlin.runCatching { windowManager.removeView(contentView) }
         }
         dismissed = true

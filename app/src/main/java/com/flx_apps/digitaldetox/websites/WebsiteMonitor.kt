@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.websites
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
@@ -29,7 +30,17 @@ class WebsiteMonitor(
     companion object {
         /** How long after a content change the address bar is read. */
         private const val READ_DELAY_MS = 300L
+
+        /**
+         * How long after a search that found no address bar the next one waits. Where the bar is
+         * looked for by walking the window (a Compose bar), a video in full screen or the tab
+         * overview would otherwise have every content change walk hundreds of nodes for nothing.
+         */
+        private const val MISS_BACKOFF_MS = 1_000L
     }
+
+    /** When a search for the address bar last found none, in uptime; 0 after a find. */
+    private var lastMissAtMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
     private var readPending = false
@@ -59,6 +70,7 @@ class WebsiteMonitor(
      */
     fun onForegroundApp(packageName: String, watch: Boolean) {
         cancelRead()
+        lastMissAtMs = 0L
         val ids = if (watch) addressBarIds(packageName) else null
         if (ids == null) {
             forgetAddressBar()
@@ -112,6 +124,14 @@ class WebsiteMonitor(
     private fun readAgain() {
         val browser = browserPackage ?: return
         val ids = addressBarIds(browser) ?: return
+        val sinceMissMs = SystemClock.uptimeMillis() - lastMissAtMs
+        // a recheck someone asked for goes ahead all the same
+        val backingOff = addressBar == null && lastMissAtMs > 0 && sinceMissMs < MISS_BACKOFF_MS
+        if (backingOff && !reportUnchanged) {
+            readPending = true
+            handler.postDelayed(readRunnable, MISS_BACKOFF_MS - sinceMissMs)
+            return
+        }
         val newPage = when (val reading = read(browser, ids)) {
             is AddressBarReading.Shown -> reading.page
             // still the page it was: a bar that is hidden or being typed in says nothing new
@@ -143,7 +163,10 @@ class WebsiteMonitor(
             BrowserAddressBars.find(root, browser, ids)
         } finally {
             root.recycle()
-        }.also { addressBar = it }
+        }.also {
+            addressBar = it
+            lastMissAtMs = if (it == null) SystemClock.uptimeMillis() else 0L
+        }
     }
 
     private fun forgetAddressBar() {
