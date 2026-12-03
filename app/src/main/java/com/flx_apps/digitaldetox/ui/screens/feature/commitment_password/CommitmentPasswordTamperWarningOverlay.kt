@@ -41,6 +41,9 @@ enum class CommitmentPasswordTamperType(val value: String, val messageRes: Int) 
     ),
     Accessibility(
         "accessibility", R.string.feature_commitmentPassword_tamper_overlay_message_accessibility
+    ),
+    AppSettings(
+        "app_settings", R.string.feature_commitmentPassword_tamper_overlay_message_appSettings
     );
 
     companion object {

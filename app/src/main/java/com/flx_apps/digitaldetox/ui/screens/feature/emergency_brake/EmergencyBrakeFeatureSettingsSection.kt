@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
@@ -415,7 +416,12 @@ private fun GroupBrakeModeSheet(viewModel: EmergencyBrakeFeatureSettingsViewMode
         LaunchedEffect(Unit) { viewModel.setVisibilityOfDialog(EmergencyBrakeDialog.NONE) }
         return
     }
-    val modes = BrakeMode.entries.reversed().filter { it != BrakeMode.LOCK || group.canHoldBackApps }
+    // a group the password locks may get stricter under a brake, never looser, whatever the
+    // brake's own settings say
+    val locked = CommitmentPasswordFeature.isFeatureLocked(group.id)
+    val modes = BrakeMode.entries.reversed()
+        .filter { it != BrakeMode.LOCK || group.canHoldBackApps }
+        .filter { !locked || it >= group.brakeMode }
     BrakeModeSheet(
         title = GroupTexts.name(context, group),
         options = modes.map { mode ->

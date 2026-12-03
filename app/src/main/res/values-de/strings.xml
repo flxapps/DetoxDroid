@@ -692,7 +692,7 @@
     <string name="feature_commitmentPassword_recovery_inProgress">Wiederherstellung läuft</string>
     <string name="feature_commitmentPassword_recovery_timeRemaining">Verbleibende Zeit: %s</string>
     <string name="feature_commitmentPassword_recovery_ready">Wiederherstellung bereit</string>
-    <string name="feature_commitmentPassword_recovery_ready_message">Die Wartezeit ist um. Du kannst deine Passphrase jetzt zurücksetzen.</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">Die Wartezeit ist um. Setz deine Passphrase innerhalb eines Tages zurück, sonst geht die Wartezeit von vorne los.</string>
     <string name="feature_commitmentPassword_recovery_channelName">Passwort-Wiederherstellung</string>
     <string name="feature_commitmentPassword_recovery_channelDescription">Benachrichtigungen zur Wiederherstellung des Commitment-Passworts</string>
     <string name="feature_commitmentPassword_recovery_cancel">Wiederherstellung abbrechen</string>
@@ -717,6 +717,7 @@
     <string name="feature_commitmentPassword_tamper_overlay_message_uninstall">Solange deine Einstellungen gesperrt sind, lässt sich DetoxDroid nicht deinstallieren.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_deviceAdmin">Solange deine Einstellungen gesperrt sind, lässt sich der Geräteadministrator von DetoxDroid nicht ausschalten.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_accessibility">Solange deine Einstellungen gesperrt sind, lässt sich die Bedienungshilfe von DetoxDroid nicht ausschalten.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_appSettings">Solange deine Einstellungen gesperrt sind, kannst du DetoxDroid keine Berechtigung wegnehmen.</string>
     <string name="feature_commitmentPassword_tamper_overlay_reassurance">Du bist wieder auf dem Startbildschirm, und dein Schutz bleibt an.</string>
     <string name="feature_commitmentPassword_tamper_overlay_action_backHome">Zurück zum Start</string>
     <string name="feature_commitmentPassword_tamper_iconDescription">Warnsymbol</string>

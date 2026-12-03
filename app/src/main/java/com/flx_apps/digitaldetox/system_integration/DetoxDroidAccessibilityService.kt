@@ -449,11 +449,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         }
 
         if (accessibilityEvent.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            // the tamper guard stays disabled during a pause, as before; per-feature pause gating
-            // for the interventions happens inside handleAppOpenedEvent
-            if (!PauseButtonFeature.isPausing() &&
-                commitmentPasswordTamperGuard.handleTamperAttempt(accessibilityEvent)
-            ) return
+            // the tamper guard runs through a pause, which needs no passphrase and must not open
+            // a way to switch DetoxDroid off; per-feature pause gating for the interventions
+            // happens inside handleAppOpenedEvent
+            if (commitmentPasswordTamperGuard.handleTamperAttempt(accessibilityEvent)) return
             handleAppOpenedEvent(accessibilityEvent)
             return
         }
@@ -633,6 +632,11 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * shows where that is in its list, see [foregroundFor].
      */
     private fun dispatchAppOpened(packageName: String, accessibilityEvent: AccessibilityEvent) {
+        if (packageName == this.packageName) {
+            CommitmentPasswordFeature.onBackInDetoxDroid()
+        } else {
+            CommitmentPasswordFeature.onLeftDetoxDroid()
+        }
         // usage statistics are pure measurement and keep counting during a pause —
         // a pause only suspends the interventions below. They count apps, never websites.
         UsageStatsTracker.onForegroundApp(packageName)

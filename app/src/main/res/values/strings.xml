@@ -713,7 +713,7 @@
     <string name="feature_commitmentPassword_recovery_inProgress">Recovery in progress</string>
     <string name="feature_commitmentPassword_recovery_timeRemaining">Time remaining: %s</string>
     <string name="feature_commitmentPassword_recovery_ready">Recovery ready</string>
-    <string name="feature_commitmentPassword_recovery_ready_message">The wait is over. You can reset your passphrase now.</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">The wait is over. Reset your passphrase within a day, or the recovery starts over.</string>
     <string name="feature_commitmentPassword_recovery_channelName">Password recovery</string>
     <string name="feature_commitmentPassword_recovery_channelDescription">Notifications about commitment password recovery</string>
     <string name="feature_commitmentPassword_recovery_cancel">Cancel recovery</string>
@@ -738,6 +738,7 @@
     <string name="feature_commitmentPassword_tamper_overlay_message_uninstall">DetoxDroid can\'t be uninstalled while your settings are locked.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_deviceAdmin">DetoxDroid\'s device admin can\'t be switched off while your settings are locked.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_accessibility">DetoxDroid\'s accessibility service can\'t be switched off while your settings are locked.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_appSettings">DetoxDroid\'s permissions can\'t be taken away while your settings are locked.</string>
     <string name="feature_commitmentPassword_tamper_overlay_reassurance">You\'re back on your home screen, and your protection is still on.</string>
     <string name="feature_commitmentPassword_tamper_overlay_action_backHome">Back to home</string>
     <string name="feature_commitmentPassword_tamper_iconDescription">Security warning icon</string>

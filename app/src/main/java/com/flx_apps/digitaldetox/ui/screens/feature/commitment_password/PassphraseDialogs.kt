@@ -168,7 +168,7 @@ internal fun RecoveryDialog(
 ) {
     val context = LocalContext.current
     val stateToken by CommitmentPasswordFeature.stateToken.collectAsState()
-    val started = remember(stateToken) { CommitmentPasswordFeature.recoveryInitiatedAt > 0L }
+    val started = remember(stateToken) { CommitmentPasswordFeature.isRecoveryStarted() }
     val recoveryDays = remember(stateToken) { CommitmentPasswordFeature.recoveryDays }
     val remaining = rememberCountdown(stateToken) {
         CommitmentPasswordFeature.getRemainingRecoveryTime()

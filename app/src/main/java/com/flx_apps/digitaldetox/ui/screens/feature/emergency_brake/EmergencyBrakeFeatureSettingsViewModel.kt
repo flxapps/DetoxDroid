@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.GroupId
@@ -109,7 +110,9 @@ class EmergencyBrakeFeatureSettingsViewModel @Inject constructor(application: Ap
     }
 
     fun setBrakeMode(groupId: GroupId, mode: BrakeMode) {
-        RuleGroups.get(groupId)?.brakeMode = mode
+        val group = RuleGroups.get(groupId) ?: return
+        if (CommitmentPasswordFeature.isFeatureLocked(groupId) && mode < group.brakeMode) return
+        group.brakeMode = mode
         RuleGroups.onChanged()
         setVisibilityOfDialog(EmergencyBrakeDialog.NONE)
     }

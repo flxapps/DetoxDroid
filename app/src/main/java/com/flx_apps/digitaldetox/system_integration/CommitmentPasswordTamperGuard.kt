@@ -2,6 +2,9 @@ package com.flx_apps.digitaldetox.system_integration
 
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -11,13 +14,20 @@ import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.CommitmentPasswordTamperType
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.CommitmentPasswordTamperWarningOverlayService
 import timber.log.Timber
+import java.util.Locale
 
 internal class CommitmentPasswordTamperGuard(
     private val service: DetoxDroidAccessibilityService
 ) {
     private data class WindowSnapshot(
         val text: String,
-        val hasSwitchLikeControl: Boolean
+        val hasSwitchLikeControl: Boolean,
+        /**
+         * The page is one of DetoxDroid's own pages in Settings (its header names DetoxDroid) and
+         * has a switch that is on: a permission or a setting of DetoxDroid's that could be taken
+         * away here. Granting one, with the switch still off, goes through.
+         */
+        val revokesFromDetoxDroid: Boolean
     )
 
     private var lastWarningAt = 0L
@@ -26,6 +36,7 @@ internal class CommitmentPasswordTamperGuard(
     private val settingsPackages = setOf(
         "com.android.settings",
         "com.samsung.android.settings",
+        "com.samsung.accessibility",
         "com.oneplus.settings",
         "com.coloros.settings",
         "com.miui.securitycenter"
@@ -38,10 +49,30 @@ internal class CommitmentPasswordTamperGuard(
     )
 
     private val appName by lazy { service.getString(R.string.app_displayName).lowercase() }
-    private val accessibilityServiceName by lazy {
-        service.getString(R.string.app_accessibilityService_name).lowercase()
-    }
     private val appPackageName by lazy { service.packageName.lowercase() }
+
+    private var serviceNamesFor: LocaleList? = null
+    private var serviceNames: Set<String> = emptySet()
+
+    /**
+     * The service's name in every language Settings might show it in. Settings names it in the
+     * system's language, which need not be DetoxDroid's own (a per-app language), and the system's
+     * language can change while the service runs.
+     */
+    private fun accessibilityServiceNames(): Set<String> {
+        val systemLocales = Resources.getSystem().configuration.locales
+        if (systemLocales == serviceNamesFor) return serviceNames
+        val locales = (0 until systemLocales.size()).map { systemLocales[it] } + Locale.ROOT
+        serviceNames = (locales.map { locale ->
+            val configuration = Configuration(service.resources.configuration)
+            configuration.setLocale(locale)
+            service.createConfigurationContext(configuration)
+                .getString(R.string.app_accessibilityService_name)
+        } + service.getString(R.string.app_accessibilityService_name))
+            .mapTo(mutableSetOf()) { it.lowercase() }
+        serviceNamesFor = systemLocales
+        return serviceNames
+    }
 
     fun handleTamperAttempt(accessibilityEvent: AccessibilityEvent): Boolean {
         if (!CommitmentPasswordFeature.isActivated || CommitmentPasswordFeature.isSessionUnlocked()) {
@@ -67,11 +98,14 @@ internal class CommitmentPasswordTamperGuard(
 
     private fun detectTamperAttemptType(accessibilityEvent: AccessibilityEvent): CommitmentPasswordTamperType? {
         val eventPackageName = accessibilityEvent.packageName?.toString()?.lowercase() ?: return null
-        if (eventPackageName !in settingsPackages && eventPackageName !in packageInstallerPackages) {
-            return null
-        }
+        val isInstaller = eventPackageName in packageInstallerPackages
+        if (eventPackageName !in settingsPackages && !isInstaller) return null
 
         val className = accessibilityEvent.className?.toString()?.lowercase().orEmpty()
+        // installing or updating DetoxDroid is no attempt on it; only the uninstall step is
+        if (isInstaller && className.contains("install") && !className.contains("uninstall")) {
+            return null
+        }
         val snapshot = createWindowSnapshot(accessibilityEvent)
 
         if (isDetoxAccessibilityTamperFlow(className, snapshot)) {
@@ -79,37 +113,44 @@ internal class CommitmentPasswordTamperGuard(
         }
 
         if (!mentionsDetoxDroid(snapshot.text)) return null
-        if (className.contains("deviceadmin")) return CommitmentPasswordTamperType.DeviceAdmin
+        // without the admin the page is the one that grants it again, which is no attempt
+        if (className.contains("deviceadmin")) {
+            return if (DetoxDroidDeviceAdminReceiver.hasDeviceAdminPermission(service)) {
+                CommitmentPasswordTamperType.DeviceAdmin
+            } else null
+        }
 
-        val isUninstallFlow = eventPackageName in packageInstallerPackages
+        val isUninstallFlow = isInstaller
                 || className.contains("appinfo")
                 || className.contains("installedappdetails")
+                || className.contains("applicationsdetails")
         if (isUninstallFlow) return CommitmentPasswordTamperType.Uninstall
+        if (snapshot.revokesFromDetoxDroid) return CommitmentPasswordTamperType.AppSettings
 
         return null
     }
 
+    /**
+     * Whether the window is DetoxDroid's own accessibility page or the dialog that stops the
+     * service. The list of all services names it too, but switches nothing off by itself, and
+     * other apps send their users there to switch their own service on.
+     */
     private fun isDetoxAccessibilityTamperFlow(
         className: String,
         snapshot: WindowSnapshot
     ): Boolean {
-        val hasDetoxAccessibilityServiceMarker = snapshot.text.contains(accessibilityServiceName)
-                || snapshot.text.contains("detoxdroidaccessibilityservice")
-                || snapshot.text.contains("${appPackageName}.system_integration.detoxdroidaccessibilityservice")
+        val hasDetoxAccessibilityServiceMarker =
+            accessibilityServiceNames().any { snapshot.text.contains(it) }
+                    || snapshot.text.contains("detoxdroidaccessibilityservice")
         if (!hasDetoxAccessibilityServiceMarker) return false
 
         // the dialog that confirms switching the service off is a plain dialog window that names it
-        val isAccessibilityContext = className.contains("accessibility")
-                || className.contains("toggleaccessibilityservice")
+        val isServiceToggleOrWarningSurface = className.contains("toggleaccessibilityservice")
                 || className.contains("accessibilityservicewarning")
                 || className.contains("accessibilitydetails")
                 || className.contains("dialog")
 
-        val isServiceToggleOrWarningSurface = snapshot.hasSwitchLikeControl
-                || className.contains("toggleaccessibilityservice")
-                || className.contains("accessibilityservicewarning")
-
-        return isAccessibilityContext || isServiceToggleOrWarningSurface
+        return isServiceToggleOrWarningSurface || snapshot.hasSwitchLikeControl
     }
 
     private fun mentionsDetoxDroid(text: String): Boolean {
@@ -121,6 +162,8 @@ internal class CommitmentPasswordTamperGuard(
         parts += accessibilityEvent.text.map { it.toString() }
 
         var hasSwitchLikeControl = false
+        var headerNamesDetoxDroid = false
+        var hasCheckedSwitch = false
         val root = service.rootInActiveWindow
         if (root != null) {
             val queue = ArrayDeque<AccessibilityNodeInfo>()
@@ -145,6 +188,10 @@ internal class CommitmentPasswordTamperGuard(
                     || viewId.contains("toggle")
                 ) {
                     hasSwitchLikeControl = true
+                    if (node.isCheckable && node.isChecked) hasCheckedSwitch = true
+                }
+                if (viewId.endsWith(":id/entity_header_title") && text.lowercase() == appName) {
+                    headerNamesDetoxDroid = true
                 }
 
                 for (i in 0 until node.childCount) {
@@ -161,7 +208,8 @@ internal class CommitmentPasswordTamperGuard(
 
         return WindowSnapshot(
             text = parts.joinToString(" ").lowercase(),
-            hasSwitchLikeControl = hasSwitchLikeControl
+            hasSwitchLikeControl = hasSwitchLikeControl,
+            revokesFromDetoxDroid = headerNamesDetoxDroid && hasCheckedSwitch
         )
     }
 
