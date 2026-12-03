@@ -177,7 +177,7 @@ fun GroupBudgetScreen(
                         }
                     }
                     ChipFlowRow(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        GroupBudgetViewModel.Presets.forEach { preset ->
+                        GroupBudgetViewModel.presets(period).forEach { preset ->
                             OptionChip(
                                 label = GroupTexts.duration(context, preset * 60_000L),
                                 selected = minutes == preset,

@@ -9,10 +9,12 @@ import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.websites.WebPage
 import com.flx_apps.digitaldetox.websites.Websites
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
@@ -89,6 +91,8 @@ object Rules {
     @Volatile
     private var current: Foreground? = null
 
+    private val ownPackage: String by lazy { DetoxDroidApplication.appContext.packageName }
+
     /** What the service last said was in front, or null before the first app switch. */
     val foreground: Foreground? get() = current
 
@@ -98,7 +102,12 @@ object Rules {
      * switched-on group that covers it has a say in what a running brake does, the ones set to
      * "as usual" included: they keep their apps out of what the brake does to all other apps.
      */
-    fun resolve(app: String, page: WebPage?, now: LocalDateTime = LocalDateTime.now()): Foreground {
+    fun resolve(app: String, page: WebPage?, now: LocalDateTime = RulesClock.now()): Foreground {
+        // DetoxDroid holds the settings for everything else: a group that named it would lock the
+        // user out of the one place where it can be undone
+        if (app == ownPackage) {
+            return Foreground(app, page, app, emptyList(), emptyList(), BrakeMode.AS_USUAL)
+        }
         val members = RuleGroups.enabled().mapNotNull { group ->
             val entry = if (page != null) {
                 Websites.foregroundEntry(group, page) ?: app
@@ -132,10 +141,28 @@ object Rules {
     fun onForeground(app: String, page: WebPage?): Foreground {
         val foreground = resolve(app, page)
         current = foreground
-        // a pause suspends the steps, and the time under one is not counted against a budget
-        // either, as it was not when the features counted for themselves
-        GroupBudgets.onForeground(if (PauseButtonFeature.isPausing()) emptyList() else foreground.groups())
+        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
         return foreground
+    }
+
+    /**
+     * Whether [group]'s budget counts now. A pause suspends the steps, and the time under one is
+     * not counted against a budget either, unless a step that hangs on the budget keeps running
+     * through it: a lock or a gray-after-a-while whose feature the pause leaves alone would
+     * otherwise judge against a count that stands still, for as many pauses as the user takes.
+     */
+    private fun countsThroughPause(group: RuleGroup): Boolean {
+        if (!PauseButtonFeature.isPausing()) return true
+        val locksOnBudget = group.locks && !PauseButtonFeature.isFeaturePaused(DisableAppsFeature)
+        val graysOnBudget = group.grays && !group.graysFromStart &&
+                !PauseButtonFeature.isFeaturePaused(GrayscaleAppsFeature)
+        return locksOnBudget || graysOnBudget
+    }
+
+    /** A pause began: the budgets it suspends stop, the ones it leaves alone go on. */
+    fun onPauseChanged() {
+        val foreground = current ?: return
+        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
     }
 
     /**
@@ -224,7 +251,7 @@ object Rules {
      * under a brake those of the groups set to lock. Websites are not in it, they are held back by
      * the block screen when shown.
      */
-    fun lockedApps(now: LocalDateTime = LocalDateTime.now()): Set<String> {
+    fun lockedApps(now: LocalDateTime = RulesClock.now()): Set<String> {
         val braking = EmergencyBrakeFeature.isBraking()
         return RuleGroups.enabled()
             .filter { it.canHoldBackApps }
@@ -234,6 +261,7 @@ object Rules {
                 holds || (braking && group.brakeMode == BrakeMode.LOCK)
             }
             .flatMapTo(mutableSetOf()) { Websites.appsOf(it.appExceptions) }
+            .apply { remove(ownPackage) }
     }
 
     /**
@@ -295,7 +323,7 @@ object Rules {
     @Volatile
     private var lastBudgetWindows: Map<GroupId, LocalDateTime> = emptyMap()
 
-    private fun budgetWindows(now: LocalDateTime = LocalDateTime.now()): Map<GroupId, LocalDateTime> =
+    private fun budgetWindows(now: LocalDateTime = RulesClock.now()): Map<GroupId, LocalDateTime> =
         RuleGroups.enabled().filter { it.hasBudget }
             .associate { it.id to BudgetWindow.startOf(it.scheduleRules, it.budgetPeriod, now) }
 
@@ -307,7 +335,7 @@ object Rules {
      * @return whether anything changed
      */
     fun applyScheduleTransitions(): Boolean {
-        val now = LocalDateTime.now()
+        val now = RulesClock.now()
         val active = RuleGroups.active(now).mapTo(mutableSetOf()) { it.id }
         val windows = budgetWindows(now)
         if (active == lastActiveGroupIds && windows == lastBudgetWindows) return false

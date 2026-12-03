@@ -157,16 +157,25 @@ class NewRuleGroupViewModel @Inject constructor(
         return true
     }
 
-    fun setBudgetMinutes(minutes: Int) = edit {
-        val budgetMs = if (minutes > 0) TimeUnit.MINUTES.toMillis(minutes.toLong()) else RuleGroup.NO_BUDGET
-        copy(
+    fun setBudgetMinutes(minutes: Int) = edit { withBudgetMinutes(minutes) }
+
+    private fun GroupDraft.withBudgetMinutes(minutes: Int): GroupDraft {
+        val capped = minutes.coerceAtMost(GroupBudgetViewModel.maxMinutes(period))
+        val budgetMs = if (capped > 0) TimeUnit.MINUTES.toMillis(capped.toLong()) else RuleGroup.NO_BUDGET
+        return copy(
             budgetMs = budgetMs,
             // the gray threshold follows the budget: two thirds in, or from the start without one
             grayAfterMs = if (grayAfterMs == RuleGroup.STEP_OFF) grayAfterMs else defaultGrayAfter(budgetMs)
         )
     }
 
-    fun setPeriod(period: BudgetPeriod) = edit { copy(period = period) }
+    /** Switches the period, and cuts a budget down that the new one could never use up. */
+    fun setPeriod(period: BudgetPeriod) = edit {
+        val switched = copy(period = period)
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(budgetMs).toInt()
+        if (minutes > GroupBudgetViewModel.maxMinutes(period)) switched.withBudgetMinutes(minutes)
+        else switched
+    }
 
     fun setStep(step: Step, on: Boolean) = edit {
         when (step) {

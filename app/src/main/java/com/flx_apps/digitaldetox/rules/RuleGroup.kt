@@ -12,6 +12,7 @@ import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.LocalDateTime
 
@@ -207,7 +208,7 @@ class RuleGroup internal constructor(val id: GroupId) :
      * Whether the group counts right now: switched on and inside its schedule. What a running
      * brake does on top is up to [brakeMode].
      */
-    fun isActiveAt(atDateTime: LocalDateTime = LocalDateTime.now()): Boolean =
+    fun isActiveAt(atDateTime: LocalDateTime = RulesClock.now()): Boolean =
         isEnabled && isScheduled(atDateTime)
 
     /**
