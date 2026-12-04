@@ -61,10 +61,16 @@ object GroupBudgets {
         }.onFailure { Timber.e(it, "Could not apply a budget that ran out") }
     }
 
-    /** Folds the running sessions into their totals and comes back while any is still running. */
+    /**
+     * Folds the running sessions into their totals and comes back while any is still running. The
+     * notification says what is left of each budget, and it is pulled down from inside the app
+     * whose time runs, where no app switch refreshes it, so the checkpoint does.
+     */
     private val checkpoint = Runnable {
         checkpointPending = false
-        checkpointSessions()
+        if (!checkpointSessions()) return@Runnable
+        runCatching { ScreenTimeSurfaces.requestRefresh(DetoxDroidApplication.appContext) }
+            .onFailure { Timber.w(it, "Could not refresh what is left of the budgets") }
     }
     private var checkpointPending = false
 
@@ -167,8 +173,9 @@ object GroupBudgets {
         state.sessionSinceMs = nowMs
     }
 
+    /** Returns whether a session is still running. */
     @Synchronized
-    private fun checkpointSessions(nowMs: Long = RulesClock.nowMs()) {
+    private fun checkpointSessions(nowMs: Long = RulesClock.nowMs()): Boolean {
         var running = false
         states.forEach { (id, state) ->
             if (state.sessionSinceMs == 0L) return@forEach
@@ -179,6 +186,7 @@ object GroupBudgets {
             checkpointPending = true
             mainHandler.postDelayed(checkpoint, CHECKPOINT_MS)
         }
+        return running
     }
 
     /**
