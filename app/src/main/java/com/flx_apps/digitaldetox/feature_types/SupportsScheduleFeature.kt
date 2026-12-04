@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox.feature_types
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.DataStorePropertyTransformer
+import com.flx_apps.digitaldetox.util.RulesClock
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -22,7 +23,7 @@ interface SupportsScheduleFeature {
     /**
      * Returns whether the feature is scheduled at the given date and time.
      */
-    fun isScheduled(atDateTime: LocalDateTime = LocalDateTime.now()): Boolean
+    fun isScheduled(atDateTime: LocalDateTime = RulesClock.now()): Boolean
 
     /**
      * The implementation of [SupportsAppExceptionsFeature].
@@ -113,7 +114,7 @@ data class FeatureScheduleRule(
      * Whether the rule is currently active. If end is before start, the rule is active from start
      * to midnight and from midnight to end (the next day).
      */
-    fun isActive(atDateTime: LocalDateTime = LocalDateTime.now()): Boolean {
+    fun isActive(atDateTime: LocalDateTime = RulesClock.now()): Boolean {
         var dayOfWeek = atDateTime.dayOfWeek
         val atTime = atDateTime.toLocalTime()
 

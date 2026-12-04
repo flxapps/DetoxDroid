@@ -194,15 +194,18 @@ fun AppDetailContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        // DetoxDroid holds the settings for everything else, so it goes in no group
+        if (app.packageName != context.packageName) {
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            stringResource(R.string.usageStats_quickActions),
-            style = MaterialTheme.typography.titleSmall
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.usageStats_quickActions),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(modifier = Modifier.height(8.dp))
 
-        QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged)
+            QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged)
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
     }

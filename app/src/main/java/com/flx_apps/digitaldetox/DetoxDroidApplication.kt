@@ -11,6 +11,7 @@ import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
@@ -21,6 +22,7 @@ import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.DebugLogTree
+import com.flx_apps.digitaldetox.util.TrustedClock
 import com.flx_apps.digitaldetox.widgets.minimal_launcher.MinimalLauncherWidgetProvider
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
 import com.flx_apps.digitaldetox.workers.UsageStatsSnapshotWorker
@@ -95,6 +97,9 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // single-process) and double-schedule WorkManager.
         if (!isMainProcess()) return
 
+        // anchors the clock the waits run on before the date settings can be reached; without it
+        // a date set forward right after a reboot would count until the first brake or recovery
+        TrustedClock.sync()
         scheduleUsageStatsSnapshot()
         // before anything reads the secure setting as "DetoxDroid is off"
         ForceStopRecovery.onAppStart(this)
@@ -148,6 +153,9 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         Thread {
             runCatching { GrayscaleAppsFeature.restoreSystemFilters(this) }
                 .onFailure { Timber.w(it, "Could not restore the display filters on start") }
+            // the same goes for suspended apps, where Shizuku is running to hand them back
+            runCatching { DisableAppsFeature.releaseSuspendedAppsIfEntitled() }
+                .onFailure { Timber.w(it, "Could not release the suspended apps on start") }
         }.start()
     }
 

@@ -374,7 +374,7 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
                 modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
             )
             ChipFlowRow {
-                GroupBudgetViewModel.Presets.forEach { preset ->
+                GroupBudgetViewModel.presets(draft.period).forEach { preset ->
                     OptionChip(
                         label = GroupTexts.duration(context, preset * 60_000L),
                         selected = budgetMinutes == preset,

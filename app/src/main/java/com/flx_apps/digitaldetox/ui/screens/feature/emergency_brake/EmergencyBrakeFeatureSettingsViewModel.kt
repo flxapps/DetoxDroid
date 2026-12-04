@@ -6,7 +6,11 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
+import com.flx_apps.digitaldetox.rules.GroupId
+import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.system_integration.EmergencyBrakeTileService
 import com.flx_apps.digitaldetox.system_integration.PullBrakeActivity
 import com.flx_apps.digitaldetox.util.offerQuickSettingsTile
@@ -21,7 +25,8 @@ import javax.inject.Inject
  * We use an enum, as only one dialog can be shown at a time.
  */
 enum class EmergencyBrakeDialog {
-    NONE, DURATION, END_EARLY, AUTO_PULL_BREAKS, AUTO_PULL_WINDOW, AUTO_PULL_DURATION
+    NONE, DURATION, END_EARLY, AUTO_PULL_BREAKS, AUTO_PULL_WINDOW, AUTO_PULL_DURATION,
+    GROUP_BRAKE_MODE, OTHERS_BRAKE_MODE
 }
 
 /**
@@ -59,6 +64,13 @@ class EmergencyBrakeFeatureSettingsViewModel @Inject constructor(application: Ap
     )
     val autoPullDuration = _autoPullDuration.asStateFlow()
 
+    private val _graysOthers = MutableStateFlow(EmergencyBrakeFeature.graysOthers)
+    val graysOthers = _graysOthers.asStateFlow()
+
+    /** The group whose [GROUP_BRAKE_MODE][EmergencyBrakeDialog.GROUP_BRAKE_MODE] is being picked. */
+    private val _brakeModeGroupId = MutableStateFlow<GroupId?>(null)
+    val brakeModeGroupId = _brakeModeGroupId.asStateFlow()
+
     fun setDuration(minutes: Int) {
         _duration.value = minutes
     }
@@ -90,6 +102,25 @@ class EmergencyBrakeFeatureSettingsViewModel @Inject constructor(application: Ap
 
     fun withdrawEndRequest() {
         EmergencyBrakeFeature.withdrawEndRequest(getApplication())
+    }
+
+    fun pickBrakeMode(groupId: GroupId) {
+        _brakeModeGroupId.value = groupId
+        setVisibilityOfDialog(EmergencyBrakeDialog.GROUP_BRAKE_MODE)
+    }
+
+    fun setBrakeMode(groupId: GroupId, mode: BrakeMode) {
+        val group = RuleGroups.get(groupId) ?: return
+        if (CommitmentPasswordFeature.isFeatureLocked(groupId) && mode < group.brakeMode) return
+        group.brakeMode = mode
+        RuleGroups.onChanged()
+        setVisibilityOfDialog(EmergencyBrakeDialog.NONE)
+    }
+
+    fun setGraysOthers(grays: Boolean) {
+        EmergencyBrakeFeature.graysOthers = grays
+        _graysOthers.value = grays
+        setVisibilityOfDialog(EmergencyBrakeDialog.NONE)
     }
 
     fun toggleAutoPull() {

@@ -38,11 +38,13 @@ import java.time.LocalDate
  * Neither can keep itself current. The widget host updates every 30 minutes at best, and polling
  * the usage records on a timer costs battery for numbers nobody is looking at. So refreshes follow
  * the moments that matter to what is shown, an app switch and the screen going off, plus the
- * screen coming back on into another day; the app in front grows by the minute in between, which
- * nobody is looking at a widget to see. What the surfaces show
- * besides the records (the apps left out, the budgets, what is blocked, whether DetoxDroid runs,
- * usage access, the clock, the language) is followed from [start] on, and a change there shows at
- * once, see [invalidate].
+ * screen coming back on into another day. The app in front grows by the minute in between, which
+ * nobody is looking at a widget to see; the one exception is a budget running down, which the
+ * notification shows from inside the app, so [com.flx_apps.digitaldetox.rules.GroupBudgets] asks
+ * for a refresh every time it books a running session. What the surfaces show besides the records
+ * (the apps left out, the budgets, what is blocked, whether DetoxDroid runs, usage access, the
+ * clock, the language) is followed from [start] on, and a change there shows at once, see
+ * [invalidate].
  *
  * Scheduling happens on the main thread only, so [pending] needs no lock. The refreshes themselves
  * run one at a time behind [lock].

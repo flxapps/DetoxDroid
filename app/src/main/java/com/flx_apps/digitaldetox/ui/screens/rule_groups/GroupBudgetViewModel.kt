@@ -46,7 +46,17 @@ class GroupBudgetViewModel @Inject constructor(
         const val STEP_MINUTES = 5
 
         /** The budgets on offer as chips, in minutes. */
-        val Presets = listOf(15, 30, 60, 120)
+        private val Presets = listOf(15, 30, 60, 120)
+
+        /** The budgets on offer for [period]: an hour's budget has to end within the hour. */
+        fun presets(period: BudgetPeriod): List<Int> = Presets.filter { it <= maxMinutes(period) }
+
+        /**
+         * The longest budget [period] takes. A budget of an hour or more per clock hour could
+         * never run out, and the lock that hangs on it would never come.
+         */
+        fun maxMinutes(period: BudgetPeriod): Int =
+            if (period == BudgetPeriod.HOUR) 59 else 24 * 60
 
         @Composable
         fun withGroupId(groupId: GroupId): GroupBudgetViewModel =
@@ -104,10 +114,11 @@ class GroupBudgetViewModel @Inject constructor(
 
     fun setPeriod(period: BudgetPeriod) {
         _period.value = period
+        setMinutes(_minutes.value)
     }
 
     fun setMinutes(minutes: Int) {
-        _minutes.value = minutes.coerceIn(0, 24 * 60)
+        _minutes.value = minutes.coerceIn(0, maxMinutes(_period.value))
     }
 
     fun step(direction: Int) {

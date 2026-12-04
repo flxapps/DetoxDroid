@@ -19,7 +19,7 @@ enum class CommitmentPasswordState {
 }
 
 enum class CommitmentPasswordDialog {
-    NONE, WALKTHROUGH, GENERATED_PASSWORD, RECOVERY, UNLOCK_TO_DISABLE,
+    NONE, WALKTHROUGH, GENERATED_PASSWORD, RECOVERY, RECOVERY_DAYS, UNLOCK_TO_DISABLE,
 }
 
 @HiltViewModel
@@ -52,6 +52,9 @@ class CommitmentPasswordViewModel @Inject constructor(
 
     private val _remainingRecoveryTime = MutableStateFlow(0L)
     val remainingRecoveryTime: StateFlow<Long> = _remainingRecoveryTime
+
+    private val _recoveryDays = MutableStateFlow(CommitmentPasswordFeature.recoveryDays)
+    val recoveryDays: StateFlow<Int> = _recoveryDays
 
     private val _lockableFeatures =
         MutableStateFlow<List<CommitmentPasswordFeature.Lockable>>(emptyList())
@@ -88,6 +91,7 @@ class CommitmentPasswordViewModel @Inject constructor(
         _isRecoveryInProgress.value = CommitmentPasswordFeature.isRecoveryInProgress()
         _isRecoveryReady.value = CommitmentPasswordFeature.isRecoveryReady()
         _remainingRecoveryTime.value = CommitmentPasswordFeature.getRemainingRecoveryTime()
+        _recoveryDays.value = CommitmentPasswordFeature.recoveryDays
         _selectedFeatureIds.value = CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
     }
 
@@ -169,6 +173,19 @@ class CommitmentPasswordViewModel @Inject constructor(
 
     fun showRecoveryDialog() {
         _showDialog.value = CommitmentPasswordDialog.RECOVERY
+    }
+
+    fun showRecoveryDaysDialog() {
+        _showDialog.value = CommitmentPasswordDialog.RECOVERY_DAYS
+    }
+
+    /** The recovery waits the user may pick right now, see [CommitmentPasswordFeature.mayChangeRecoveryDays]. */
+    fun selectableRecoveryDays(): List<Int> =
+        CommitmentPasswordFeature.RECOVERY_DAYS_RANGE.filter(CommitmentPasswordFeature::mayChangeRecoveryDays)
+
+    fun changeRecoveryDays(days: Int) {
+        CommitmentPasswordFeature.changeRecoveryDays(days)
+        updateState()
     }
 
     fun completeRecovery() {

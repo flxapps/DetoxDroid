@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.features
 
+import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -22,6 +23,7 @@ import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.PausableFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
@@ -136,20 +138,68 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /** The subject the block screen was last put over, while it may still be up. */
     private var blockScreenOver: String? = null
 
+    /** Whether locks are enforced right now: DetoxDroid runs and the feature is neither off nor paused. */
+    private fun isEnforcing(): Boolean = DetoxDroidAccessibilityService.instance != null &&
+            isActive() && !PauseButtonFeature.isFeaturePaused(this)
+
     /**
      * The apps that are locked right now: named by a group whose lock has taken hold. Opening one
      * ends on the block screen, or finds it deactivated or suspended. None while DetoxDroid is not
      * running or the feature is paused.
      */
-    fun blockedApps(): Set<String> {
-        val enforcing = DetoxDroidAccessibilityService.instance != null && isActive() &&
-                !PauseButtonFeature.isFeaturePaused(this)
-        return if (enforcing) Rules.lockedApps() else emptySet()
+    fun blockedApps(): Set<String> = if (isEnforcing()) Rules.lockedApps() else emptySet()
+
+    /**
+     * Whether the app in front is worth checking beyond what the window events say, see
+     * [needsJudging]: some group can lock an app.
+     */
+    fun watchesFocus(): Boolean = isEnforcing() && lockableApps().isNotEmpty()
+
+    /**
+     * Whether [app], which holds the focus according to the system's list of windows, has to be
+     * judged again although no window event named it. Either it is locked and no block screen is
+     * up, because the block screen came down for a window that has gone again (a screenshot
+     * preview, an edge panel, the home screen on the way back) and the app did not announce its
+     * return. Or a block screen is still up over another app while [app] is not locked. A website's
+     * block screen is left alone: the browser holds the focus under it either way.
+     */
+    fun needsJudging(app: String): Boolean {
+        if (!isEnforcing()) return false
+        val locked = app in Rules.lockedApps()
+        if (!AppDisabledOverlayService.isUp) return locked
+        val over = blockScreenOver ?: return false
+        return !locked && over != app && !Websites.isWebsite(over)
     }
 
-    /** Every app a switched-on group can lock, whether its lock has taken hold or not. */
+    /**
+     * The block screen left the screen. Whatever took it down, the app in front is looked at once
+     * the windows hold still, see [needsJudging]. Not when it never made it onto the screen (no
+     * overlay permission): trying again would only fail again.
+     */
+    fun onBlockScreenGone(wasShown: Boolean) {
+        val over = blockScreenOver
+        if (!AppDisabledOverlayService.isUp) blockScreenOver = null
+        if (wasShown) {
+            DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
+            return
+        }
+        // it could not be drawn at all, which must not leave the locked app open: out of it, the
+        // way its Close button would have taken
+        val service = DetoxDroidAccessibilityService.instance ?: return
+        if (over == null || !isEnforcing()) return
+        if (Websites.isWebsite(over)) {
+            service.leaveWebsite()
+        } else if (over in Rules.lockedApps()) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        }
+    }
+
+    /**
+     * Every app a switched-on group can lock, whether its lock has taken hold or not, and the
+     * apps of the groups a brake locks.
+     */
     private fun lockableApps(): Set<String> = RuleGroups.enabled()
-        .filter { it.locks && it.canHoldBackApps }
+        .filter { (it.locks || it.brakeMode == BrakeMode.LOCK) && it.canHoldBackApps }
         .flatMapTo(mutableSetOf()) { Websites.appsOf(it.appExceptions) }
 
     /**
@@ -182,10 +232,20 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      */
     override fun onStart(context: Context) {
         releaseSuspendedAppsIfEntitled()
+        // hidden apps are not looked at again until a schedule changes something, and one that
+        // closed while DetoxDroid was not running would keep them hidden until it opens and
+        // closes once more
+        if (operationMode == DisableAppsMode.DEACTIVATE) syncHeldBackApps(context)
     }
 
     override fun onPause(context: Context) {
         waitedForApps.clear()
+        // nothing takes a block screen down while the feature is paused or has nothing left to
+        // lock (a brake that ends), and it would stay over an app nothing locks any more
+        if (blockScreenOver != null) {
+            blockScreenOver = null
+            context.stopService(Intent(context, AppDisabledOverlayService::class.java))
+        }
         if (operationMode == DisableAppsMode.DEACTIVATE) {
             // whatever is hidden comes back when DetoxDroid is paused
             setAppsDeactivated(context, lockableApps() + hiddenApps, false)
@@ -201,12 +261,14 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      */
     fun releaseSuspendedAppsIfEntitled() {
         if (!AppSuspender.hasSuspendedApps) return
-        val stillLocked = if (isActive() && operationMode == DisableAppsMode.SUSPEND) {
+        // enforcing, not just switched on: DetoxDroid switched off, paused or not running holds
+        // nothing back, whatever the groups would lock
+        val stillLocked = if (isEnforcing() && operationMode == DisableAppsMode.SUSPEND) {
             Rules.lockedApps()
         } else {
             emptySet()
         }
-        AppSuspender.release(AppSuspender.suspended - stillLocked)
+        AppSuspender.releaseAllExcept(stillLocked)
     }
 
     /**
@@ -229,7 +291,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             DisableAppsMode.BLOCK -> {}
             DisableAppsMode.SUSPEND -> {
                 val locked = Rules.lockedApps()
-                AppSuspender.release(AppSuspender.suspended - locked)
+                AppSuspender.releaseAllExcept(locked)
                 AppSuspender.suspend(locked)
             }
 
@@ -295,24 +357,39 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * suspended, so it gets the block screen in every mode. So does an app while Shizuku is not
      * running, which it is not after every reboot until started again: a lock that cannot suspend
      * blocks rather than letting the app through.
+     *
+     * A suspension does not close an app that is open already: the system only stops it from
+     * being started again. So in that mode the app in front gets the block screen as well, or,
+     * without the overlay permission, the home screen. A suspended app cannot come to the front,
+     * so this only happens when its lock took hold while it was open, or the suspension did not.
      */
     private fun enforceOn(context: Context, packageName: String) {
         blockCounter.increment(packageName)
         val mode = when {
             Websites.isWebsite(packageName) -> DisableAppsMode.BLOCK
             operationMode == DisableAppsMode.SUSPEND && !AppSuspender.isAvailable -> DisableAppsMode.BLOCK
+            // hiding needs device owner, which a restored settings file or a cancelled uninstall
+            // can leave the mode without
+            operationMode == DisableAppsMode.DEACTIVATE &&
+                    !DetoxDroidDeviceAdminReceiver.isGranted(context) -> DisableAppsMode.BLOCK
             else -> operationMode
         }
         when (mode) {
-            DisableAppsMode.BLOCK -> {
-                blockScreenOver = packageName
-                context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
-                    putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-                })
+            DisableAppsMode.BLOCK -> showBlockScreen(context, packageName)
+            DisableAppsMode.DEACTIVATE -> syncHeldBackApps(context)
+            DisableAppsMode.SUSPEND -> {
+                syncHeldBackApps(context)
+                // a block screen that cannot be drawn sends the user home, see onBlockScreenGone
+                showBlockScreen(context, packageName)
             }
-
-            DisableAppsMode.DEACTIVATE, DisableAppsMode.SUSPEND -> syncHeldBackApps(context)
         }
+    }
+
+    private fun showBlockScreen(context: Context, packageName: String) {
+        blockScreenOver = packageName
+        context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
+            putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
+        })
     }
 
     /**

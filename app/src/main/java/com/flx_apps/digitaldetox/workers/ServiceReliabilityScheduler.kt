@@ -13,10 +13,10 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.flx_apps.digitaldetox.system_integration.AppSuspender
+import com.flx_apps.digitaldetox.util.RulesClock
 import java.time.Duration
-import java.time.LocalDateTime
-import java.time.Instant
-import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,7 +36,11 @@ object ServiceReliabilityScheduler {
      */
     fun schedule(context: Context) {
         val workManager = WorkManager.getInstance(context)
-        if (!AccessibilityServiceController.isEnabledInSettings(context)) {
+        // the check is also what hands suspended apps back once Shizuku is up again, so it stays
+        // for as long as any are left, DetoxDroid switched off or not
+        if (!AccessibilityServiceController.isEnabledInSettings(context) &&
+            !AppSuspender.hasSuspendedApps
+        ) {
             workManager.cancelUniqueWork(ServiceWatchdogWorker.WORK_NAME)
             return
         }
@@ -59,9 +63,10 @@ object ServiceReliabilityScheduler {
      */
     fun scheduleNextScheduleBoundary(context: Context) {
         val workManager = WorkManager.getInstance(context)
-        val now = LocalDateTime.now()
-        val brakeEnd = EmergencyBrakeFeature.endsAtWallClock().takeIf { it > 0L }?.let {
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault())
+        // the rules' own clock, so that a date set by hand does not move the wake-up either
+        val now = RulesClock.now()
+        val brakeEnd = EmergencyBrakeFeature.remainingMs().takeIf { it > 0L }?.let {
+            now.plus(it, ChronoUnit.MILLIS)
         }
         val groups = RuleGroups.enabled()
         val rules = FeaturesProvider.featureList.filterIsInstance<SupportsScheduleFeature>()
@@ -76,7 +81,7 @@ object ServiceReliabilityScheduler {
             return
         }
         val delayMs =
-            Duration.between(LocalDateTime.now(), next).toMillis().coerceAtLeast(0L)
+            Duration.between(now, next).toMillis().coerceAtLeast(0L)
         val request = OneTimeWorkRequestBuilder<ScheduleBoundaryWorker>().setInitialDelay(
             delayMs, TimeUnit.MILLISECONDS
         ).build()

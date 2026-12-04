@@ -51,4 +51,20 @@ class BudgetWindowTest {
             BudgetWindow.startOf(overlapping, BudgetPeriod.DAY, afterTheHandover)
         )
     }
+
+    @Test
+    fun `a stretch longer than a day starts over a day after it began, not at a midnight`() {
+        // Friday 22:00 to Monday 07:00 without a break
+        val nightsAndWeekends = setOf(
+            FeatureScheduleRule(emptyList(), LocalTime.of(22, 0), LocalTime.of(7, 0)),
+            FeatureScheduleRule(
+                listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT
+            ),
+        )
+        val saturdayEleven = LocalDateTime.of(2026, 12, 5, 23, 0)
+        assertEquals(
+            LocalDateTime.of(2026, 12, 5, 22, 0),
+            BudgetWindow.startOf(nightsAndWeekends, BudgetPeriod.DAY, saturdayEleven)
+        )
+    }
 }

@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox.features
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityServi
 import com.flx_apps.digitaldetox.system_integration.PauseInteractionService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
 import com.flx_apps.digitaldetox.ui.screens.feature.pause_button.PauseButtonFeatureSettingsSection
+import com.flx_apps.digitaldetox.util.TrustedClock
 import timber.log.Timber
 import java.time.Instant
 import java.time.ZoneId
@@ -103,10 +105,27 @@ object PauseButtonFeature : Feature(), LockableFeature {
         isPausing() && feature is PausableFeature && feature.id !in pauseExemptFeatureIds
 
     /**
-     * Holds the time until the pause is over. See [endsAtText] for how the UI shows it.
+     * When the running pause ends, in [SystemClock.elapsedRealtime], 0 without one. No date or
+     * time setting moves it, and a pause does not outlive the process that started it.
      */
-    var pauseUntil = 0L
-        private set
+    private var pauseEndsAtElapsed = 0L
+
+    /**
+     * When the last pause ended, or is going to, on [TrustedClock]. Kept across restarts, so the
+     * time between pauses holds after a reboot, and written when a pause starts already, so a
+     * process that dies in the middle of one does not skip it either.
+     */
+    private var lastPauseEndsAt: Long by DataStoreProperty(
+        longPreferencesKey("${id}_lastPauseEndsAt"), 0L
+    )
+
+    /** How much of the running pause is left, 0 without one. */
+    private fun remainingMs(): Long =
+        (pauseEndsAtElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+
+    /** When the running pause ends on the clock the user reads, 0 without one. */
+    val pauseUntil: Long
+        get() = if (isPausing()) System.currentTimeMillis() + remainingMs() else 0L
 
     /** The end of the running pause as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
@@ -120,9 +139,15 @@ object PauseButtonFeature : Feature(), LockableFeature {
      * claiming a pause is still running (previously the stale "Resume" action would silently start
      * a new pause).
      */
-    private val autoResumeRunnable = Runnable {
-        kotlin.runCatching { if (!isPausing()) resume() }
-            .onFailure { Timber.e(it, "Could not end the pause") }
+    private val autoResumeRunnable: Runnable = object : Runnable {
+        override fun run() {
+            kotlin.runCatching {
+                // the handler's clock stands still in deep sleep, so it never fires early, but
+                // come back for the rest in case it ever does
+                if (isPausing()) mainHandler.postDelayed(this, remainingMs() + 250)
+                else resume()
+            }.onFailure { Timber.e(it, "Could not end the pause") }
+        }
     }
 
     /**
@@ -138,7 +163,8 @@ object PauseButtonFeature : Feature(), LockableFeature {
      * Starts a user-initiated pause: all active features are suspended until [pauseUntil].
      */
     private fun beginPause(context: Context) {
-        pauseUntil = System.currentTimeMillis() + pauseDuration
+        pauseEndsAtElapsed = SystemClock.elapsedRealtime() + pauseDuration
+        lastPauseEndsAt = TrustedClock.now() + pauseDuration
         mainHandler.removeCallbacks(autoResumeRunnable)
         mainHandler.postDelayed(autoResumeRunnable, pauseDuration + 250)
         Toast.makeText(
@@ -167,8 +193,8 @@ object PauseButtonFeature : Feature(), LockableFeature {
             ).show()
             return
         }
-        val timeSincePauseEnd = System.currentTimeMillis() - pauseUntil
-        if (pauseUntil > 0 && timeSincePauseEnd < timeBetweenPausesDuration) {
+        val timeSincePauseEnd = TrustedClock.now() - lastPauseEndsAt
+        if (timeBetweenPausesDuration > 0 && timeSincePauseEnd < timeBetweenPausesDuration) {
             // ignore pause and tell the user how long they have to wait (rounded up)
             val minutesUntilNextPause =
                 (timeBetweenPausesDuration - timeSincePauseEnd + OneMinuteInMs - 1) / OneMinuteInMs
@@ -192,15 +218,17 @@ object PauseButtonFeature : Feature(), LockableFeature {
             if (!stop && it.id in pauseExemptFeatureIds) return@forEach
             it.onPause(context)
         }
-        // a paused DetoxDroid sees no app switches that could end a budget's session later
-        Rules.onNothingInFront()
+        // a stopped DetoxDroid sees no app switches that could end a budget's session later; a
+        // pause stops the budgets whose steps it pauses, see Rules.countsThroughPause
+        if (stop) Rules.onNothingInFront() else Rules.onPauseChanged()
         DetoxDroidAccessibilityService.updateState()
     }
 
     fun resume() {
-        // keep the actual end of the pause so the "minimum time between pauses" cooldown starts
-        // from the resume instead of being skipped entirely
-        pauseUntil = pauseUntil.coerceAtMost(System.currentTimeMillis())
+        // the "minimum time between pauses" counts from the actual end of the pause, an early
+        // one included
+        if (isPausing()) lastPauseEndsAt = TrustedClock.now()
+        pauseEndsAtElapsed = 0L
         mainHandler.removeCallbacks(autoResumeRunnable)
         DetoxDroidAccessibilityService.instance?.let { service ->
             // restart the features the pause suspended; exempt features were never paused
@@ -216,7 +244,5 @@ object PauseButtonFeature : Feature(), LockableFeature {
         Rules.reevaluateForeground()
     }
 
-    fun isPausing(): Boolean {
-        return System.currentTimeMillis() < pauseUntil
-    }
+    fun isPausing(): Boolean = SystemClock.elapsedRealtime() < pauseEndsAtElapsed
 }

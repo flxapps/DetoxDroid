@@ -398,7 +398,7 @@ private fun RenameDialog(name: String, onRename: (String) -> Unit, onDismiss: ()
  * one, and three cards saying so would push the rule off the screen.
  */
 @Composable
-private fun PermissionNotes(steps: Set<Step>, navViewModel: NavViewModel) {
+fun PermissionNotes(steps: Set<Step>, navViewModel: NavViewModel) {
     val context = LocalContext.current
     val byPermission = remember(steps) {
         steps.groupBy { (it.feature as NeedsPermissionsFeature).activationBlockedMessage(context) }
@@ -617,9 +617,7 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
     if (!group.hasBudget) return
     val context = LocalContext.current
     val now = rememberCurrentMinute()
-    val active = remember(group, now, EmergencyBrakeFeature.stateToken.collectAsState().value) {
-        group.isActiveAt(now)
-    }
+    val active = remember(group, now) { group.isActiveAt(now) }
     val usedMs = remember(group, now) { GroupBudgets.usedMs(group) }
     val leftMs = (group.budgetMs - usedMs).coerceAtLeast(0L)
     val graysInside = group.grays && !group.graysFromStart && group.grayAfterMs < group.budgetMs

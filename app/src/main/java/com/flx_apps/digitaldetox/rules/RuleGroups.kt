@@ -6,6 +6,7 @@ import com.flx_apps.digitaldetox.data.DataStore
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.removeKeysWithPrefix
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import com.flx_apps.digitaldetox.util.RulesClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,7 +65,7 @@ object RuleGroups {
     fun enabled(): List<RuleGroup> = groups.filter { it.isEnabled }
 
     /** The groups that count right now, see [RuleGroup.isActiveAt]. */
-    fun active(atDateTime: LocalDateTime = LocalDateTime.now()): List<RuleGroup> =
+    fun active(atDateTime: LocalDateTime = RulesClock.now()): List<RuleGroup> =
         groups.filter { it.isActiveAt(atDateTime) }
 
     /** Whether any switched-on group has [step], which is when the step's feature has work. */

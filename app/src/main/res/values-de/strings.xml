@@ -54,6 +54,10 @@
 
     <!-- region Common Formats -->
     <string name="duration_minutes">%d Min.</string>
+    <plurals name="duration_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
     <string name="duration_hoursMinutes">%1$d Std. %2$d Min.</string>
     <string name="duration_hours">%d Std.</string>
     <string name="duration_hours_short">%dh</string>
@@ -540,8 +544,8 @@
 
     <!-- region Feature: Emergency Brake -->
     <string name="feature_brake">Notbremse</string>
-    <string name="feature_brake_subtitle">Alle Regeln auf Anschlag, sofort</string>
-    <string name="feature_brake_description">Für den Moment, in dem du merkst, dass du gerade abdriftest. Eine Zeit lang läuft dann alles, was du eingeschaltet hast, auf der strengsten Stufe: Der ganze Bildschirm wird grau, gesperrte Apps bleiben gesperrt, egal wie viel Zeit noch übrig wäre, Zeitpläne gelten nicht, und pausieren kannst du auch nicht.</string>
+    <string name="feature_brake_subtitle">Sofort streng, wo du es willst</string>
+    <string name="feature_brake_description">Für den Moment, in dem du merkst, dass du gerade abdriftest. Eine Zeit lang macht dann jede Gruppe, was du unten auswählst, also gesperrt, grau oder wie immer, egal was Zeitplan und Zeitbudget sagen. Apps ohne Gruppe werden grau, und pausieren kannst du auch nicht.</string>
     <string name="feature_brake_status_off">Wähl aus, wie lange, und los geht\'s.</string>
     <string name="feature_brake_status_notActivated">Schalte die Notbremse erst oben ein.</string>
     <string name="feature_brake_status_notRunning">DetoxDroid läuft nicht, da gibt es nichts zu bremsen.</string>
@@ -574,6 +578,19 @@
     <string name="feature_brake_autoPull_window_description">Liegt mehr Zeit dazwischen, zählt es nicht zusammen.</string>
     <string name="feature_brake_autoPull_duration">Dauer der Notbremse</string>
     <string name="feature_brake_autoPull_duration_description">Hat sie von selbst ausgelöst, lässt sie sich nicht zurücknehmen, nur früher beenden.</string>
+    <string name="feature_brake_during_header">Während der Notbremse</string>
+    <string name="feature_brake_mode_lock">Gesperrt</string>
+    <string name="feature_brake_mode_lock_description">Bleibt die ganze Notbremse über zu, egal wie viel Zeit noch übrig wäre.</string>
+    <string name="feature_brake_mode_gray">Grau</string>
+    <string name="feature_brake_mode_gray_description">Sofort grau, egal was der Zeitplan sagt. Beim Doomscrolling wirst du früher unterbrochen, und die App bleibt zu, bis die Notbremse vorbei ist.</string>
+    <string name="feature_brake_mode_asUsual">Wie immer</string>
+    <string name="feature_brake_mode_asUsual_description">Hält sich an den eigenen Zeitplan und das Zeitbudget, als gäbe es keine Notbremse.</string>
+    <string name="feature_brake_others">Apps ohne Gruppe</string>
+    <string name="feature_brake_others_description">Der Startbildschirm und alle Apps, die in keiner Gruppe sind.</string>
+    <string name="feature_brake_others_gray_description">Grau und höchstens leicht verschwommen, damit Karten und Banking-App lesbar bleiben.</string>
+    <string name="feature_brake_others_asUsual_description">Bleiben, wie sie sind.</string>
+    <string name="feature_brake_others_list">Welche davon grau werden</string>
+    <string name="feature_brake_others_list_all">Alle. Nimm deinen Messenger doch raus, dann bleibt er bunt.</string>
     <!-- endregion -->
 
     <!-- region Feature: Break Doom Scrolling -->
@@ -647,7 +664,7 @@
     <string name="feature_commitmentPassword_walkthrough_passphrase">Ändern kannst du sie nur mit deiner Passphrase</string>
     <string name="feature_commitmentPassword_walkthrough_stop">Solange sie gesperrt sind, lässt sich DetoxDroid nicht stoppen</string>
     <string name="feature_commitmentPassword_walkthrough_attempts">Nach 3 falschen Versuchen ist die Eingabe 5 Minuten gesperrt</string>
-    <string name="feature_commitmentPassword_walkthrough_recovery">Vergessen? Die Wiederherstellung dauert 24 Stunden</string>
+    <string name="feature_commitmentPassword_walkthrough_recovery">Vergessen? Die Wiederherstellung dauert %s</string>
     <string name="feature_commitmentPassword_walkthrough_next">Deine Passphrase bekommst du im nächsten Schritt. Leg sie dir irgendwo sicher ab.</string>
     <string name="feature_commitmentPassword_walkthrough_proceed">Verstanden</string>
     <string name="feature_commitmentPassword_generated_title">Deine Passphrase</string>
@@ -670,16 +687,18 @@
     <string name="feature_commitmentPassword_lockedOut">Zu viele Fehlversuche. Versuch\'s in %s noch mal.</string>
     <string name="feature_commitmentPassword_forgot">Passphrase vergessen?</string>
     <string name="feature_commitmentPassword_recovery_title">Passphrase-Wiederherstellung</string>
-    <string name="feature_commitmentPassword_recovery_message">Hast du deine Passphrase vergessen, kannst du einen 24-Stunden-Timer starten. Danach lässt sie sich zurücksetzen.\n\nBis dahin bleiben die Einstellungen gesperrt.</string>
-    <string name="feature_commitmentPassword_recovery_initiate">24-Stunden-Wiederherstellung starten</string>
+    <string name="feature_commitmentPassword_recovery_message">Hast du deine Passphrase vergessen, starte die Wiederherstellung. Sie dauert %s, danach lässt sich die Passphrase zurücksetzen.\n\nBis dahin bleiben die Einstellungen gesperrt.</string>
+    <string name="feature_commitmentPassword_recovery_initiate">Wiederherstellung starten</string>
     <string name="feature_commitmentPassword_recovery_inProgress">Wiederherstellung läuft</string>
     <string name="feature_commitmentPassword_recovery_timeRemaining">Verbleibende Zeit: %s</string>
     <string name="feature_commitmentPassword_recovery_ready">Wiederherstellung bereit</string>
-    <string name="feature_commitmentPassword_recovery_ready_message">Die 24 Stunden sind um. Du kannst deine Passphrase jetzt zurücksetzen.</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">Die Wartezeit ist um. Setz deine Passphrase innerhalb eines Tages zurück, sonst geht die Wartezeit von vorne los.</string>
     <string name="feature_commitmentPassword_recovery_channelName">Passwort-Wiederherstellung</string>
     <string name="feature_commitmentPassword_recovery_channelDescription">Benachrichtigungen zur Wiederherstellung des Commitment-Passworts</string>
     <string name="feature_commitmentPassword_recovery_cancel">Wiederherstellung abbrechen</string>
     <string name="feature_commitmentPassword_recovery_complete">Passphrase zurücksetzen</string>
+    <string name="feature_commitmentPassword_recoveryDays">Wiederherstellung</string>
+    <string name="feature_commitmentPassword_recoveryDays_description">So lange wartest du, bevor du eine vergessene Passphrase zurücksetzen kannst. Solange deine Einstellungen gesperrt sind, lässt sich die Wartezeit nur verlängern.</string>
     <string name="feature_commitmentPassword_disable_title">Schutz deaktivieren?</string>
     <string name="feature_commitmentPassword_disable_enterPassword">Gib deine Passphrase ein, um das Commitment-Passwort zu deaktivieren.</string>
     <string name="feature_commitmentPassword_disable">Schutz deaktivieren</string>
@@ -698,6 +717,7 @@
     <string name="feature_commitmentPassword_tamper_overlay_message_uninstall">Solange deine Einstellungen gesperrt sind, lässt sich DetoxDroid nicht deinstallieren.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_deviceAdmin">Solange deine Einstellungen gesperrt sind, lässt sich der Geräteadministrator von DetoxDroid nicht ausschalten.</string>
     <string name="feature_commitmentPassword_tamper_overlay_message_accessibility">Solange deine Einstellungen gesperrt sind, lässt sich die Bedienungshilfe von DetoxDroid nicht ausschalten.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_appSettings">Solange deine Einstellungen gesperrt sind, kannst du DetoxDroid keine Berechtigung wegnehmen.</string>
     <string name="feature_commitmentPassword_tamper_overlay_reassurance">Du bist wieder auf dem Startbildschirm, und dein Schutz bleibt an.</string>
     <string name="feature_commitmentPassword_tamper_overlay_action_backHome">Zurück zum Start</string>
     <string name="feature_commitmentPassword_tamper_iconDescription">Warnsymbol</string>

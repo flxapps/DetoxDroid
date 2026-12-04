@@ -73,6 +73,10 @@ object ConfigBackup {
         "onboarding_pendingFeatureActivations",
         // agreed to by whoever uses this phone, not by whoever made the file
         "accessibilityService_disclosureAccepted",
+        // what this phone hid: a file from before would drop an app that is still hidden here
+        "DisableAppsFeature_hiddenApps",
+        // a moment on this phone's own clock
+        "PauseButtonFeature_lastPauseEndsAt",
     )
 
     /** Key prefixes of state that belongs to this phone, see the class docs. */
@@ -80,6 +84,7 @@ object ConfigBackup {
         "${CommitmentPasswordFeatureId}_",
         "AppSuspender_",
         "trustedClock_",
+        "rulesClock_",
         "minimal_launcher_widget_",
         WidgetSettingsStore.KEY_PREFIX,
         "premium_nudge_",

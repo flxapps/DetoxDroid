@@ -7,16 +7,16 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
+import com.flx_apps.digitaldetox.util.RulesClock
 import timber.log.Timber
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 
 /**
  * How much of each group's budget is used. A group's time runs while any of its apps or websites
  * is in front and the screen is on, measured here rather than read from the system's usage
  * records: it needs no permission, it reaches the work profile, and it is exact to the moment the
- * app came to the front, which a limit that locks an app mid-session needs.
+ * app came to the front, which a limit that locks an app mid-session needs. Time and windows go by
+ * [RulesClock], so setting the date or the zone by hand neither starts a budget over nor stops it.
  *
  * The used time is kept per group and rolled over when the group's [BudgetWindow] changes, so
  * the next opening of a window starts from zero even if nothing happened in between. The total
@@ -61,8 +61,18 @@ object GroupBudgets {
         }.onFailure { Timber.e(it, "Could not apply a budget that ran out") }
     }
 
-    /** Folds the running sessions into their totals and comes back while any is still running. */
-    private val checkpoint = Runnable { checkpointSessions() }
+    /**
+     * Folds the running sessions into their totals and comes back while any is still running. The
+     * notification says what is left of each budget, and it is pulled down from inside the app
+     * whose time runs, where no app switch refreshes it, so the checkpoint does.
+     */
+    private val checkpoint = Runnable {
+        checkpointPending = false
+        if (!checkpointSessions()) return@Runnable
+        runCatching { ScreenTimeSurfaces.requestRefresh(DetoxDroidApplication.appContext) }
+            .onFailure { Timber.w(it, "Could not refresh what is left of the budgets") }
+    }
+    private var checkpointPending = false
 
     private fun stateOf(group: RuleGroup): State = states.getOrPut(group.id) { State(group.id) }
 
@@ -71,7 +81,7 @@ object GroupBudgets {
      * window over where it has changed since the last read.
      */
     @Synchronized
-    fun usedMs(group: RuleGroup, nowMs: Long = System.currentTimeMillis()): Long {
+    fun usedMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long {
         val state = stateOf(group)
         rollWindow(group, state, nowMs)
         val session = if (state.sessionSinceMs > 0L) (nowMs - state.sessionSinceMs).coerceAtLeast(0L) else 0L
@@ -79,22 +89,22 @@ object GroupBudgets {
     }
 
     /** What is left of the budget, or null for a group without one. */
-    fun leftMs(group: RuleGroup, nowMs: Long = System.currentTimeMillis()): Long? =
+    fun leftMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long? =
         if (group.hasBudget) (group.budgetMs - usedMs(group, nowMs)).coerceAtLeast(0L) else null
 
     /** Whether the group's budget is used up. Never, without one. */
-    fun isExhausted(group: RuleGroup, nowMs: Long = System.currentTimeMillis()): Boolean =
+    fun isExhausted(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Boolean =
         group.hasBudget && usedMs(group, nowMs) >= group.budgetMs
 
     /** Whether the group's gray step has been reached: from the start, or past its threshold. */
-    fun isGrayReached(group: RuleGroup, nowMs: Long = System.currentTimeMillis()): Boolean =
+    fun isGrayReached(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Boolean =
         group.grays && (group.graysFromStart || usedMs(group, nowMs) >= group.grayAfterMs)
 
     /**
      * The time spent past the gray threshold in the current window, for the usage statistics'
      * "in grayscale". 0 for a group that does not turn gray.
      */
-    fun grayMs(group: RuleGroup, nowMs: Long = System.currentTimeMillis()): Long = when {
+    fun grayMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long = when {
         !group.grays -> 0L
         group.graysFromStart -> usedMs(group, nowMs)
         else -> (usedMs(group, nowMs) - group.grayAfterMs).coerceAtLeast(0L)
@@ -105,7 +115,7 @@ object GroupBudgets {
      * cover it and end for the ones that no longer do; then the next threshold is armed.
      */
     @Synchronized
-    fun onForeground(covering: Collection<RuleGroup>, nowMs: Long = System.currentTimeMillis()) {
+    fun onForeground(covering: Collection<RuleGroup>, nowMs: Long = RulesClock.nowMs()) {
         val budgeted = covering.filter { it.hasBudget }
         val budgetedIds = budgeted.mapTo(mutableSetOf()) { it.id }
         // end what no longer runs first, so a group that is still covered keeps its session; a
@@ -119,8 +129,12 @@ object GroupBudgets {
             if (state.sessionSinceMs == 0L) state.sessionSinceMs = nowMs
         }
         armThresholdCheck(covering, nowMs)
-        mainHandler.removeCallbacks(checkpoint)
-        if (budgeted.isNotEmpty()) mainHandler.postDelayed(checkpoint, CHECKPOINT_MS)
+        // a checkpoint that is already on its way stays: re-posting it on every switch between
+        // two covered apps would push it back for as long as the switching goes on
+        if (budgeted.isNotEmpty() && !checkpointPending) {
+            checkpointPending = true
+            mainHandler.postDelayed(checkpoint, CHECKPOINT_MS)
+        }
     }
 
     /**
@@ -129,10 +143,11 @@ object GroupBudgets {
      * end the session later.
      */
     @Synchronized
-    fun stopAll(nowMs: Long = System.currentTimeMillis()) {
+    fun stopAll(nowMs: Long = RulesClock.nowMs()) {
         states.forEach { (id, state) -> endSession(id, state, nowMs) }
         mainHandler.removeCallbacks(thresholdCheck)
         mainHandler.removeCallbacks(checkpoint)
+        checkpointPending = false
     }
 
     /** Drops what is kept for a group that is gone. */
@@ -158,15 +173,20 @@ object GroupBudgets {
         state.sessionSinceMs = nowMs
     }
 
+    /** Returns whether a session is still running. */
     @Synchronized
-    private fun checkpointSessions(nowMs: Long = System.currentTimeMillis()) {
+    private fun checkpointSessions(nowMs: Long = RulesClock.nowMs()): Boolean {
         var running = false
         states.forEach { (id, state) ->
             if (state.sessionSinceMs == 0L) return@forEach
             foldSession(id, state, nowMs)
             running = true
         }
-        if (running) mainHandler.postDelayed(checkpoint, CHECKPOINT_MS)
+        if (running && !checkpointPending) {
+            checkpointPending = true
+            mainHandler.postDelayed(checkpoint, CHECKPOINT_MS)
+        }
+        return running
     }
 
     /**
@@ -175,15 +195,14 @@ object GroupBudgets {
      * count twice.
      */
     private fun rollWindow(group: RuleGroup, state: State, nowMs: Long) {
-        val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault())
+        val now = RulesClock.localAt(nowMs)
         val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now)
         val key = windowKeyOf(start, group.budgetPeriod)
         if (key == state.windowKey) return
         state.usedMs = 0L
         state.windowKey = key
         if (state.sessionSinceMs > 0L) {
-            val boundaryMs = start.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            state.sessionSinceMs = maxOf(state.sessionSinceMs, boundaryMs)
+            state.sessionSinceMs = maxOf(state.sessionSinceMs, RulesClock.epochMsOf(start))
         }
     }
 
