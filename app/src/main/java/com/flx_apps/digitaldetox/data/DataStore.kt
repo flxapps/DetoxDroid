@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -17,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.io.IOException
 
 /**
  * The data store instance that is used to persist the preferences across app restarts.
@@ -25,7 +27,18 @@ import timber.log.Timber
  * @see persistValue
  * @see loadValue
  */
-val DataStore: DataStore<Preferences> by lazy { DetoxDroidApplication.appContext.dataStore }
+val DataStore: DataStore<Preferences> by lazy {
+    DetoxDroidApplication.appContext.dataStore.also {
+        preferencesCopies.follow(it.data, dataStorePersistScope)
+    }
+}
+
+private const val PREFERENCES_NAME = "detox_droid_preferences"
+
+/** What a broken preferences file is restored from. */
+private val preferencesCopies by lazy {
+    PreferencesCopies(DetoxDroidApplication.appContext.noBackupFilesDir, PREFERENCES_NAME)
+}
 
 /**
  * Persists one write at a time, in the order they were made. With writes free to start in any
@@ -43,7 +56,14 @@ private val dataStorePersistMutex = Mutex()
  * @see persistValue
  * @see loadValue
  */
-val Context.dataStore by preferencesDataStore("detox_droid_preferences")
+val Context.dataStore by preferencesDataStore(
+    PREFERENCES_NAME,
+    // without it, a file that cannot be parsed fails every start of the app
+    corruptionHandler = ReplaceFileCorruptionHandler { e ->
+        Timber.e(e, "The preferences file is broken")
+        preferencesCopies.restore()
+    }
+)
 
 /**
  * Helper function to persist a value to the data store. Writes run on a serialized background
@@ -78,12 +98,18 @@ suspend fun DataStore<Preferences>.editLocked(transform: (MutablePreferences) ->
  * If no value is found, null is returned.
  *
  * This function is blocking for simplicity reasons. It should only be used in the initialization
- * of a property. (See [DataStoreProperty] for an example.)
+ * of a property. (See [DataStoreProperty] for an example.) A file that cannot be read gives null,
+ * so the property starts from its default.
  */
 fun <T> DataStore<Preferences>.loadValue(key: Preferences.Key<*>): T? {
     return runBlocking {
-        val data = data.first()
-        data[key] as T?
+        try {
+            data.first()[key] as T?
+        } catch (e: IOException) {
+            // the storage refusing a read for now must not keep the app from starting
+            Timber.e(e, "Could not read %s", key.name)
+            null
+        }
     }
 }
 

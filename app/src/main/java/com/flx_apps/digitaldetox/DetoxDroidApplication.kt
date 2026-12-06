@@ -55,6 +55,9 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
+            // WorkManager throws when its database cannot be opened, which would take the app down
+            // on every start; without it only the background checks are missing
+            .setInitializationExceptionHandler { Timber.e(it, "WorkManager could not start") }
             .build()
 
     override fun onCreate() {
