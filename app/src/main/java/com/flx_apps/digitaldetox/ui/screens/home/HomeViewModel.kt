@@ -100,7 +100,8 @@ class HomeViewModel @Inject constructor(
             setSnackbarState(HomeScreenSnackbarState.BrakeRunning)
             return false
         }
-        DetoxDroidAccessibilityService.instance?.onDestroy()
+        // switched off the regular way, so the system tears the service down itself: calling its
+        // onDestroy from here would leave it bound and half torn down if the uninstall is cancelled
         kotlin.runCatching { AccessibilityServiceController.deactivate(application) }
         kotlin.runCatching { DetoxDroidDeviceAdminReceiver.revokePermission(application) }
         val intent = Intent(Intent.ACTION_DELETE)

@@ -22,7 +22,7 @@ import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
 /**
- * WorkManager worker that sends a notification when the 24-hour password recovery period is ready.
+ * WorkManager worker that sends a notification when the password recovery wait is over.
  * Uses @HiltWorker so dependencies can be injected if needed in the future.
  */
 @HiltWorker
@@ -38,7 +38,7 @@ class PasswordRecoveryWorker @AssistedInject constructor(
 
         fun schedule(
             context: Context,
-            delayMs: Long = CommitmentPasswordFeature.RECOVERY_DURATION_MS
+            delayMs: Long = CommitmentPasswordFeature.recoveryDurationMs
         ) {
             val workRequest = OneTimeWorkRequestBuilder<PasswordRecoveryWorker>()
                 .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)

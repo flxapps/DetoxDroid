@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
+import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.Step
@@ -71,17 +72,18 @@ object GroupTexts {
         group.name.ifBlank { context.getString(R.string.ruleGroups_unnamed) }
 
     /**
-     * What the group covers, as the subject of a sentence: "Instagram, TikTok and 4 websites",
-     * "All apps except Camera and Maps", "Every app and website". Null when the group is empty.
+     * What a group covers (or another list of apps and websites, like the brake's own), as the
+     * subject of a sentence: "Instagram, TikTok and 4 websites", "All apps except Camera and Maps",
+     * "Every app and website". Null when the list is empty.
      * @return the text and how many things it names, for the verb that follows it: a group of
      * everything-but counts as many
      */
-    fun scope(context: Context, group: RuleGroup): Pair<String, Int>? {
-        val apps = Websites.appsOf(group.appExceptions).filter { context.isInstalled(it) }
-        val websites = Websites.websitesOf(group.appExceptions)
+    fun scope(context: Context, list: SupportsAppExceptionsFeature): Pair<String, Int>? {
+        val apps = Websites.appsOf(list.appExceptions).filter { context.isInstalled(it) }
+        val websites = Websites.websitesOf(list.appExceptions)
         val appNames = apps.map { context.appLabel(it) }.sortedBy { it.lowercase(Locale.getDefault()) }
-        val allApps = group.appExceptionListType == AppExceptionListType.NOT_LIST
-        val allWebsites = group.websiteListType == AppExceptionListType.NOT_LIST
+        val allApps = list.appExceptionListType == AppExceptionListType.NOT_LIST
+        val allWebsites = list.websiteListType == AppExceptionListType.NOT_LIST
         // a group of all apps but a few covers the browsers anyway, so sites it lists on top add
         // nothing to its subject and would read as if they were left out with the apps
         val siteNames = if (allApps && !allWebsites) emptyList() else websiteNames(context, websites)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.util.RulesClock
 import java.time.LocalDateTime
 
 /**
@@ -89,7 +90,7 @@ abstract class Feature {
      * there is a schedule rule that is active). A running brake opens the schedule of the
      * features it covers.
      */
-    fun isActive(atDateTime: LocalDateTime = LocalDateTime.now()): Boolean {
+    fun isActive(atDateTime: LocalDateTime = RulesClock.now()): Boolean {
         return isActivated && (this !is SupportsScheduleFeature || isScheduled(atDateTime) ||
                 EmergencyBrakeFeature.covers(this))
     }

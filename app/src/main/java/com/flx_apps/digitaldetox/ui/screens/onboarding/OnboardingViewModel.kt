@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
@@ -268,6 +270,11 @@ class OnboardingViewModel @Inject constructor(
 
     /** Enables/disables the foreground-service keepalive and refreshes the running service. */
     fun setKeepServiceAlive(enabled: Boolean) {
+        // switching it off is a way to stop DetoxDroid, which the password and the brake refuse,
+        // as the same switch under About does
+        val locked = EmergencyBrakeFeature.isBraking() ||
+                CommitmentPasswordFeature.isFeatureLocked(CommitmentPasswordFeature.id)
+        if (!enabled && locked) return
         ReliabilitySettings.keepServiceAliveEnabled = enabled
         _keepServiceAliveEnabled.value = enabled
         DetoxDroidAccessibilityService.instance?.updateForegroundNotification()

@@ -36,7 +36,7 @@ class PullBrakeActivity : Activity() {
             val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID)
                 .setShortLabel(context.getString(R.string.feature_brake_shortcut))
                 .setLongLabel(context.getString(R.string.feature_brake_pull))
-                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_brake))
+                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_brake_shortcut))
                 .setIntent(
                     Intent(context, PullBrakeActivity::class.java).setAction(ACTION_PULL_BRAKE)
                 )

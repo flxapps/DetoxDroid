@@ -3,6 +3,8 @@ package com.flx_apps.digitaldetox.features
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -39,7 +41,7 @@ val CommitmentPasswordFeatureId = Feature.createId(CommitmentPasswordFeature::cl
  * Security:
  * - BCrypt hashing (work factor 12) stored in an [EncryptedPrefs] store
  * - Max 3 attempts → 5-minute cooldown
- * - 24-hour recovery period for forgotten passphrases
+ * - A recovery wait of 1 to 30 days for forgotten passphrases, see [recoveryDays]
  * - Both waits run on [TrustedClock], so setting the date forward cuts neither short
  * - Device Admin required; Device Owner enables uninstall blocking
  */
@@ -60,7 +62,14 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
 
     const val MAX_FAILED_ATTEMPTS = 3
     const val LOCKOUT_DURATION_MS = 5 * 60 * 1000L
-    const val RECOVERY_DURATION_MS = 24 * 60 * 60 * 1000L
+    val RECOVERY_DAYS_RANGE = 1..30
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+    /**
+     * How long a recovery stays ready once its wait is over. Starting one costs nothing, so one
+     * that never lapsed would be started on the first day and kept as a way out for good.
+     */
+    private const val RECOVERY_READY_FOR_MS = DAY_MS
 
     private const val PASSPHRASE_WORD_COUNT = 5
 
@@ -92,6 +101,28 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
     var recoveryInitiatedAt: Long by DataStoreProperty(
         longPreferencesKey("${id}_recoveryInitiatedAt"), 0L
     )
+
+    /**
+     * How many days a recovery waits before the passphrase can be reset. A recovery that is
+     * running already follows a change. While the settings are locked the wait can only grow, see
+     * [changeRecoveryDays], or forgetting the passphrase on purpose would be the quick way out.
+     */
+    var recoveryDays: Int by DataStoreProperty(
+        intPreferencesKey("${id}_recoveryDays"), RECOVERY_DAYS_RANGE.first
+    )
+        private set
+
+    val recoveryDurationMs: Long get() = recoveryDays.coerceIn(RECOVERY_DAYS_RANGE) * DAY_MS
+
+    /** Whether [days] may be set now: any length while unlocked, only a longer one while locked. */
+    fun mayChangeRecoveryDays(days: Int): Boolean =
+        days in RECOVERY_DAYS_RANGE && (days >= recoveryDays || !isActivated || sessionUnlocked)
+
+    fun changeRecoveryDays(days: Int) {
+        if (!mayChangeRecoveryDays(days)) return
+        recoveryDays = days
+        notifyStateChanged()
+    }
 
     /**
      * Set of feature IDs explicitly selected to be locked by the password.
@@ -175,9 +206,44 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
 
     // region Session
 
+    /** How long an unlocked session outlasts leaving DetoxDroid for another app. */
+    private const val RELOCK_AFTER_LEAVING_MS = 5 * 60 * 1000L
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var relockPending = false
+    private val relockSession = Runnable {
+        relockPending = false
+        if (sessionUnlocked) lockSession()
+    }
+
     fun unlockSession() {
         sessionUnlocked = true
         notifyStateChanged()
+    }
+
+    /**
+     * Ends an unlocked session once the user is done with DetoxDroid: when the screen goes off,
+     * or a few minutes after another app came to the front, which leaves time to grant something
+     * in Settings and come back. The accessibility service keeps the process alive for days, so
+     * the session would otherwise last as long, and with it the way to switch the service off.
+     */
+    fun onLeftDetoxDroid(screenOff: Boolean = false) {
+        if (!sessionUnlocked) return
+        if (screenOff) {
+            onBackInDetoxDroid()
+            lockSession()
+            return
+        }
+        // the first app after DetoxDroid starts the count, the ones after it don't restart it
+        if (relockPending) return
+        relockPending = true
+        mainHandler.postDelayed(relockSession, RELOCK_AFTER_LEAVING_MS)
+    }
+
+    /** DetoxDroid is in front again, so the session it left unlocked carries on. */
+    fun onBackInDetoxDroid() {
+        mainHandler.removeCallbacks(relockSession)
+        relockPending = false
     }
 
     fun lockSession() {
@@ -201,13 +267,20 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
         (lockoutUntil - TrustedClock.now()).coerceAtLeast(0L)
 
     fun isRecoveryInProgress(): Boolean =
-        recoveryInitiatedAt > 0 && TrustedClock.now() < recoveryInitiatedAt + RECOVERY_DURATION_MS
+        recoveryInitiatedAt > 0 && TrustedClock.now() < recoveryInitiatedAt + recoveryDurationMs
 
-    fun isRecoveryReady(): Boolean =
-        recoveryInitiatedAt > 0 && TrustedClock.now() >= recoveryInitiatedAt + RECOVERY_DURATION_MS
+    /** Whether the wait is over and the passphrase can be reset, see [RECOVERY_READY_FOR_MS]. */
+    fun isRecoveryReady(): Boolean {
+        if (recoveryInitiatedAt <= 0) return false
+        val readyAt = recoveryInitiatedAt + recoveryDurationMs
+        return TrustedClock.now() in readyAt until readyAt + RECOVERY_READY_FOR_MS
+    }
+
+    /** Whether a recovery is waiting or ready; one that lapsed has to be started again. */
+    fun isRecoveryStarted(): Boolean = isRecoveryInProgress() || isRecoveryReady()
 
     fun getRemainingRecoveryTime(): Long =
-        (recoveryInitiatedAt + RECOVERY_DURATION_MS - TrustedClock.now()).coerceAtLeast(0L)
+        (recoveryInitiatedAt + recoveryDurationMs - TrustedClock.now()).coerceAtLeast(0L)
 
     // endregion
 
@@ -345,6 +418,8 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
             if (valid) {
                 failedAttempts = 0
                 lockoutUntil = 0L
+                // whoever knows the passphrase has no use for a recovery waiting in the background
+                if (recoveryInitiatedAt > 0) cancelRecovery(context)
             } else {
                 failedAttempts++
                 if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
@@ -433,13 +508,24 @@ object CommitmentPasswordFeature : Feature(), NeedsPermissionsFeature {
 
     // region Lifecycle
 
+    /**
+     * Locks the session. Without the device admin DetoxDroid can be uninstalled, but the password
+     * stays on and keeps the settings and the guard: losing the admin is what the guard is there
+     * to stop, so it must not be the way the password comes off.
+     */
     override fun onStart(context: Context) {
+        lockSession()
         if (!hasPermissions(context)) {
-            Timber.w("CommitmentPasswordFeature: Device Admin not granted, deactivating")
-            updateActivationState(false)
+            if (getEncryptedPrefs(context)?.contains(KEY_PASSWORD_HASH) == false) {
+                // settings restored onto another phone: backups leave the hash behind, and the
+                // admin was never granted here, so there is no password to keep on
+                Timber.w("CommitmentPasswordFeature: no passphrase and no Device Admin, deactivating")
+                updateActivationState(false)
+                return
+            }
+            Timber.w("CommitmentPasswordFeature: Device Admin not granted, uninstalling is open")
             return
         }
-        lockSession()
         DetoxDroidDeviceAdminReceiver.setUninstallBlocked(context, true)
     }
 

@@ -16,7 +16,7 @@ True grayscale it is not. An overlay can only ever paint on top of the screen, s
 
 AND AROUND IT
 
-* Emergency Brake. One tap, and for a time you pick every group runs at its strictest: whole screen gray, locked apps stay locked, schedules and pause off. Ending early takes a ten-minute wait.
+* Emergency Brake. One tap, and for a time you pick, each group does what you set for it: locked, gray, or as usual so your messenger keeps working. Apps in no group turn gray. No pause, settings locked. Ending early takes a ten-minute wait.
 * Automatic Do Not Disturb. On for as long as DetoxDroid runs. Notifications wait for you.
 * Pause Button. From Quick Settings, from your assistant, or by holding a hardware button for two seconds. DetoxDroid resumes by itself afterwards, and a minimum gap between pauses keeps "just one more" in check.
 * Commitment Password. Locks groups behind a password, one by one or all of them. Keep it yourself, or hand it to someone who won't give it back the second you ask.

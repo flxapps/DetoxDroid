@@ -16,7 +16,7 @@ Echte Graustufen sind es halt nicht. Ein Overlay kann nur oben drauf malen, es z
 
 UND DRUMHERUM
 
-* Notbremse. Einmal tippen, und für eine Zeit deiner Wahl läuft jede Gruppe auf der strengsten Stufe: Bildschirm komplett grau, gesperrte Apps bleiben gesperrt, Zeitpläne und Pause aus. Früher raus geht, dauert aber zehn Minuten.
+* Notbremse. Einmal tippen, und für eine Zeit deiner Wahl macht jede Gruppe, was du für sie eingestellt hast: gesperrt, grau oder wie immer (dein Messenger soll ja weiterlaufen). Apps ohne Gruppe werden grau. Pause gibt es keine, die Einstellungen sind zu. Früher raus geht, dauert aber zehn Minuten.
 * Automatisch „Bitte nicht stören“. An, solange DetoxDroid läuft. Benachrichtigungen warten dann auf dich.
 * Pause-Taste. Über die Schnelleinstellungen, den Assistenten oder zwei Sekunden auf einer Hardware-Taste. Danach läuft DetoxDroid von allein weiter, und ein Mindestabstand zwischen zwei Pausen hält „nur noch einmal“ im Zaum.
 * Commitment-Passwort. Sperrt Gruppen hinter einem Passwort, einzeln oder alle. Behalt es selbst oder gib es jemandem, der es dir nicht sofort wieder rausrückt.

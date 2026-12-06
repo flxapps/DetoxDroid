@@ -20,7 +20,10 @@ import com.flx_apps.digitaldetox.feature_types.FeatureTexts
 import com.flx_apps.digitaldetox.feature_types.LockableFeature
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.PausableFeature
+import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
+import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
 import com.flx_apps.digitaldetox.system_integration.EmergencyBrakeTileService
@@ -29,6 +32,8 @@ import com.flx_apps.digitaldetox.ui.screens.feature.emergency_brake.EmergencyBra
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.RecentEvents
 import com.flx_apps.digitaldetox.util.TrustedClock
+import com.flx_apps.digitaldetox.websites.WebPage
+import com.flx_apps.digitaldetox.websites.Websites
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,13 +49,14 @@ import java.util.concurrent.TimeUnit
 val EmergencyBrakeFeatureId = Feature.createId(EmergencyBrakeFeature::class.java)
 
 /**
- * The reverse of the [PauseButtonFeature]: for a chosen time, every feature that is switched on
- * runs as if its schedule were open and its budget spent, and the ways out are closed.
- *
- * It adds no rules of its own. Features that are off stay off, and what a feature does under the
- * brake is what it already does at its strictest. The one thing that widens is grayscale, which
- * takes the whole screen: gray breaks nothing, while blocking every app would take the phone app
- * with it, so blocking stays with the user's list.
+ * The reverse of the [PauseButtonFeature]: for a chosen time, each group does what the user picked
+ * for it ([com.flx_apps.digitaldetox.rules.RuleGroup.brakeMode]), and the ways out are closed. A
+ * group set to lock is held back, one set to gray turns gray, whatever their schedule and budget
+ * say, and one left as usual keeps its own rules, so a messenger can stay in color and open while
+ * the feed that pulled the brake stays away. The apps no group covers, the home screen among them,
+ * turn gray unless the user says otherwise ([graysOthers]) or leaves them out in the brake's own
+ * list ([appExceptions]). They are never locked: blocking every app would take the phone app with
+ * it. The features with a schedule of their own run as if it were open.
  *
  * The brake can be ended early, but only by asking and then waiting [EndWaitMs]. A brake that could
  * not be ended at all would promise more than this app can keep, as the accessibility service can
@@ -59,7 +65,8 @@ val EmergencyBrakeFeatureId = Feature.createId(EmergencyBrakeFeature::class.java
  * Its state is persisted and measured on [TrustedClock], so neither the process dying nor the date
  * being set forward ends it.
  */
-object EmergencyBrakeFeature : Feature(), LockableFeature {
+object EmergencyBrakeFeature : Feature(), LockableFeature,
+    SupportsAppExceptionsFeature by SupportsAppExceptionsFeature.Impl(EmergencyBrakeFeatureId) {
     override val texts: FeatureTexts = FeatureTexts(
         title = R.string.feature_brake,
         subtitle = R.string.feature_brake_subtitle,
@@ -103,6 +110,9 @@ object EmergencyBrakeFeature : Feature(), LockableFeature {
     var autoPullDuration: Long by DataStoreProperty(
         longPreferencesKey("${id}_autoPullDuration"), TimeUnit.MINUTES.toMillis(30)
     )
+
+    /** Whether a brake turns the apps and websites that no switched-on group covers gray. */
+    var graysOthers: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_graysOthers"), true)
 
     // The running brake, all in TrustedClock time. 0 means there is none, which is also what every
     // check on the way of a scroll event looks at first.
@@ -157,6 +167,21 @@ object EmergencyBrakeFeature : Feature(), LockableFeature {
      * paused is covered, and one that is switched off stays off.
      */
     fun covers(feature: Feature): Boolean = feature is PausableFeature && isBraking()
+
+    /** Whether a running brake tightens [feature] for [subject], see [Rules.brakeMode]. */
+    fun covers(feature: Feature, subject: String): Boolean =
+        covers(feature) && Rules.brakeMode(subject) != BrakeMode.AS_USUAL
+
+    /**
+     * Whether a running brake turns [app] showing [page] gray as one of the apps no group covers:
+     * [graysOthers], and not left out in [appExceptions]. A website is looked up in the list the
+     * way a group looks it up in its own, and falls back to its browser.
+     */
+    fun graysOther(app: String, page: WebPage? = null): Boolean {
+        if (!isBraking() || !graysOthers) return false
+        val entry = page?.let { Websites.foregroundEntry(this, it) } ?: app
+        return appliesTo(entry)
+    }
 
     /**
      * Whether a running brake locks the settings of the feature or the groups with [featureId]
@@ -344,6 +369,8 @@ object EmergencyBrakeFeature : Feature(), LockableFeature {
 
     private fun carryToFeatures(context: Context, service: DetoxDroidAccessibilityService) {
         if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Active) return
+        // what is in front was worked out before the brake changed
+        Rules.refreshForeground()
         FeaturesProvider.activeFeatures.filter { it is PausableFeature }.forEach {
             kotlin.runCatching {
                 (it as? BrakeAwareFeature)?.onBrakeChanged(context)

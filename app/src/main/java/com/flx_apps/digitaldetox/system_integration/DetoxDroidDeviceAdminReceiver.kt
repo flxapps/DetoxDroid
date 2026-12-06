@@ -75,10 +75,6 @@ class DetoxDroidDeviceAdminReceiver : DeviceAdminReceiver() {
         }
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        // intentionally empty – handled via onDisableRequested / onDisabled
-    }
-
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
         val cpFeature = runCatching {
             com.flx_apps.digitaldetox.features.CommitmentPasswordFeature

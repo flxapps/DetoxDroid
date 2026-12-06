@@ -31,6 +31,6 @@ class ScreenTurnedOnReceiver : BroadcastReceiver() {
                 context?.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
             if (keyguardManager?.isKeyguardLocked != false) return
         }
-        service.reevaluateForegroundApp()
+        service.reevaluateForegroundApp(retry = true)
     }
 }

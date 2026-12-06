@@ -156,7 +156,7 @@ internal fun ForgotPassphraseButton(onClick: () -> Unit) {
 }
 
 /**
- * The way back in without the passphrase: starting the 24-hour wait, the wait itself with how much
+ * The way back in without the passphrase: starting the wait, the wait itself with how much
  * of it is left, and the reset once it is over, which the dialog moves on to by itself.
  */
 @Composable
@@ -168,7 +168,8 @@ internal fun RecoveryDialog(
 ) {
     val context = LocalContext.current
     val stateToken by CommitmentPasswordFeature.stateToken.collectAsState()
-    val started = remember(stateToken) { CommitmentPasswordFeature.recoveryInitiatedAt > 0L }
+    val started = remember(stateToken) { CommitmentPasswordFeature.isRecoveryStarted() }
+    val recoveryDays = remember(stateToken) { CommitmentPasswordFeature.recoveryDays }
     val remaining = rememberCountdown(stateToken) {
         CommitmentPasswordFeature.getRemainingRecoveryTime()
     }
@@ -206,7 +207,7 @@ internal fun RecoveryDialog(
                     )
                     LinearProgressIndicator(
                         progress = {
-                            1f - remaining.toFloat() / CommitmentPasswordFeature.RECOVERY_DURATION_MS
+                            1f - remaining.toFloat() / CommitmentPasswordFeature.recoveryDurationMs
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -228,7 +229,14 @@ internal fun RecoveryDialog(
             onDismissRequest = onDismiss,
             icon = { Icon(Icons.AutoMirrored.Filled.Help, contentDescription = null) },
             title = { Text(stringResource(R.string.feature_commitmentPassword_recovery_title)) },
-            text = { Text(stringResource(R.string.feature_commitmentPassword_recovery_message)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.feature_commitmentPassword_recovery_message,
+                        pluralStringResource(R.plurals.duration_days, recoveryDays, recoveryDays)
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(onClick = onStart) {
                     Text(stringResource(R.string.feature_commitmentPassword_recovery_initiate))

@@ -87,7 +87,9 @@ fun BreakDoomScrollingOverlay() {
     BreakDoomScrollingOverlayContent(
         mode = overlayService?.mode ?: BreakScreenMode.WARNING,
         contextText = overlayService?.contextText,
-        canFinishFirst = !EmergencyBrakeFeature.covers(BreakDoomScrollingFeature),
+        canFinishFirst = !EmergencyBrakeFeature.covers(
+            BreakDoomScrollingFeature, overlayService?.runningAppPackageName.orEmpty()
+        ),
         brakeOffer = if (EmergencyBrakeFeature.isActivated && !EmergencyBrakeFeature.isBraking()) {
             formatDurationMsCompact(context, EmergencyBrakeFeature.lastDuration)
         } else null,

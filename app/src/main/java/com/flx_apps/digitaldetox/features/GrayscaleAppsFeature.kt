@@ -319,9 +319,9 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             return
         }
         // the effects should be on while a group has the app in front gray: from the start, or
-        // once its budget has reached the gray threshold. Under a brake every app is gray, the
-        // home screen included, whatever the groups say.
-        val braking = EmergencyBrakeFeature.covers(this)
+        // once its budget has reached the gray threshold. Under a brake every app it grays or
+        // locks is gray, whatever the group's own gray step says.
+        val braking = EmergencyBrakeFeature.covers(this, packageName)
         val decision = Rules.grayDecision(packageName)
         val shouldApplyEffects =
             packageName != OwnPackage && (braking || decision == Rules.GrayDecision.Gray)
@@ -342,8 +342,9 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             return
         }
 
-        // an app that is only gray because of the brake gets the light version of the blur
-        val softened = braking && decision == Rules.GrayDecision.NotCovered
+        // an app that no group covers is only gray because of the brake, and gets the light
+        // version of the blur
+        val softened = braking && Rules.brakesAsOther(packageName)
         if (shouldApplyEffects != areEffectsActive) {
             // only touch the system settings and the window manager if the state should change
             isScreenFilterSoftened = softened
