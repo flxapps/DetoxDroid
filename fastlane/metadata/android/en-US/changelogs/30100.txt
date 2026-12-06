@@ -1,0 +1,12 @@
+### Release v3.1.0
+
+✨ New Features
+- the brake asks per group: lock it, gray it or leave it
+- a recovery wait of 1 to 30 days for a forgotten passphrase
+- link to the website (#208)
+
+🐛 Bug Fixes
+- a power cut can no longer leave DetoxDroid unable to start
+- a locked app stays locked after a screenshot, a side panel or a quick trip home
+- Suspend also covers a locked app that's already open
+- locked settings hold against Settings reopened from recents, and during a pause
