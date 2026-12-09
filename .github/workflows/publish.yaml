@@ -12,6 +12,10 @@ on:
         type: boolean
         default: false
 
+# It pushes the version bump and the tag, and creates the release.
+permissions:
+  contents: write
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
@@ -282,7 +286,7 @@ jobs:
         run: ./gradlew assembleFossRelease
 
       - name: Sign APK
-        uses: ilharp/sign-android-release@nightly
+        uses: ilharp/sign-android-release@758313793d0a2cf83cb215c5006100079d79c3f0 # nightly
         id: sign_app
         with:
           releaseDir: app/build/outputs/apk/foss/release
