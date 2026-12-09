@@ -129,22 +129,44 @@ object UsageStatsProvider {
         val cal = Calendar.getInstance()
         val event = UsageEvents.Event()
 
-        var currentPkg: String? = null
-        var currentStartMs: Long = 0
-        // until the first app comes to the front inside the range, a pause is the app that was
-        // already in front when the range began, in front since then
-        var beforeFirstResume = true
-
-        fun endCurrentSession(endTimeMs: Long) {
-            val pkg = currentPkg ?: return
-            if (currentStartMs > 0 && includePackage(pkg)) {
-                val duration = endTimeMs - currentStartMs
-                if (duration > 0) {
-                    sessions.add(SessionInfo(pkg, currentStartMs, endTimeMs, duration))
-                }
+        fun addSession(pkg: String, fromMs: Long, toMs: Long) {
+            if (toMs > fromMs && includePackage(pkg)) {
+                sessions.add(SessionInfo(pkg, fromMs, toMs, toMs - fromMs))
             }
-            currentPkg = null
-            currentStartMs = 0
+        }
+
+        // The app in front and its activities that have come up without reporting their pause.
+        // An app's previous activity can report its pause after the next one has come up, so the
+        // app leaves the front when the last of them pauses, not on the first pause it reports.
+        var frontPkg: String? = null
+        val frontActivities = HashSet<String>()
+        // Set while the app in front is on screen. Some phones report no pause for it when the
+        // screen goes off, so the screen going off ends the session by itself, and the app goes
+        // on counting once the screen is back and unlocked, if no other app came up and it never
+        // paused meanwhile: it is still in front, and nothing would tell us so again.
+        var sessionStartMs: Long? = null
+        var keyguardShown = false
+        // Until anything shows what is in front, a pause is from the app that was already in
+        // front when the range began, on screen since then or until the screen went off. Once the
+        // screen has been back on, that app is no longer the one in front.
+        var inFrontAtStart = true
+        var firstScreenOffMs: Long? = null
+
+        fun endSession(atMs: Long) {
+            val pkg = frontPkg
+            val fromMs = sessionStartMs
+            if (pkg != null && fromMs != null) addSession(pkg, fromMs, atMs)
+            sessionStartMs = null
+        }
+
+        fun screenOff(atMs: Long) {
+            endSession(atMs)
+            if (inFrontAtStart && firstScreenOffMs == null) firstScreenOffMs = atMs
+        }
+
+        fun screenBack(atMs: Long) {
+            inFrontAtStart = false
+            if (frontPkg != null && sessionStartMs == null) sessionStartMs = atMs
         }
 
         while (events.hasNextEvent()) {
@@ -158,21 +180,40 @@ object UsageStatsProvider {
                         cal.timeInMillis = event.timeStamp
                         hourBuckets[cal.get(Calendar.HOUR_OF_DAY)]++
                     }
-                    endCurrentSession(event.timeStamp)
-                    currentPkg = event.packageName
-                    currentStartMs = event.timeStamp
-                    beforeFirstResume = false
+                    if (event.packageName != frontPkg) {
+                        endSession(event.timeStamp)
+                        frontPkg = event.packageName
+                        frontActivities.clear()
+                    }
+                    frontActivities.add(event.className.orEmpty())
+                    if (sessionStartMs == null) sessionStartMs = event.timeStamp
+                    inFrontAtStart = false
                 }
 
                 UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    if (beforeFirstResume && currentPkg == null) {
-                        currentPkg = event.packageName
-                        currentStartMs = startMs
-                        beforeFirstResume = false
+                    if (inFrontAtStart) {
+                        addSession(
+                            event.packageName, startMs, firstScreenOffMs ?: event.timeStamp
+                        )
+                        inFrontAtStart = false
+                    } else if (event.packageName == frontPkg) {
+                        frontActivities.remove(event.className.orEmpty())
+                        if (frontActivities.isEmpty()) {
+                            endSession(event.timeStamp)
+                            frontPkg = null
+                        }
                     }
-                    if (currentPkg == event.packageName) {
-                        endCurrentSession(event.timeStamp)
-                    }
+                }
+
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> screenOff(event.timeStamp)
+
+                UsageEvents.Event.SCREEN_INTERACTIVE -> if (!keyguardShown) {
+                    screenBack(event.timeStamp)
+                }
+
+                UsageEvents.Event.KEYGUARD_SHOWN -> {
+                    keyguardShown = true
+                    screenOff(event.timeStamp)
                 }
 
                 // KEYGUARD_HIDDEN marks an actual unlock; SCREEN_INTERACTIVE would also count
@@ -181,10 +222,20 @@ object UsageStatsProvider {
                     unlockCount++
                     cal.timeInMillis = event.timeStamp
                     unlockHourBuckets[cal.get(Calendar.HOUR_OF_DAY)]++
+                    keyguardShown = false
+                    screenBack(event.timeStamp)
                 }
+
+                // nothing stays in front across a restart, and no pause is reported for it
+                UsageEvents.Event.DEVICE_SHUTDOWN -> {
+                    screenOff(event.timeStamp)
+                    frontPkg = null
+                }
+
+                UsageEvents.Event.DEVICE_STARTUP -> inFrontAtStart = false
             }
         }
-        endCurrentSession(endMs)
+        endSession(endMs)
 
         return EventCounts(launchCounts, hourBuckets, unlockCount, unlockHourBuckets, sessions)
     }
