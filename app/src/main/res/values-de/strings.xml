@@ -489,6 +489,7 @@
     <string name="feature_grayscale_description">Nimmt allem die Farbe, was eine Gruppe grau macht, und damit den halben Reiz. Welche Apps, wann und nach wie viel Nutzung, das stellst du in der Gruppe ein.</string>
     <string name="feature_grayscale_extraDim">Extradunkel</string>
     <string name="feature_grayscale_extraDim_description">Dunkler, als der Helligkeitsregler hergibt, solange eine erfasste App offen ist. Lange drücken, um einzustellen, wie dunkel.</string>
+    <string name="feature_grayscale_extraDim_refused">Dein Handy lässt keine App an Extradunkel ran, auch nicht mit der Berechtigung, die DetoxDroid hat.</string>
     <string name="feature_grayscale_ignoreNonFullScreen">Pop-ups und Leisten ignorieren</string>
     <string name="feature_grayscale_ignoreNonFullScreen_description">Lautstärkeregler oder Statusleiste schalten die Farbe dann nicht mehr hin und her.</string>
     <string name="feature_grayscale_noEffects">Schalte erst Graustufen, Extradunkel oder den Bildschirmfilter ein.</string>
