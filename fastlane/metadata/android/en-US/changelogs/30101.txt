@@ -1,0 +1,4 @@
+### Release v3.1.1
+
+🐛 Bug Fixes
+- stop counting the app in front while the phone is locked, and keep counting it when its previous screen pauses late (#218)
