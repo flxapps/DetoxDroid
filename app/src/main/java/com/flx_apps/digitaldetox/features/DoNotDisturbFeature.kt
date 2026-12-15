@@ -15,6 +15,7 @@ import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.ui.screens.feature.do_not_disturb.DoNotDisturbFeatureSettingsSection
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.util.NavigationUtil
+import timber.log.Timber
 
 val DoNotDisturbFeatureId = Feature.createId(DoNotDisturbFeature::class.java)
 
@@ -70,6 +71,7 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
 
     /**
      * Sets the zen mode to the given value. Disabling restores the filter saved in [onStart].
+     * Returns whether the filter was set.
      */
     @JvmStatic
     fun setZenMode(
@@ -84,13 +86,20 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
             return false
         }
 
-        // we don't need to check for permissions (again), as we assume that they are already granted at this point
-        // as the feature has been activated before
-        notificationManager.setInterruptionFilter(
-            if (enabled) NotificationManager.INTERRUPTION_FILTER_PRIORITY
-            else previousInterruptionFilter
-        )
-        return true
+        // Do Not Disturb access can be taken away in the system settings after the feature was
+        // switched on. The call then throws, and it runs on every app switch inside the service;
+        // the feature screen shows the missing permission instead.
+        if (!notificationManager.isNotificationPolicyAccessGranted) return false
+        return try {
+            notificationManager.setInterruptionFilter(
+                if (enabled) NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                else previousInterruptionFilter
+            )
+            true
+        } catch (e: SecurityException) {
+            Timber.w(e, "Do Not Disturb access refused")
+            false
+        }
     }
 
     /**
