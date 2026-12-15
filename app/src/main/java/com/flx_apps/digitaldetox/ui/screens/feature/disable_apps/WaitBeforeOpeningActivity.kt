@@ -80,13 +80,19 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
             // then opens as if it had no wait. Only the log can tell that apart from a wait that
             // was never asked for.
             Handler(Looper.getMainLooper()).postDelayed({
-                if (!cameUp) Timber.w("The wait screen for %s did not come up", packageName)
+                if (!cameUp) {
+                    Timber.w("The wait screen for %s did not come up within 5 s", packageName)
+                }
             }, COME_UP_CHECK_MS)
         }
 
-        private const val COME_UP_CHECK_MS = 2_000L
+        /**
+         * Long enough for a cold start on a slow phone: a warning that fires early points the
+         * wrong way.
+         */
+        private const val COME_UP_CHECK_MS = 5_000L
 
-        /** Whether the screen was created or handed a new app since the last [start]. Main thread. */
+        /** Whether the screen was created or handed a new app since the last [start]. Main only. */
         private var cameUp = true
     }
 
