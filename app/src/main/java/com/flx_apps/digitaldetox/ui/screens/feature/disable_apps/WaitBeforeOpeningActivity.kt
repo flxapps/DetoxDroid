@@ -67,6 +67,7 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
          */
         fun start(context: Context, packageName: String, waitMs: Long, label: String? = null) {
             cameUp = false
+            comeUpCheck?.let(mainHandler::removeCallbacks)
             context.startActivity(Intent(context, WaitBeforeOpeningActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(EXTRA_PACKAGE_NAME, packageName)
@@ -78,12 +79,13 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
             })
             // Some systems drop an activity start from the background without a word, and the app
             // then opens as if it had no wait. Only the log can tell that apart from a wait that
-            // was never asked for.
-            Handler(Looper.getMainLooper()).postDelayed({
+            // was never asked for. A newer start drops the pending check, which would otherwise
+            // read the newer start's flag.
+            comeUpCheck = Runnable {
                 if (!cameUp) {
                     Timber.w("The wait screen for %s did not come up within 5 s", packageName)
                 }
-            }, COME_UP_CHECK_MS)
+            }.also { mainHandler.postDelayed(it, COME_UP_CHECK_MS) }
         }
 
         /**
@@ -92,8 +94,10 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
          */
         private const val COME_UP_CHECK_MS = 5_000L
 
-        /** Whether the screen was created or handed a new app since the last [start]. Main only. */
+        /** Whether the screen came to the front since the last [start]. Main thread only. */
         private var cameUp = true
+        private var comeUpCheck: Runnable? = null
+        private val mainHandler = Handler(Looper.getMainLooper())
     }
 
     /** The app that is held back, and until when (in [SystemClock.elapsedRealtime] time). */
@@ -109,7 +113,6 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        cameUp = true
         heldBackApp = readHeldBackApp(intent)
         setContent {
             BackHandler(onBack = ::leave)
@@ -137,6 +140,7 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the screen is in front already: an activity that is resumed gets no onResume for it
         cameUp = true
         val app = readHeldBackApp(intent)
         // the same app announcing itself once more (e.g. its next window on the way up) keeps the
@@ -144,6 +148,11 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
         if (app.packageName == heldBackApp?.packageName) return
         setIntent(intent)
         heldBackApp = app
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cameUp = true
     }
 
     /**
