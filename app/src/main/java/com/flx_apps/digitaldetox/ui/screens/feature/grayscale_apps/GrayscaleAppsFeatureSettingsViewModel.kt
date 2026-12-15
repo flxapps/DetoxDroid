@@ -65,6 +65,14 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
     val extraDimActivated: StateFlow<Boolean> = _extraDimActivated
 
     /**
+     * Whether the system refuses to let DetoxDroid switch extra dim.
+     * @see GrayscaleAppsFeature.isExtraDimRefused
+     */
+    private var _extraDimRefused: MutableStateFlow<Boolean> =
+        MutableStateFlow(GrayscaleAppsFeature.isExtraDimRefused)
+    val extraDimRefused: StateFlow<Boolean> = _extraDimRefused
+
+    /**
      * Whether the grayscale filter should be ignored when the current app is not in full screen mode.
      * @see GrayscaleAppsFeature.ignoreNonFullScreenApps
      */
@@ -80,6 +88,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
     fun refreshFromFeature(context: Context) {
         _systemGrayscale.value = GrayscaleAppsFeature.systemGrayscale
         _extraDimActivated.value = GrayscaleAppsFeature.extraDim
+        _extraDimRefused.value = GrayscaleAppsFeature.isExtraDimRefused
         _screenFilterEnabled.value = GrayscaleAppsFeature.isScreenFilterEnabled(context)
         _screenFilterIntensity.value = GrayscaleAppsFeature.screenFilterIntensity
         _screenFilterEffects.value = GrayscaleAppsFeature.screenFilterEffects

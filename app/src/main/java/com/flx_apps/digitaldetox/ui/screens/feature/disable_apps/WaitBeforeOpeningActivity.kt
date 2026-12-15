@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -37,6 +39,7 @@ import com.flx_apps.digitaldetox.ui.widgets.InterventionSecondaryButton
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.websites.Websites
+import timber.log.Timber
 
 /**
  * Holds a listed app back for [DisableAppsFeature.waitBeforeOpening] before it can be opened.
@@ -63,6 +66,8 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
          * the browser actually shows.
          */
         fun start(context: Context, packageName: String, waitMs: Long, label: String? = null) {
+            cameUp = false
+            comeUpCheck?.let(mainHandler::removeCallbacks)
             context.startActivity(Intent(context, WaitBeforeOpeningActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(EXTRA_PACKAGE_NAME, packageName)
@@ -72,7 +77,27 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
                 // the countdown instead of starting it over
                 putExtra(EXTRA_OPENS_AT, SystemClock.elapsedRealtime() + waitMs)
             })
+            // Some systems drop an activity start from the background without a word, and the app
+            // then opens as if it had no wait. Only the log can tell that apart from a wait that
+            // was never asked for. A newer start drops the pending check, which would otherwise
+            // read the newer start's flag.
+            comeUpCheck = Runnable {
+                if (!cameUp) {
+                    Timber.w("The wait screen for %s did not come up within 5 s", packageName)
+                }
+            }.also { mainHandler.postDelayed(it, COME_UP_CHECK_MS) }
         }
+
+        /**
+         * Long enough for a cold start on a slow phone: a warning that fires early points the
+         * wrong way.
+         */
+        private const val COME_UP_CHECK_MS = 5_000L
+
+        /** Whether the screen came to the front since the last [start]. Main thread only. */
+        private var cameUp = true
+        private var comeUpCheck: Runnable? = null
+        private val mainHandler = Handler(Looper.getMainLooper())
     }
 
     /** The app that is held back, and until when (in [SystemClock.elapsedRealtime] time). */
@@ -115,12 +140,19 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the screen is in front already: an activity that is resumed gets no onResume for it
+        cameUp = true
         val app = readHeldBackApp(intent)
         // the same app announcing itself once more (e.g. its next window on the way up) keeps the
         // countdown it already has
         if (app.packageName == heldBackApp?.packageName) return
         setIntent(intent)
         heldBackApp = app
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cameUp = true
     }
 
     /**

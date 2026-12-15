@@ -510,6 +510,7 @@
     <string name="feature_grayscale_description">Takes the color out of what a group turns gray, and the pull with it. Which apps, when and after how much use is set on the group.</string>
     <string name="feature_grayscale_extraDim">Extra dim</string>
     <string name="feature_grayscale_extraDim_description">Darker than the brightness slider goes, while a covered app is open. Long-press to set how dark.</string>
+    <string name="feature_grayscale_extraDim_refused">Your phone doesn\'t let apps switch extra dim, not even with the permission DetoxDroid has.</string>
     <string name="feature_grayscale_ignoreNonFullScreen">Ignore pop-ups and panels</string>
     <string name="feature_grayscale_ignoreNonFullScreen_description">The volume panel or the status bar no longer flip the color back and forth.</string>
     <string name="feature_grayscale_noEffects">Switch on grayscale, extra dim or the screen filter first.</string>

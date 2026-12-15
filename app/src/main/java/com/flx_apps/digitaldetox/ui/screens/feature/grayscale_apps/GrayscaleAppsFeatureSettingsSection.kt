@@ -103,7 +103,10 @@ fun GrayscaleAppsFeatureSettingsSection(
     val systemGrayscale = viewModel.systemGrayscale.collectAsState().value
     val screenFilterEnabled = viewModel.screenFilterEnabled.collectAsState().value
     val effects = effectiveScreenFilterEffects(viewModel.screenFilterEffects.collectAsState().value)
-    val extraDim = viewModel.extraDimActivated.collectAsState().value
+    // switched on but refused by the system counts as off, so the preview and the hint below
+    // show what the phone will actually do
+    val extraDim = viewModel.extraDimActivated.collectAsState().value &&
+            !viewModel.extraDimRefused.collectAsState().value
     GrayPreview(
         grayscale = canWriteSecureSettings && systemGrayscale,
         shade = screenFilterEnabled && effects != ScreenFilterEffects.BLUR,
@@ -256,7 +259,9 @@ private fun ScreenFilterSheet(
                 shade = enabled && effects != ScreenFilterEffects.BLUR,
                 blur = enabled && effects != ScreenFilterEffects.SHADE,
                 intensity = intensity.roundToInt(),
-                dim = canWriteSecureSettings && viewModel.extraDimActivated.collectAsState().value,
+                dim = canWriteSecureSettings &&
+                        viewModel.extraDimActivated.collectAsState().value &&
+                        !viewModel.extraDimRefused.collectAsState().value,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
             // a device that cannot blur has only one thing the filter can do, so there is nothing to pick
@@ -338,7 +343,8 @@ private fun ShizukuWizardTile(navViewModel: NavViewModel = NavViewModel.navViewM
 
 /**
  * The UI element for toggling the extra dim setting. How dark it gets is the system's to set, so a
- * long press takes the user to that setting.
+ * long press takes the user to that setting. On a system that refuses the write the tile stays,
+ * greyed out, so the switch that does nothing there is explained rather than silently gone.
  */
 @Composable
 fun ExtraDimTile(
@@ -346,10 +352,18 @@ fun ExtraDimTile(
     featureViewModel: FeatureViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val refused = viewModel.extraDimRefused.collectAsState().value
     SimpleListTile(
         titleText = stringResource(id = R.string.feature_grayscale_extraDim),
-        subtitleText = stringResource(id = R.string.feature_grayscale_extraDim_description),
-        checked = viewModel.extraDimActivated.collectAsState().value,
+        subtitleText = stringResource(
+            id = if (refused) {
+                R.string.feature_grayscale_extraDim_refused
+            } else {
+                R.string.feature_grayscale_extraDim_description
+            }
+        ),
+        checked = viewModel.extraDimActivated.collectAsState().value && !refused,
+        enabled = !refused,
         onCheckedChange = {
             if (viewModel.toggleExtraDim()) featureViewModel.refreshActiveState()
         },

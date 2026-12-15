@@ -63,6 +63,7 @@ class GrayscaleSystemFilterTest {
         RuleGroups.delete(group.id)
         GrayscaleAppsFeature.screenFilterMode = ScreenFilterMode.AUTO
         GrayscaleAppsFeature.extraDim = true
+        GrayscaleAppsFeature.extraDimRefusedOnBuild = ""
     }
 
     private fun open(packageName: String) =
@@ -127,6 +128,16 @@ class GrayscaleSystemFilterTest {
         open(unlisted)
         assertEquals(1, filterEnabled())
         assertEquals(12, filterMode())
+    }
+
+    @Test
+    @Config(shadows = [RefusingExtraDimSecure::class])
+    fun aSystemThatRefusesExtraDimStillStartsAndGrays() {
+        GrayscaleAppsFeature.extraDim = true
+        GrayscaleAppsFeature.onStart(context)
+        open(listed)
+        assertEquals(1, filterEnabled())
+        assertTrue(GrayscaleAppsFeature.isExtraDimRefused)
     }
 
     @Test
