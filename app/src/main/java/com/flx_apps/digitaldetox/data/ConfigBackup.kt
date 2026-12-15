@@ -92,6 +92,7 @@ object ConfigBackup {
         "${GrayscaleAppsFeatureId}_daltonizerApplied",
         "${GrayscaleAppsFeatureId}_defaultDaltonizer",
         "${GrayscaleAppsFeatureId}_extraDimApplied",
+        "${GrayscaleAppsFeatureId}_extraDimRefusedOnBuild",
     )
 
     /** Key suffixes of state that belongs to today, see the class docs. */
