@@ -1,0 +1,5 @@
+### Release v3.1.2
+
+🐛 Bug Fixes
+- DetoxDroid no longer crashes on phones that refuse to let apps switch extra dim (One UI 9), and the extra dim switch says so
+- taking Do Not Disturb access away no longer takes DetoxDroid down with it
