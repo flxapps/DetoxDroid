@@ -222,7 +222,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
         val audioMode =
             context.getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL
-        return !keyguardLocked && audioMode == AudioManager.MODE_NORMAL
+        when {
+            keyguardLocked -> Timber.i("No wait over the lock screen")
+            audioMode != AudioManager.MODE_NORMAL -> Timber.i("No wait in audio mode %d", audioMode)
+            else -> return true
+        }
+        return false
     }
 
     /**

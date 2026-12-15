@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -37,6 +39,7 @@ import com.flx_apps.digitaldetox.ui.widgets.InterventionSecondaryButton
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.websites.Websites
+import timber.log.Timber
 
 /**
  * Holds a listed app back for [DisableAppsFeature.waitBeforeOpening] before it can be opened.
@@ -63,6 +66,7 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
          * the browser actually shows.
          */
         fun start(context: Context, packageName: String, waitMs: Long, label: String? = null) {
+            cameUp = false
             context.startActivity(Intent(context, WaitBeforeOpeningActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(EXTRA_PACKAGE_NAME, packageName)
@@ -72,7 +76,18 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
                 // the countdown instead of starting it over
                 putExtra(EXTRA_OPENS_AT, SystemClock.elapsedRealtime() + waitMs)
             })
+            // Some systems drop an activity start from the background without a word, and the app
+            // then opens as if it had no wait. Only the log can tell that apart from a wait that
+            // was never asked for.
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!cameUp) Timber.w("The wait screen for %s did not come up", packageName)
+            }, COME_UP_CHECK_MS)
         }
+
+        private const val COME_UP_CHECK_MS = 2_000L
+
+        /** Whether the screen was created or handed a new app since the last [start]. Main thread. */
+        private var cameUp = true
     }
 
     /** The app that is held back, and until when (in [SystemClock.elapsedRealtime] time). */
@@ -88,6 +103,7 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        cameUp = true
         heldBackApp = readHeldBackApp(intent)
         setContent {
             BackHandler(onBack = ::leave)
@@ -115,6 +131,7 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        cameUp = true
         val app = readHeldBackApp(intent)
         // the same app announcing itself once more (e.g. its next window on the way up) keeps the
         // countdown it already has
