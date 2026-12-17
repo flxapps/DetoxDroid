@@ -14,6 +14,8 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import androidx.annotation.RequiresApi
+import androidx.core.view.doOnAttach
 import timber.log.Timber
 
 /**
@@ -48,6 +50,10 @@ data class ScreenFilterSpec(
  * nothing an app sets on its own window reaches that layer. `Window.setBackgroundBlurRadius()`
  * takes the other route, straight onto the window's own surface with no dim layer in between, so
  * the blur needs a window that comes with a [Window] object.
+ *
+ * One UI reports cross-window blur as switched off, flagships included, and the window's own blur
+ * radius then stays at zero. There the same dialog carries Samsung's view blur instead
+ * ([OneUiBlur]), which lands on the window's surface the same way.
  *
  * Both windows are attached to the accessibility service whenever it runs, which means they need
  * no permission of their own and the system tears them down together with the service. That also
@@ -84,8 +90,9 @@ object ScreenFilterOverlay {
      * Whether this device blurs behind a window at all. Android 12 is not enough on its own: the
      * compositor has to be built with cross-window blurs, and Samsung's One UI ships without
      * them, so [WindowManager.isCrossWindowBlurEnabled] stays false there however the phone is
-     * set up. It also goes false while battery saver is on or the phone runs critically hot, and
-     * those two are temporary, no reason to take the setting away from the user.
+     * set up; the models with Samsung's own blur get that one instead ([OneUiBlur]). It also goes
+     * false while battery saver is on or the phone runs critically hot, and those two are
+     * temporary, no reason to take the setting away from the user.
      */
     fun isBlurAvailable(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
@@ -99,10 +106,26 @@ object ScreenFilterOverlay {
      * Whether a blur put on the screen right now would actually show up. [isBlurAvailable] answers
      * whether the device can blur at all, this also asks whether it is doing it at the moment.
      */
-    fun isBlurEffective(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    fun isBlurEffective(context: Context): Boolean = blurBackend(context) != null
+
+    /** What draws the blur. */
+    private enum class BlurBackend {
+        /** Android's own, `Window.setBackgroundBlurRadius()`. */
+        WINDOW,
+
+        /** Samsung's, where One UI has switched Android's off. */
+        ONE_UI
+    }
+
+    /** What can blur the screen right now, or null when nothing can. */
+    private fun blurBackend(context: Context): BlurBackend? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-        return manager?.isCrossWindowBlurEnabled == true
+        return when {
+            manager?.isCrossWindowBlurEnabled == true -> BlurBackend.WINDOW
+            OneUiBlur.isUsable(context) -> BlurBackend.ONE_UI
+            else -> null
+        }
     }
 
     /**
@@ -134,9 +157,10 @@ object ScreenFilterOverlay {
                 return@post
             }
             val (hostContext, windowType) = host
-            val blurRadius = blurRadiusPx(hostContext, spec)
-            if (blurRadius > 0) {
-                blurWindow.show(hostContext, windowType, blurRadius)
+            val blurBackend = blurBackend(hostContext)
+            val blurRadius = blurRadiusPx(hostContext, spec, blurBackend)
+            if (blurBackend != null && blurRadius > 0) {
+                blurWindow.show(hostContext, windowType, blurRadius, blurBackend)
             } else {
                 blurWindow.remove()
             }
@@ -166,13 +190,12 @@ object ScreenFilterOverlay {
     }
 
     /**
-     * The blur radius in pixels, or 0 where the device cannot do cross-window blurs: below
-     * Android 12, on devices that never enable them (see [isBlurAvailable]), and temporarily while
-     * battery saver is on.
-     * The wash then carries the effect alone.
+     * The blur radius in pixels, or 0 where nothing can blur: below Android 12, on devices that
+     * never enable cross-window blurs and have no blur of their own (see [isBlurAvailable]), and
+     * temporarily while battery saver is on. The wash then carries the effect alone.
      */
-    private fun blurRadiusPx(context: Context, spec: ScreenFilterSpec): Int {
-        if (spec.blurDp <= 0f || !isBlurEffective(context)) return 0
+    private fun blurRadiusPx(context: Context, spec: ScreenFilterSpec, backend: BlurBackend?): Int {
+        if (spec.blurDp <= 0f || backend == null) return 0
         return (spec.blurDp * context.resources.displayMetrics.density).toInt()
     }
 
@@ -180,22 +203,27 @@ object ScreenFilterOverlay {
      * The blur layer. A [Dialog] only because that is the one public way to reach
      * `Window.setBackgroundBlurRadius()`, which blurs the backdrop on the window's own surface
      * instead of through a dim layer the app cannot configure. It shows nothing itself: fully
-     * transparent background, no content, no focus, no touches.
+     * transparent background, no focus, no touches, and one empty view, which carries the blur
+     * on One UI.
      */
     private class BlurWindow {
         private var dialog: Dialog? = null
+        private var blurView: View? = null
         private var currentRadius = 0
         private var currentHost: Context? = null
+        private var currentBackend: BlurBackend? = null
 
-        fun show(hostContext: Context, windowType: Int, radius: Int) {
+        fun show(hostContext: Context, windowType: Int, radius: Int, backend: BlurBackend) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
             // A window belongs to the token it was attached to. When the service dies and the
             // untrusted fallback takes over, the cached one is bound to a token that no longer
             // exists, and reusing it would silently do nothing.
-            if (currentHost !== hostContext) remove()
-            dialog?.let { existing ->
+            if (currentHost !== hostContext || currentBackend != backend) remove()
+            val existing = dialog
+            val existingView = blurView
+            if (existing != null && existingView != null) {
                 if (currentRadius == radius) return
-                kotlin.runCatching { existing.window?.setBackgroundBlurRadius(radius) }
+                kotlin.runCatching { setRadius(existing, existingView, radius, backend) }
                     .onSuccess { currentRadius = radius }
                     .onFailure { Timber.e(it, "Could not update the screen filter blur") }
                 return
@@ -207,6 +235,7 @@ object ScreenFilterOverlay {
             // dialog width, 95 % of the screen in portrait, leaving a strip at the edge unblurred.
             val newDialog = Dialog(hostContext, android.R.style.Theme_Translucent_NoTitleBar)
             val window = newDialog.window ?: return
+            val newView = View(newDialog.context)
             kotlin.runCatching {
                 window.setType(windowType)
                 window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -233,31 +262,46 @@ object ScreenFilterOverlay {
                     }
                 }
                 newDialog.setCancelable(false)
-                newDialog.setContentView(View(newDialog.context))
+                newDialog.setContentView(newView)
                 // sized only after the content, because installing it runs generateLayout(), which
                 // is where a window sized by its theme would be resized again
                 window.setLayout(
                     WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT
                 )
                 newDialog.show()
-                // the radius goes straight to the decor view, which exists only once the dialog has
-                // content, and the blur needs the window surface, which exists only once it is shown
-                window.setBackgroundBlurRadius(radius)
+                setRadius(newDialog, newView, radius, backend)
             }.onSuccess {
                 dialog = newDialog
+                blurView = newView
                 currentRadius = radius
                 currentHost = hostContext
+                currentBackend = backend
             }.onFailure {
                 Timber.e(it, "Could not attach the screen filter blur")
                 kotlin.runCatching { newDialog.dismiss() }
             }
         }
 
+        /**
+         * Android's radius goes straight to the decor view, which exists only once the dialog has
+         * content, and the blur needs the window surface, which exists only once it is shown.
+         * Samsung's goes on the view and needs it attached, which happens a frame after that.
+         */
+        @RequiresApi(Build.VERSION_CODES.S)
+        private fun setRadius(dialog: Dialog, view: View, radius: Int, backend: BlurBackend) {
+            when (backend) {
+                BlurBackend.WINDOW -> dialog.window?.setBackgroundBlurRadius(radius)
+                BlurBackend.ONE_UI -> view.doOnAttach { OneUiBlur.apply(it, radius) }
+            }
+        }
+
         fun remove() {
             kotlin.runCatching { dialog?.dismiss() }
             dialog = null
+            blurView = null
             currentRadius = 0
             currentHost = null
+            currentBackend = null
         }
     }
 

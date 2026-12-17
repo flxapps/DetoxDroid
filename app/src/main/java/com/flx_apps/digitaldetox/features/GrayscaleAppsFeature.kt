@@ -212,7 +212,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     /**
      * Whether the screen filter also blurs what is behind it. Requires Android 12 or newer and a
-     * device that supports cross-window blurs; where it does not, the wash runs on its own.
+     * device that supports cross-window blurs or, on One UI, Samsung's own blur; where neither
+     * works, the wash runs on its own.
      */
     var screenFilterBlur: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_screenFilterBlur"), true
