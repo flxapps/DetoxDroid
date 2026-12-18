@@ -1,6 +1,5 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.grayscale_apps
 
-import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -103,8 +102,7 @@ fun GrayscaleAppsFeatureSettingsSection(
     val canWriteSecureSettings = hasWriteSecureSettingsPermission()
     val systemGrayscale = viewModel.systemGrayscale.collectAsState().value
     val screenFilterEnabled = viewModel.screenFilterEnabled.collectAsState().value
-    val effects =
-        effectiveScreenFilterEffects(context, viewModel.screenFilterEffects.collectAsState().value)
+    val effects = effectiveScreenFilterEffects(viewModel.screenFilterEffects.collectAsState().value)
     // switched on but refused by the system counts as off, so the preview and the hint below
     // show what the phone will actually do
     val extraDim = viewModel.extraDimActivated.collectAsState().value &&
@@ -195,7 +193,6 @@ fun ScreenFilterTile(
     viewModel: GrayscaleAppsFeatureSettingsViewModel = viewModel(),
     featureViewModel: FeatureViewModel = viewModel()
 ) {
-    val context = LocalContext.current
     val enabled = viewModel.screenFilterEnabled.collectAsState().value
     val intensity = viewModel.screenFilterIntensity.collectAsState().value
     val effects = viewModel.screenFilterEffects.collectAsState().value
@@ -204,7 +201,7 @@ fun ScreenFilterTile(
         titleText = stringResource(id = R.string.feature_grayscale_screenFilter),
         subtitleText = if (enabled) {
             stringResource(
-                id = when (effectiveScreenFilterEffects(context, effects)) {
+                id = when (effectiveScreenFilterEffects(effects)) {
                     ScreenFilterEffects.SHADE -> R.string.feature_grayscale_screenFilter_summary_shade
                     ScreenFilterEffects.BLUR -> R.string.feature_grayscale_screenFilter_summary_blur
                     ScreenFilterEffects.SHADE_AND_BLUR -> R.string.feature_grayscale_screenFilter_summary_both
@@ -255,9 +252,7 @@ private fun ScreenFilterSheet(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
             val canWriteSecureSettings = hasWriteSecureSettingsPermission()
-            val effects = effectiveScreenFilterEffects(
-                context, viewModel.screenFilterEffects.collectAsState().value
-            )
+            val effects = effectiveScreenFilterEffects(viewModel.screenFilterEffects.collectAsState().value)
             // follows the slider as it moves, so the strength is seen before it is set
             GrayPreview(
                 grayscale = canWriteSecureSettings && viewModel.systemGrayscale.collectAsState().value,
@@ -269,9 +264,8 @@ private fun ScreenFilterSheet(
                         !viewModel.extraDimRefused.collectAsState().value,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
-            // a device that cannot blur has only one thing the filter can do, so there is nothing to
-            // pick, only the reason why the blur is missing
-            if (ScreenFilterOverlay.isBlurAvailable(context)) {
+            // a device that cannot blur has only one thing the filter can do, so there is nothing to pick
+            if (ScreenFilterOverlay.isBlurAvailable()) {
                 SheetSetting(
                     title = stringResource(id = R.string.feature_grayscale_screenFilter_effects),
                     description = stringResource(id = R.string.feature_grayscale_screenFilter_effects_description)
@@ -287,11 +281,6 @@ private fun ScreenFilterSheet(
                         enabled = enabled,
                     )
                 }
-            } else {
-                SheetSetting(
-                    title = stringResource(id = R.string.feature_grayscale_screenFilter_effects),
-                    description = stringResource(id = R.string.feature_grayscale_screenFilter_effects_noBlur)
-                ) {}
             }
             SheetSetting(
                 title = stringResource(id = R.string.feature_grayscale_screenFilter_intensity),
@@ -314,23 +303,20 @@ private fun ScreenFilterSheet(
 }
 
 /**
- * What the screen filter is, worded for whether the real grayscale filter is available as well,
- * and for whether this phone blurs at all.
+ * What the screen filter is, worded for whether the real grayscale filter is available as well.
  */
 @Composable
 private fun screenFilterDescription(): String = stringResource(
-    id = when {
-        hasWriteSecureSettingsPermission() -> R.string.feature_grayscale_screenFilter_description_granted
-        ScreenFilterOverlay.isBlurAvailable(LocalContext.current) -> R.string.feature_grayscale_screenFilter_description
-        else -> R.string.feature_grayscale_screenFilter_description_noBlur
+    id = if (hasWriteSecureSettingsPermission()) {
+        R.string.feature_grayscale_screenFilter_description_granted
+    } else {
+        R.string.feature_grayscale_screenFilter_description
     }
 )
 
 /** The effects the screen filter really applies: on a device that cannot blur, only the shade. */
-private fun effectiveScreenFilterEffects(
-    context: Context, effects: ScreenFilterEffects
-): ScreenFilterEffects =
-    if (ScreenFilterOverlay.isBlurAvailable(context)) effects else ScreenFilterEffects.SHADE
+private fun effectiveScreenFilterEffects(effects: ScreenFilterEffects): ScreenFilterEffects =
+    if (ScreenFilterOverlay.isBlurAvailable()) effects else ScreenFilterEffects.SHADE
 
 /**
  * Entry into the guided Shizuku wizard, shown only while the WRITE_SECURE_SETTINGS permission is

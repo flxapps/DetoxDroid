@@ -499,12 +499,10 @@
     <string name="feature_grayscale_screenFilter">Bildschirmfilter</string>
     <string name="feature_grayscale_screenFilter_description">Zieht die Farbe ab und macht unscharf, ganz ohne Einrichtung. Echte Graustufen brauchen einmal einen Computer oder Shizuku.</string>
     <string name="feature_grayscale_screenFilter_description_granted">Zusätzlich zu den echten Graustufen, falls dich Grau allein zu wenig stört.</string>
-    <string name="feature_grayscale_screenFilter_description_noBlur">Zieht die Farbe ab, ganz ohne Einrichtung. Echte Graustufen brauchen einmal einen Computer oder Shizuku.</string>
     <string name="feature_grayscale_screenFilter_intensity">Filterstärke</string>
     <string name="feature_grayscale_screenFilter_intensity_description">Wie weit er geht. Zu stark, und Text wird schwer lesbar.</string>
     <string name="feature_grayscale_screenFilter_effects">Was der Filter macht</string>
     <string name="feature_grayscale_screenFilter_effects_description">Der Schleier zieht Farbe und Kontrast ab. Die Unschärfe braucht Android 12 und pausiert im Energiesparmodus.</string>
-    <string name="feature_grayscale_screenFilter_effects_noBlur">Dieses Handy kann andere Apps nicht unscharf machen, also bleibt es beim Schleier.</string>
     <string name="feature_grayscale_screenFilter_effects_shade">Schleier</string>
     <string name="feature_grayscale_screenFilter_effects_blur">Unschärfe</string>
     <string name="feature_grayscale_screenFilter_effects_both">Beides</string>
