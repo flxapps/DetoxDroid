@@ -68,13 +68,17 @@ object OneUiBlur {
         supported
     }
 
+    /** Whether this model has the blur at all, whatever its settings say at the moment. */
+    val isSupported: Boolean
+        get() = !broken && modelSupportsWindowBlur
+
     /**
      * Whether a blur set through [apply] would show up right now: One UI with the blur on this
      * model, "Reduce transparency and blur" off, and no power saving, which switches Android's
      * own blur off as well.
      */
     fun isUsable(context: Context): Boolean {
-        if (broken || !modelSupportsWindowBlur) return false
+        if (!isSupported) return false
         val reduceTransparency = runCatching {
             Settings.System.getInt(context.contentResolver, REDUCE_TRANSPARENCY, 0) != 0
         }.getOrDefault(false)

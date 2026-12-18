@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -86,11 +87,21 @@ object ScreenFilterOverlay {
     const val WASH_COLOR_DARK = 0xFF9A9A9A.toInt()
 
     /**
-     * Whether this device can blur behind a window at all. Separate from
-     * [WindowManager.isCrossWindowBlurEnabled], which also goes false while battery saver is on:
-     * that is a temporary condition and no reason to take the setting away from the user.
+     * Whether this device blurs behind a window at all. Android 12 is not enough on its own: the
+     * compositor has to be built with cross-window blurs, and Samsung's One UI ships without
+     * them, so [WindowManager.isCrossWindowBlurEnabled] stays false there however the phone is
+     * set up; the models with Samsung's own blur get that one instead ([OneUiBlur]). Either goes
+     * false while battery saver is on or the phone runs critically hot, and Samsung's also while
+     * "Reduce transparency and blur" is on. Those are temporary, no reason to take the setting
+     * away from the user.
      */
-    fun isBlurAvailable() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    fun isBlurAvailable(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        if (isBlurEffective(context) || OneUiBlur.isSupported) return true
+        val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
+        return power.isPowerSaveMode ||
+            power.currentThermalStatus >= PowerManager.THERMAL_STATUS_CRITICAL
+    }
 
     /**
      * Whether a blur put on the screen right now would actually show up. [isBlurAvailable] answers
@@ -181,8 +192,8 @@ object ScreenFilterOverlay {
 
     /**
      * The blur radius in pixels, or 0 where nothing can blur: below Android 12, on devices that
-     * never enable cross-window blurs and have no blur of their own, and temporarily while
-     * battery saver is on. The wash then carries the effect alone.
+     * never enable cross-window blurs and have no blur of their own (see [isBlurAvailable]), and
+     * temporarily while battery saver is on. The wash then carries the effect alone.
      */
     private fun blurRadiusPx(context: Context, spec: ScreenFilterSpec, backend: BlurBackend?): Int {
         if (spec.blurDp <= 0f || backend == null) return 0
