@@ -1048,6 +1048,7 @@
     <string name="premium_unlocked_title">Premium unlocked</string>
     <string name="premium_unlocked_subtitle">Thank you for supporting DetoxDroid 💚</string>
     <string name="premium_unlocked_body">All extras are on. If DetoxDroid keeps earning its place on your phone, the tip jar is right below.</string>
+    <string name="premium_unlocked_donatedBody">All extras are on. If DetoxDroid stays on your phone, a small amount every month helps me most, because that\'s what I can plan the next releases with. Liberapay is made for that, and on Ko-fi you can tick monthly.</string>
     <string name="premium_action_donatedUnlock">Already donated</string>
     <string name="premium_action_freeUnlock">Unlock without donating</string>
     <string name="premium_action_relock">Reset</string>
@@ -1109,7 +1110,7 @@
     <string name="about_coffee_link" translatable="false">https://ko-fi.com/flxapps</string>
     <string name="about_coffee_subtitle">Every coffee helps keep DetoxDroid improving.</string>
     <string name="about_patron">Become a patron</string>
-    <string name="about_patron_link" translatable="false">https://liberapay.com/DetoxDroid/donate</string>
+    <string name="about_patron_link" translatable="false">https://liberapay.com/DetoxDroid/donate?period=monthly</string>
     <string name="about_patron_subtitle">A small monthly amount helps more than a one-off.</string>
     <string name="about_bitcoin">Send Bitcoin</string>
     <string name="about_bitcoin_subtitle">Straight to my wallet. The network fee makes it better for bigger amounts ;)</string>

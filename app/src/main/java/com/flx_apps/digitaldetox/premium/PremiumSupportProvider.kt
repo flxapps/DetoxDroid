@@ -10,7 +10,8 @@ private val NoPurchasePrice: StateFlow<String?> = MutableStateFlow(null)
 
 /**
  * An external "support the developer" link (e.g. Ko-Fi, Liberapay). The URL is a string resource so
- * it can be reused from the existing About screen strings and localized if ever needed.
+ * it can be reused from the existing About screen strings and localized if ever needed. [monthly]
+ * marks the link that sets up a recurring donation.
  */
 data class SupportLink(
     val id: String,
@@ -18,7 +19,11 @@ data class SupportLink(
     val subtitleRes: Int,
     val urlRes: Int,
     val icon: ImageVector,
+    val monthly: Boolean = false,
 )
+
+/** The links with the monthly one first, the rest in their own order. */
+fun List<SupportLink>.monthlyFirst(): List<SupportLink> = sortedByDescending { it.monthly }
 
 /**
  * Abstracts *how* a build lets the user support the project and unlock premium.

@@ -1017,6 +1017,7 @@
     <string name="premium_unlocked_title">Premium freigeschaltet</string>
     <string name="premium_unlocked_subtitle">Danke, dass du DetoxDroid unterstützt 💚</string>
     <string name="premium_unlocked_body">Alle Extras sind an. Und falls sich DetoxDroid seinen Platz auf deinem Handy weiter verdient: Die Kaffeekasse steht gleich darunter.</string>
+    <string name="premium_unlocked_donatedBody">Alle Extras sind an. Wenn DetoxDroid auf deinem Handy bleibt, hilft mir ein kleiner Betrag jeden Monat am meisten, weil ich damit halt die nächsten Versionen planen kann. Liberapay ist genau dafür gemacht, und bei Ko-fi kannst du einfach monatlich ankreuzen.</string>
     <string name="premium_action_donatedUnlock">Schon gespendet</string>
     <string name="premium_action_freeUnlock">Ohne Spende freischalten</string>
     <string name="premium_action_relock">Zurücksetzen</string>

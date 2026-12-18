@@ -62,6 +62,7 @@ import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityServi
 import com.flx_apps.digitaldetox.system_integration.ReliabilitySettings
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.premium.PremiumSupport
+import com.flx_apps.digitaldetox.premium.monthlyFirst
 import com.flx_apps.digitaldetox.ui.screens.premium.BitcoinAddressDialog
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
@@ -90,7 +91,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     val contactSubtitle = stringResource(id = R.string.about_contact_subtitle)
     // Donation links come from the flavor's PremiumSupport: Ko-Fi/Liberapay in FOSS, none on
     // Google Play (external payment links would violate Play's anti-steering rules).
-    val supportLinkItems = PremiumSupport.supportLinks.map {
+    val supportLinkItems = PremiumSupport.supportLinks.monthlyFirst().map {
         Triple(it.icon, stringResource(it.labelRes) to stringResource(it.subtitleRes), stringResource(it.urlRes))
     }
     val premiumTitle = stringResource(id = R.string.navigation_premium)

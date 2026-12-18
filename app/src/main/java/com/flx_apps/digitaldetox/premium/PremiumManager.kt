@@ -21,6 +21,15 @@ object PremiumManager {
         booleanPreferencesKey("premium_unlocked"), false
     )
 
+    /**
+     * Whether the unlock came with "Already donated" (FOSS only). The unlocked sheet then leads with
+     * the monthly link: somebody who has given once is the likeliest to give every month.
+     */
+    var unlockedAfterDonating: Boolean by DataStoreProperty(
+        booleanPreferencesKey("premium_unlockedAfterDonating"), false
+    )
+        private set
+
     private val _isPremiumUnlocked = MutableStateFlow(persistedUnlocked)
 
     /** Observable unlock state for the UI. */
@@ -33,10 +42,16 @@ object PremiumManager {
      * Marks premium as unlocked. Called by the honor-system / "I've donated" actions in FOSS and,
      * in the Google Play flavor, once a purchase is confirmed or restored.
      */
-    fun unlock() = setUnlocked(true)
+    fun unlock(afterDonating: Boolean = false) {
+        if (afterDonating) unlockedAfterDonating = true
+        setUnlocked(true)
+    }
 
     /** Re-locks premium (e.g. a user-initiated reset). */
-    fun relock() = setUnlocked(false)
+    fun relock() {
+        if (unlockedAfterDonating) unlockedAfterDonating = false
+        setUnlocked(false)
+    }
 
     private fun setUnlocked(value: Boolean) {
         if (_isPremiumUnlocked.value == value) return
