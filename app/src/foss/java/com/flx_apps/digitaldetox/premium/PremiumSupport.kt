@@ -34,6 +34,7 @@ object PremiumSupport : PremiumSupportProvider {
             subtitleRes = R.string.about_patron_subtitle,
             urlRes = R.string.about_patron_link,
             icon = Icons.Default.VolunteerActivism,
+            monthly = true,
         ),
     )
 

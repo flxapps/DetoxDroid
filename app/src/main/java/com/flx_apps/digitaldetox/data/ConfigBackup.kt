@@ -70,6 +70,7 @@ object ConfigBackup {
     /** Exact preference keys that are neither written nor read back. */
     private val EXCLUDED_KEYS = setOf(
         "premium_unlocked",
+        "premium_unlockedAfterDonating",
         "onboarding_pendingFeatureActivations",
         // agreed to by whoever uses this phone, not by whoever made the file
         "accessibilityService_disclosureAccepted",
