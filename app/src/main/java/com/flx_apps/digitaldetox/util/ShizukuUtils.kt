@@ -180,6 +180,18 @@ object ShizukuUtils {
         }
     }
 
+    /**
+     * Runs [command] through Shizuku and waits for it, so not on the main thread. For commands that
+     * have to reach the system in the order they were given, which the threads [executeCommand]
+     * starts do not promise. Never asks for the permission: without it, this is false.
+     */
+    fun runCommandBlocking(command: String): Boolean {
+        if (!canExecuteCommandsSilently()) return false
+        val (exitCode, output) = executeShizukuCommand(command)
+        if (exitCode != 0) Timber.w("Shizuku command failed with %d: %s", exitCode, output)
+        return exitCode == 0
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun ((Boolean, String) -> Unit)?.deliver(success: Boolean, output: String) {

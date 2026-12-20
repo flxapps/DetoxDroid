@@ -36,7 +36,9 @@ import com.flx_apps.digitaldetox.ui.screens.feature.grayscale_apps.GrayscaleApps
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.RecentEvents
+import com.flx_apps.digitaldetox.util.ShizukuUtils
 import timber.log.Timber
+import java.util.concurrent.Executors
 
 const val DISPLAY_DALTONIZER_ENABLED = "accessibility_display_daltonizer_enabled"
 const val DISPLAY_DALTONIZER = "accessibility_display_daltonizer"
@@ -171,9 +173,16 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         stringPreferencesKey("${id}_extraDimRefusedOnBuild"), ""
     )
 
-    /** Whether this system refuses to let DetoxDroid switch extra dim at all. */
-    val isExtraDimRefused: Boolean
+    /** Whether this system refuses DetoxDroid's own writes to [EXTRA_DIM]. */
+    private val isExtraDimWriteRefused: Boolean
         get() = extraDimRefusedOnBuild == Build.FINGERPRINT
+
+    /**
+     * Whether extra dim is out of reach: the system refuses DetoxDroid's own writes, and there is
+     * no Shizuku to make them as the shell, which the same systems still let switch it.
+     */
+    val isExtraDimRefused: Boolean
+        get() = isExtraDimWriteRefused && !ShizukuUtils.canExecuteCommandsSilently()
 
     /**
      * Whether the extra dim filter should be turned on when the grayscale filter is active.
@@ -537,10 +546,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             putSecureInt(contentResolver, DISPLAY_DALTONIZER, defaultDaltonizer)
             isDaltonizerApplied = false
         }
-        if (isCurrentlyExtraDim) {
-            writeExtraDim(context, false)
-            isCurrentlyExtraDim = false
-        }
+        // a write that did not go through keeps the record, so the next chance tries again
+        if (isCurrentlyExtraDim && writeExtraDim(context, false)) isCurrentlyExtraDim = false
     }
 
     /**
@@ -564,19 +571,53 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /**
      * Writes [EXTRA_DIM], and records it when the system refuses (see [extraDimRefusedOnBuild]).
      * A permission taken away a moment ago throws the same [SecurityException], but says nothing
-     * about the system, so that case is left out of the record.
+     * about the system, so that case is left out of the record. Where the system refuses, the write
+     * goes through Shizuku if it can, see [writeExtraDimAsShell].
      */
     private fun writeExtraDim(context: Context, on: Boolean): Boolean {
-        if (isExtraDimRefused) return false
-        return try {
-            Settings.Secure.putInt(context.contentResolver, EXTRA_DIM, if (on) 1 else 0)
-        } catch (e: SecurityException) {
-            Timber.w(e, "grayscale: the system refuses to switch extra dim")
-            if (writeSecureSettingsPermission.hasPermissions(context)) {
+        if (!isExtraDimWriteRefused) {
+            try {
+                return Settings.Secure.putInt(context.contentResolver, EXTRA_DIM, if (on) 1 else 0)
+            } catch (e: SecurityException) {
+                Timber.w(e, "grayscale: the system refuses to switch extra dim")
+                if (!writeSecureSettingsPermission.hasPermissions(context)) return false
                 extraDimRefusedOnBuild = Build.FINGERPRINT
             }
-            false
         }
+        return writeExtraDimAsShell(on)
+    }
+
+    /**
+     * Writes run one after the other here, see [writeExtraDimAsShell]. The thread only starts with
+     * the first of them.
+     */
+    private val extraDimShell by lazy { Executors.newSingleThreadExecutor() }
+
+    /** The extra dim state last handed to [extraDimShell]. */
+    @Volatile
+    private var extraDimShellTarget: Boolean? = null
+
+    /**
+     * Writes [EXTRA_DIM] as the shell, through Shizuku. A command takes a moment and app switches
+     * do not wait for it, so the writes queue up on [extraDimShell], and one that a newer write has
+     * overtaken by the time its turn comes is dropped: only the last state asked for has to reach
+     * the system. True once the write is queued.
+     *
+     * A write that fails leaves the screen in a state nobody knows, and it is taken as dimmed then,
+     * so the next switch-off tries again instead of being skipped as already done.
+     */
+    private fun writeExtraDimAsShell(on: Boolean): Boolean {
+        if (!ShizukuUtils.canExecuteCommandsSilently()) return false
+        extraDimShellTarget = on
+        extraDimShell.execute {
+            if (extraDimShellTarget != on) return@execute
+            if (ShizukuUtils.runCommandBlocking("settings put secure $EXTRA_DIM ${if (on) 1 else 0}")) {
+                return@execute
+            }
+            Timber.w("grayscale: Shizuku could not switch extra dim %s", if (on) "on" else "off")
+            mainHandler.post { if (extraDimShellTarget == on) isCurrentlyExtraDim = true }
+        }
+        return true
     }
 
     /**
