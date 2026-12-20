@@ -634,6 +634,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             packageName = accessibilityEvent.packageName?.toString().orEmpty(),
             className = accessibilityEvent.className?.toString().orEmpty(),
             isFullScreen = accessibilityEvent.isFullScreen,
+            isAppWindow = isAppWindow(accessibilityEvent),
         )
         when (val decision = foregroundAppMonitor.onWindow(signal, SystemClock.uptimeMillis())) {
             ForegroundDecision.Unchanged -> {}
@@ -650,6 +651,24 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
                 mainHandler.postDelayed(settleForegroundApp, decision.delayMs)
             }
         }
+    }
+
+    /**
+     * Whether the window [event] came from is an app's, going by the list of windows. A volume
+     * panel is a window of the system's, but where it comes from a package other than the system
+     * UI's and fills the screen, it would pass for an app switch: the screen filter would follow it,
+     * and a browser coming back while the panel is still the active window would be read without
+     * its page. The list is only there while the windows are watched (see [updateWindowEvents]).
+     * Without it, and for a window it does not hold, the event counts as an app's.
+     */
+    private fun isAppWindow(event: AccessibilityEvent): Boolean {
+        if (!watchesFocus()) return true
+        val window = kotlin.runCatching { windows.firstOrNull { it.id == event.windowId } }
+            .onFailure { Timber.w(it, "Could not read the windows") }
+            .getOrNull() ?: return true
+        if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) return true
+        Timber.d("%s opened a window of type %d, no app switch", event.packageName, window.type)
+        return false
     }
 
     /**
