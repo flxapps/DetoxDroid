@@ -16,8 +16,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -27,11 +31,14 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -62,8 +69,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * How much a group gets: the amount with presets and a stepper, per day or per hour, read against
- * the last seven days of the group's apps. Saved with the button at the bottom.
+ * How much a group gets: the amount with presets and a stepper, per day or per hour (or every few
+ * hours, from a menu under the hour), read against the last seven days of the group's apps. Saved
+ * with the button at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +83,7 @@ fun GroupBudgetScreen(
     val context = LocalContext.current
     val minutes by viewModel.minutes.collectAsState()
     val period by viewModel.period.collectAsState()
+    val hours by viewModel.hours.collectAsState()
     val lastDays by viewModel.lastDays.collectAsState()
     val amountText = if (minutes > 0) {
         GroupTexts.duration(context, minutes * 60_000L)
@@ -139,6 +148,14 @@ fun GroupBudgetScreen(
                             }
                         }
                     }
+                    if (period == BudgetPeriod.HOUR) {
+                        HoursMenu(
+                            hours = hours,
+                            enabled = !locked,
+                            onPick = viewModel::setHours,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
@@ -177,7 +194,7 @@ fun GroupBudgetScreen(
                         }
                     }
                     ChipFlowRow(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        GroupBudgetViewModel.presets(period).forEach { preset ->
+                        GroupBudgetViewModel.presets(period, hours).forEach { preset ->
                             OptionChip(
                                 label = GroupTexts.duration(context, preset * 60_000L),
                                 selected = minutes == preset,
@@ -192,18 +209,22 @@ fun GroupBudgetScreen(
                             onClick = { viewModel.setMinutes(0) }
                         )
                     }
-                    val pastMidnight = remember {
-                        BudgetWindow.runsPastMidnight(viewModel.group?.scheduleRules.orEmpty())
-                    }
+                    val rules = remember { viewModel.group?.scheduleRules.orEmpty() }
+                    val pastMidnight = remember { BudgetWindow.runsPastMidnight(rules) }
                     if (period == BudgetPeriod.HOUR || minutes > 0 && pastMidnight) {
                         Text(
-                            text = stringResource(
-                                id = if (period == BudgetPeriod.HOUR) {
-                                    R.string.ruleGroups_budget_perHour_hint
-                                } else {
-                                    R.string.ruleGroups_budget_perDay_pastMidnight_hint
-                                }
-                            ),
+                            text = if (period == BudgetPeriod.HOUR) {
+                                pluralStringResource(
+                                    id = if (rules.isEmpty()) {
+                                        R.plurals.ruleGroups_budget_perHours_hint
+                                    } else {
+                                        R.plurals.ruleGroups_budget_perHours_hint_scheduled
+                                    },
+                                    count = hours, hours
+                                )
+                            } else {
+                                stringResource(id = R.string.ruleGroups_budget_perDay_pastMidnight_hint)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 12.dp)
@@ -212,6 +233,37 @@ fun GroupBudgetScreen(
                 }
                 LastDaysCard(days = lastDays, budgetMinutes = minutes, period = period)
                 Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+/**
+ * "every 3 hours" under the hour, with a menu of [BudgetWindow.HOURS]: how long one window of an
+ * hourly budget lasts. Most hourly budgets keep the full hour, so it stays a line of text.
+ */
+@Composable
+private fun HoursMenu(hours: Int, enabled: Boolean, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier.padding(top = 4.dp)) {
+        TextButton(onClick = { expanded = true }, enabled = enabled) {
+            Text(text = pluralStringResource(id = R.plurals.ruleGroups_budget_everyHours, count = hours, hours))
+            Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            BudgetWindow.HOURS.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(pluralStringResource(id = R.plurals.ruleGroups_budget_everyHours, count = option, option))
+                    },
+                    trailingIcon = if (option == hours) {
+                        { Icon(imageVector = Icons.Default.Check, contentDescription = null) }
+                    } else null,
+                    onClick = {
+                        onPick(option)
+                        expanded = false
+                    }
+                )
             }
         }
     }

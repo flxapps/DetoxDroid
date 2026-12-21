@@ -297,7 +297,10 @@
     </plurals>
     <string name="ruleGroups_scope_plusWebsites">%1$s, plus %2$s</string>
     <string name="ruleGroups_budget_perDay">%s per day</string>
-    <string name="ruleGroups_budget_perHour">%s per hour</string>
+    <plurals name="ruleGroups_budget_perHours">
+        <item quantity="one">%1$s per hour</item>
+        <item quantity="other">%1$s every %2$d hours</item>
+    </plurals>
     <string name="ruleGroups_schedule_always">Always</string>
     <string name="ruleGroups_schedule_everyDay">every day</string>
     <string name="ruleGroups_schedule_weekdays">on weekdays</string>
@@ -397,6 +400,7 @@
     <!-- today's use against the budget -->
     <string name="ruleGroups_today">Today</string>
     <string name="ruleGroups_thisHour">This hour</string>
+    <string name="ruleGroups_since">Since %s</string>
     <string name="ruleGroups_today_left">left</string>
     <string name="ruleGroups_today_groupOff">The group is off</string>
     <string name="ruleGroups_today_freshBudget">The budget starts fresh when the window opens.</string>
@@ -422,7 +426,10 @@
     <string name="ruleGroups_step_lock">Lock</string>
     <string name="ruleGroups_step_lock_on">At %s, until the next window</string>
     <string name="ruleGroups_step_lock_on_day">At %s, for the rest of the day</string>
-    <string name="ruleGroups_step_lock_on_hour">At %s, until the next full hour</string>
+    <plurals name="ruleGroups_step_lock_on_hours">
+        <item quantity="one">At %1$s, until the next full hour</item>
+        <item quantity="other">At %1$s, until the %2$d hours are up</item>
+    </plurals>
     <string name="ruleGroups_step_lock_always">The whole time</string>
     <string name="ruleGroups_step_lock_off">Keeps them out of reach</string>
     <string name="ruleGroups_step_onlySelectedApps">Only for a group of selected apps</string>
@@ -443,7 +450,18 @@
     <string name="ruleGroups_budget_more">More</string>
     <string name="ruleGroups_budget_period_day">per day</string>
     <string name="ruleGroups_budget_period_hour">per hour</string>
-    <string name="ruleGroups_budget_perHour_hint">Starts over at every full hour, even while you are in an app.</string>
+    <plurals name="ruleGroups_budget_everyHours">
+        <item quantity="one">every hour</item>
+        <item quantity="other">every %d hours</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint">
+        <item quantity="one">Starts over at every full hour, even while you are in an app.</item>
+        <item quantity="other">Starts over every %d hours, counted from midnight, even while you are in an app.</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint_scheduled">
+        <item quantity="one">Starts over at every full hour, even while you are in an app.</item>
+        <item quantity="other">Starts over every %d hours, counted from when the window opens, even while you are in an app.</item>
+    </plurals>
     <string name="ruleGroups_budget_perDay_pastMidnight_hint">The window runs past midnight, and so does the budget: it counts while the window is open and does not start over at midnight.</string>
     <string name="ruleGroups_budget_lastDays">Last 7 days in this group</string>
     <string name="ruleGroups_budget_lastDays_average">%s a day</string>

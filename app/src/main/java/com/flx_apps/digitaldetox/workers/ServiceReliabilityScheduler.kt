@@ -72,7 +72,7 @@ object ServiceReliabilityScheduler {
         val rules = FeaturesProvider.featureList.filterIsInstance<SupportsScheduleFeature>()
             .flatMap { it.scheduleRules } + groups.flatMap { it.scheduleRules }
         val budgetWindows = groups.filter { it.hasBudget }.mapNotNull {
-            BudgetWindow.nextChangeAfter(it.scheduleRules, it.budgetPeriod, now)
+            BudgetWindow.nextChangeAfter(it.scheduleRules, it.budgetPeriod, now, it.budgetHours)
         }
         val next = (listOfNotNull(rules.nextTransitionAfter(now), brakeEnd) + budgetWindows)
             .minOrNull()

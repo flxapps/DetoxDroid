@@ -205,7 +205,7 @@ data class TodaySummary(
                 UsageStatsSettings.excludedApps,
                 UsageStatsSettings.excludedCategories,
                 RuleGroups.all.map {
-                    "${it.id}|${it.name}|${it.isEnabled}|${it.budgetMs}|${it.budgetPeriod}|" +
+                    "${it.id}|${it.name}|${it.isEnabled}|${it.budgetMs}|${it.budgetPeriod}|${it.budgetHours}|" +
                             "${it.grayAfterMs}|${it.locks}"
                 },
             )

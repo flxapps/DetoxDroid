@@ -1,6 +1,7 @@
 package com.flx_apps.digitaldetox.rules
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -24,7 +25,7 @@ enum class BudgetPeriod {
     /** From the moment the group's window opens, or from midnight without a schedule. */
     DAY,
 
-    /** From every full hour. */
+    /** From every full hour, or every few hours, see [RuleGroup.budgetHours]. */
     HOUR
 }
 
@@ -117,6 +118,9 @@ class RuleGroup internal constructor(val id: GroupId) :
             BudgetPeriod::class.java
         )
     )
+
+    /** With [BudgetPeriod.HOUR], how many hours a window lasts, one of [BudgetWindow.HOURS]. */
+    var budgetHours: Int by DataStoreProperty(intPreferencesKey("${id}_budgetHours"), 1)
 
     /** How long each open of a listed app waits before it goes through, 0 for no wait. */
     var waitBeforeOpeningMs: Long by DataStoreProperty(longPreferencesKey("${id}_waitMs"), 0L)
@@ -223,5 +227,6 @@ class RuleGroup internal constructor(val id: GroupId) :
             if (grayAfter != grayAfterMs) grayAfterMs = grayAfter
         }
         if (waitBeforeOpeningMs < 0L) waitBeforeOpeningMs = 0L
+        if (budgetHours !in BudgetWindow.HOURS) budgetHours = 1
     }
 }

@@ -285,7 +285,10 @@
     </plurals>
     <string name="ruleGroups_scope_plusWebsites">%1$s, dazu %2$s</string>
     <string name="ruleGroups_budget_perDay">%s pro Tag</string>
-    <string name="ruleGroups_budget_perHour">%s pro Stunde</string>
+    <plurals name="ruleGroups_budget_perHours">
+        <item quantity="one">%1$s pro Stunde</item>
+        <item quantity="other">%1$s alle %2$d Stunden</item>
+    </plurals>
     <string name="ruleGroups_schedule_always">Immer</string>
     <string name="ruleGroups_schedule_everyDay">jeden Tag</string>
     <string name="ruleGroups_schedule_weekdays">werktags</string>
@@ -379,6 +382,7 @@
 
     <string name="ruleGroups_today">Heute</string>
     <string name="ruleGroups_thisHour">Diese Stunde</string>
+    <string name="ruleGroups_since">Seit %s</string>
     <string name="ruleGroups_today_left">übrig</string>
     <string name="ruleGroups_today_groupOff">Die Gruppe ist aus</string>
     <string name="ruleGroups_today_freshBudget">Das Budget fängt neu an, wenn das Zeitfenster aufgeht.</string>
@@ -403,7 +407,10 @@
     <string name="ruleGroups_step_lock">Sperren</string>
     <string name="ruleGroups_step_lock_on">Ab %s, bis zum nächsten Zeitfenster</string>
     <string name="ruleGroups_step_lock_on_day">Ab %s, für den Rest des Tages</string>
-    <string name="ruleGroups_step_lock_on_hour">Ab %s, bis zur nächsten vollen Stunde</string>
+    <plurals name="ruleGroups_step_lock_on_hours">
+        <item quantity="one">Ab %1$s, bis zur nächsten vollen Stunde</item>
+        <item quantity="other">Ab %1$s, bis die %2$d Stunden um sind</item>
+    </plurals>
     <string name="ruleGroups_step_lock_always">Die ganze Zeit</string>
     <string name="ruleGroups_step_lock_off">Hält sie außer Reichweite</string>
     <string name="ruleGroups_step_onlySelectedApps">Nur bei einer Gruppe aus ausgewählten Apps</string>
@@ -423,7 +430,18 @@
     <string name="ruleGroups_budget_more">Mehr</string>
     <string name="ruleGroups_budget_period_day">pro Tag</string>
     <string name="ruleGroups_budget_period_hour">pro Stunde</string>
-    <string name="ruleGroups_budget_perHour_hint">Fängt zu jeder vollen Stunde von vorn an, auch wenn du gerade in einer App bist.</string>
+    <plurals name="ruleGroups_budget_everyHours">
+        <item quantity="one">jede Stunde</item>
+        <item quantity="other">alle %d Stunden</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint">
+        <item quantity="one">Fängt zu jeder vollen Stunde von vorn an, auch wenn du gerade in einer App bist.</item>
+        <item quantity="other">Fängt alle %d Stunden von vorn an, gezählt ab Mitternacht, auch wenn du gerade in einer App bist.</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint_scheduled">
+        <item quantity="one">Fängt zu jeder vollen Stunde von vorn an, auch wenn du gerade in einer App bist.</item>
+        <item quantity="other">Fängt alle %d Stunden von vorn an, gezählt ab Beginn des Zeitfensters, auch wenn du gerade in einer App bist.</item>
+    </plurals>
     <string name="ruleGroups_budget_perDay_pastMidnight_hint">Das Zeitfenster geht über Mitternacht hinaus, das Budget auch: Es zählt, solange das Fenster offen ist, und fängt um Mitternacht nicht von vorn an.</string>
     <string name="ruleGroups_budget_lastDays">Letzte 7 Tage in dieser Gruppe</string>
     <string name="ruleGroups_budget_lastDays_average">%s am Tag</string>

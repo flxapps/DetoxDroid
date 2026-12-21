@@ -624,12 +624,18 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
     GroupCard(onClick = onClick) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(
-                    id = when (group.budgetPeriod) {
-                        BudgetPeriod.DAY -> R.string.ruleGroups_today
-                        BudgetPeriod.HOUR -> R.string.ruleGroups_thisHour
-                    }
-                ),
+                text = when {
+                    group.budgetPeriod == BudgetPeriod.DAY -> stringResource(id = R.string.ruleGroups_today)
+                    group.budgetHours <= 1 -> stringResource(id = R.string.ruleGroups_thisHour)
+                    else -> stringResource(
+                        id = R.string.ruleGroups_since,
+                        GroupTexts.time(
+                            BudgetWindow.startOf(
+                                group.scheduleRules, group.budgetPeriod, now, group.budgetHours
+                            ).toLocalTime()
+                        )
+                    )
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -924,7 +930,8 @@ private fun stepSubtitle(group: RuleGroup, step: Step, available: Boolean): Stri
         Step.LOCK -> when {
             !group.locks -> stringResource(id = R.string.ruleGroups_step_lock_off)
             group.hasBudget -> GroupTexts.lockOn(
-                context, group.budgetMs, group.budgetPeriod, group.scheduleRules.isNotEmpty()
+                context, group.budgetMs, group.budgetPeriod, group.scheduleRules.isNotEmpty(),
+                group.budgetHours
             )
 
             else -> stringResource(id = R.string.ruleGroups_step_lock_always)

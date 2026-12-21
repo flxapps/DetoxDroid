@@ -325,7 +325,7 @@ object Rules {
 
     private fun budgetWindows(now: LocalDateTime = RulesClock.now()): Map<GroupId, LocalDateTime> =
         RuleGroups.enabled().filter { it.hasBudget }
-            .associate { it.id to BudgetWindow.startOf(it.scheduleRules, it.budgetPeriod, now) }
+            .associate { it.id to BudgetWindow.startOf(it.scheduleRules, it.budgetPeriod, now, it.budgetHours) }
 
     /**
      * A schedule boundary passed: if it opened or closed a group, or began a new budget window
