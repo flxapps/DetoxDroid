@@ -36,7 +36,7 @@
     <string name="reliability_onboarding_title">Zuverlässig bleiben</string>
     <string name="reliability_onboarding_message">Manche Handys stoppen Hintergrund-Apps, um Akku zu sparen. Dabei geht DetoxDroid schon mal unbemerkt mit aus. Diese optionalen Einstellungen helfen, dass es weiterläuft.</string>
     <string name="reliability_forceStopped_title">Dein Handy hat DetoxDroid ausgeschaltet</string>
-    <string name="reliability_forceStopped_message">Android schaltet die Bedienungshilfe einer App ab, sobald sie zwangsweise beendet wird, und das passiert schon mal beim Schließen aller Apps oder durch den Akku-Manager. Fixier DetoxDroid in den laufenden Apps, lass es im Hintergrund laufen und starte es dann wieder.</string>
+    <string name="reliability_forceStopped_message">Android schaltet die Bedienungshilfe einer App ab, sobald sie zwangsweise beendet wird, und das passiert schon mal beim Schließen aller Apps oder durch den Akku-Manager. Schütz DetoxDroid in der App-Übersicht vorm Schließen (meist mit einem Schloss-Symbol), lass es im Hintergrund laufen und starte es dann wieder.</string>
     <string name="reliability_forceStopped_howTo">Zeig mir, wie</string>
     <string name="reliability_forceStopped_dismiss">Aus lassen</string>
     <!-- endregion -->
@@ -53,7 +53,7 @@
     <string name="action_grantPermission">Berechtigung erteilen</string>
     <string name="action_openAppInfo">App-Info öffnen</string>
     <string name="action_requestPermissions">Für diese Funktion fehlen noch Berechtigungen.</string>
-    <string name="action_requestOverlayPermission">Dafür fehlt die Berechtigung „Über anderen Apps anzeigen“.</string>
+    <string name="action_requestOverlayPermission">Dafür fehlt die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="action_search">Suchen</string>
     <string name="action_search_close">Suche schließen</string>
     <string name="action_filter">Filtern</string>
@@ -112,7 +112,7 @@
     <string name="home_uninstall_dialog_message">DetoxDroid gibt seine Berechtigungen ab, danach kannst du es ganz normal deinstallieren.\n\nBei einer Neuinstallation musst du sie erneut erteilen.</string>
     <string name="home_finishSetup_title">Einrichtung abschließen</string>
     <string name="home_finishSetup_message">Eine Gruppe macht Apps grau und wartet nur noch auf eine Berechtigung.</string>
-    <string name="home_finishSetup_message_overlay">Warten, Sperren und Scroll-Pausen brauchen noch die Berechtigung „Über anderen Apps anzeigen“.</string>
+    <string name="home_finishSetup_message_overlay">Warten, Sperren und Scroll-Pausen brauchen noch die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="home_finishSetup_action">Abschließen</string>
     <string name="home_batteryOptimization_title">DetoxDroid aktiv halten</string>
     <string name="home_batteryOptimization_message">Dein Handy stoppt DetoxDroid womöglich im Hintergrund. Lass es ohne Akku-Einschränkungen laufen, damit deine Regeln weiter greifen.</string>
@@ -872,7 +872,7 @@
     <string name="usageStats_more">Mehr</string>
     <string name="usageStats_title">App-Nutzung</string>
     <string name="usageStats_usageAccessRequired">DetoxDroid braucht Zugriff auf die Nutzungsdaten, um dir deine Bildschirmzeit zu zeigen.</string>
-    <string name="usageStats_usageAccess_restrictedSettingsHint">Wenn der Schalter ausgegraut ist, blockiert Android ihn, weil DetoxDroid nicht aus einem App-Store kommt. Öffne die App-Info, tippe auf das Drei-Punkte-Menü und erlaube dort zuerst die eingeschränkten Einstellungen.</string>
+    <string name="usageStats_usageAccess_restrictedSettingsHint">Wenn der Schalter ausgegraut ist, blockiert Android ihn, weil DetoxDroid nicht aus einem App-Store kommt. Öffne die App-Info, tippe auf das Drei-Punkte-Menü und wähle zuerst „Eingeschränkte Einstellungen zulassen“.</string>
     <string name="usageStats_timeframe_today">Heute</string>
     <string name="usageStats_timeframe_last7Days">7 Tage</string>
     <string name="usageStats_timeframe_last30Days">30 Tage</string>
@@ -996,7 +996,7 @@
     <string name="onboarding_welcome_message">DetoxDroid hilft dir, aus dem Autopiloten auszusteigen: Es färbt ablenkende Apps grau, unterbricht endloses Scrollen und sperrt Apps, sobald dein Tagesbudget aufgebraucht ist. In den nächsten Schritten richten wir es so ein, wie du dein Handy wirklich benutzt.</string>
     <string name="onboarding_welcome_privacy">Alles bleibt auf deinem Gerät. DetoxDroid ist Open Source, zeigt keine Werbung und sammelt nichts.</string>
     <string name="onboarding_usageAccess_title">Finde heraus, wie du deine Zeit nutzt</string>
-    <string name="onboarding_usageAccess_message">Damit DetoxDroid dir die richtigen Apps und ein Tagesbudget vorschlagen kann, das du auch einhältst, braucht es die Berechtigung „Nutzungsdaten“. Daraus entstehen auch deine Statistiken. Die Daten bleiben auf deinem Handy.</string>
+    <string name="onboarding_usageAccess_message">Damit DetoxDroid dir die richtigen Apps und ein Tagesbudget vorschlagen kann, das du auch einhältst, braucht es den „Zugriff auf Nutzungsdaten“. Daraus entstehen auch deine Statistiken. Die Daten bleiben auf deinem Handy.</string>
     <string name="onboarding_usageAccess_grant">Nutzungsdaten-Zugriff erlauben</string>
     <string name="onboarding_usageAccess_granted">Erteilt. Jetzt können wir dir konkrete Apps vorschlagen.</string>
     <string name="onboarding_usageAccess_skipHint">Du kannst das überspringen. Dann gehen wir nach App-Kategorien.</string>
@@ -1023,7 +1023,7 @@
     <string name="onboarding_preset_budget_suggested">Vorgeschlagen anhand deiner letzten 7 Tage</string>
     <string name="onboarding_permissions_title">Ein paar Berechtigungen</string>
     <string name="onboarding_permissions_message">Deine Einrichtung braucht die Berechtigungen hier unten. Erteil, was du magst, den Rest kannst du später auf den Funktionsseiten nachholen.</string>
-    <string name="onboarding_permissions_overlay">Über anderen Apps anzeigen</string>
+    <string name="onboarding_permissions_overlay">Über anderen Apps einblenden</string>
     <string name="onboarding_permissions_overlay_description">Nötig, um Pausenbildschirme anzuzeigen und Apps zu sperren.</string>
     <string name="onboarding_permissions_notifications">Benachrichtigungen</string>
     <string name="onboarding_permissions_notifications_description">Status und Erinnerungen, während eine Detox-Funktion läuft.</string>
@@ -1042,11 +1042,11 @@
         <item quantity="one">Scroll-Pausen in %d App</item>
         <item quantity="other">Scroll-Pausen in %d Apps</item>
     </plurals>
-    <string name="onboarding_done_summary_scrollBreaksPending">Scroll-Pausen sind eingerichtet. Es fehlt nur noch die Berechtigung „Über anderen Apps anzeigen“.</string>
+    <string name="onboarding_done_summary_scrollBreaksPending">Scroll-Pausen sind eingerichtet. Es fehlt nur noch die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="onboarding_done_summary_grayscale">Graustufen nach %s täglicher Nutzung</string>
     <string name="onboarding_done_summary_grayscaleFilter">Ablenkende Apps werden nach %s täglicher Nutzung stumpf und unscharf. Echte Graustufen brauchen noch einen einmaligen Schritt.</string>
     <string name="onboarding_done_summary_blocking">Apps gesperrt nach %s täglicher Nutzung</string>
-    <string name="onboarding_done_summary_blockingPending">Die App-Sperre ist eingerichtet. Ihr fehlt nur noch die Berechtigung „Über anderen Apps anzeigen“.</string>
+    <string name="onboarding_done_summary_blockingPending">Die App-Sperre ist eingerichtet. Ihr fehlt nur noch die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="onboarding_done_summary_accessibilityPending">Die Bedienungshilfe von DetoxDroid läuft noch nicht. Du kannst sie über den Startbildschirm starten.</string>
     <string name="onboarding_done_summary_nothing">Du hast keine Apps ausgewählt, deshalb wurde nichts eingerichtet. Schau dich in Ruhe auf dem Startbildschirm um.</string>
     <string name="onboarding_done_summary_rerunHint">Beim Abschließen kommt eine neue Gruppe zu deinen bisherigen dazu.</string>
@@ -1061,7 +1061,7 @@
     <string name="shizukuSetup_step1_description">Hol dir die kostenlose Shizuku-App bei Google Play.</string>
     <string name="shizukuSetup_step1_go">Play Store öffnen</string>
     <string name="shizukuSetup_step2_title">Shizuku-Dienst starten</string>
-    <string name="shizukuSetup_step2_description">Öffne Shizuku und folge „Über Wireless-Debugging starten“. Sind die Entwickleroptionen noch nicht aktiv: Suche in den Handy-Einstellungen die „Build-Nummer“ (meist unter „Über das Telefon“) und tippe sie sieben Mal an, aktiviere dann „Wireless-Debugging“ in den Entwickleroptionen. Durch die Kopplung führt dich Shizuku.</string>
+    <string name="shizukuSetup_step2_description">Öffne Shizuku und folge „Über Wireless-Debugging starten“. Sind die Entwickleroptionen noch nicht aktiv: Suche in den Handy-Einstellungen die „Build-Nummer“ (meist unter „Über das Telefon“) und tippe sie sieben Mal an, schalte dann in den Entwickleroptionen „Debugging über WLAN“ ein. Durch die Kopplung führt dich Shizuku.</string>
     <string name="shizukuSetup_step2_openShizuku">Shizuku öffnen</string>
     <string name="shizukuSetup_step2_openDeveloperSettings">Entwickleroptionen</string>
     <string name="shizukuSetup_step2_rebootHint">Nach jedem Neustart musst du Shizuku wieder starten. Die erteilte Berechtigung bleibt aber.</string>
