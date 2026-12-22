@@ -15,6 +15,7 @@ import com.flx_apps.digitaldetox.BuildConfig
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeatureId
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeatureId
 import com.flx_apps.digitaldetox.features.DisableAppsFeatureId
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeatureId
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeatureId
@@ -94,6 +95,7 @@ object ConfigBackup {
         "${GrayscaleAppsFeatureId}_defaultDaltonizer",
         "${GrayscaleAppsFeatureId}_extraDimApplied",
         "${GrayscaleAppsFeatureId}_extraDimRefusedOnBuild",
+        "${DoNotDisturbFeatureId}_zen",
     )
 
     /** Key suffixes of state that belongs to today, see the class docs. */
