@@ -25,8 +25,8 @@ fun Duration.toShortDurationString(context: Context): String {
             context.getString(R.string.duration_hoursMinutes, hours, minutes)
         }
         totalSeconds >= 60 -> context.getString(R.string.duration_minutes, totalSeconds / 60)
-        totalSeconds > 0 -> "${totalSeconds}s"
-        else -> "<1s"
+        totalSeconds > 0 -> context.getString(R.string.duration_seconds_short, totalSeconds)
+        else -> context.getString(R.string.duration_underASecond)
     }
 }
 
