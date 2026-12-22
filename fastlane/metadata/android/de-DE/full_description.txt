@@ -8,7 +8,7 @@ WAS EINE GRUPPE KANN
 
 * Grau werden. Den Apps und Websites der Gruppe geht die Farbe aus, ab der ersten Minute oder sobald ein Teil des Budgets weg ist, und auf den meisten Handys ab Android 12 werden sie auch unscharf (nicht im Energiesparmodus). Aus einem Feed werden Formen, durch die keiner mehr scrollen will. Ohne Computer, ohne Root. Echte Graustufen sind das halt nicht, eher ein Grauschleier (die echten gibt es unter EINRICHTUNG).
 * Doomscrolling unterbrechen. Merkt, wenn du in einem endlosen Feed hängst, und zählt die Kurzvideos, die du bei Reels, Shorts und TikTok wegwischst. Danach bleibt der Feed eine Weile zu.
-* Warten und sperren. Eine ablenkende App lässt dich erst ein paar Sekunden warten, verschwindet hinter einem Sperrbildschirm oder wird ganz deaktiviert, samt Symbol. Ist das Budget der Gruppe weg, sind ihre Apps bis zum nächsten Zeitfenster zu, und fünf Minuten und eine Minute vorher sagt DetoxDroid Bescheid. Auf Wunsch kommen später installierte Apps gleich mit in die Gruppe, damit ein zweiter Browser kein Schlupfloch ist.
+* Warten und sperren. Eine ablenkende App lässt dich erst ein paar Sekunden warten, verschwindet hinter einer Sperre oder wird ganz deaktiviert, samt Symbol. Ist das Budget der Gruppe weg, sind ihre Apps bis zum nächsten Zeitfenster zu, und fünf Minuten und eine Minute vorher sagt DetoxDroid Bescheid. Auf Wunsch kommen später installierte Apps gleich mit in die Gruppe, damit ein zweiter Browser kein Schlupfloch ist.
 * Websites, in Chrome, Firefox und den meisten Browsern, die darauf aufbauen. Deine eigene Liste oder fertige für Pornos, Glücksspiel, Dating, Shopping, Social Media und Video. Links in In-App-Browsern bleiben außen vor.
 
 UND DRUMHERUM
@@ -21,12 +21,12 @@ UND DRUMHERUM
 
 KOSTENLOS & QUELLOFFEN
 
-Keine Werbung, kein Tracking, kein Konto. Die Extras (gerade die längere Statistik-Historie) liegen hinter einer Sperre, die aufgeht, wenn du spendest oder auf „Ohne Spende freischalten“ tippst. Die Sperre ist ein Schubs. Das prüft niemand nach.
+Keine Werbung, kein Tracking, kein Konto. Die Extras (aktuell die längere Statistik-Historie) liegen hinter einer Sperre, die aufgeht, wenn du spendest oder auf „Ohne Spende freischalten“ tippst. Die Sperre ist ein Schubs. Das prüft niemand nach.
 
-Wenn DetoxDroid sich seinen Platz auf deinem Handy verdient: Liberapay und Ko-fi halten mich dran. Fehler und Ideen: https://github.com/flxapps/DetoxDroid
+Wenn DetoxDroid sich seinen Platz auf deinem Handy verdient: Liberapay und Ko-fi halten mich bei der Stange. Fehler und Ideen: https://github.com/flxapps/DetoxDroid
 
 EINRICHTUNG (optional, lohnt sich aber)
 
-Den Farbfilter des Systems gibt Android nur an Apps mit WRITE_SECURE_SETTINGS, ohne Dialog. Einmal erteilt, wird aus dem Grauschleier echtes Grau, und dazu kommt „Extradunkel“, das den Bildschirm unter die normale Mindesthelligkeit drückt. Drei Wege: vom Computer per adb, am Handy über Shizuku (die App führt dich durch, etwa fünf Minuten) oder mit einem Fingertipp bei Root.
+Den Farbfilter des Systems gibt Android nur Apps mit WRITE_SECURE_SETTINGS, einen Dialog dafür gibt es nicht. Einmal erteilt, wird aus dem Grauschleier echtes Grau, und dazu kommt „Extradunkel“, das den Bildschirm unter die normale Mindesthelligkeit drückt. Drei Wege: vom Computer per adb, am Handy über Shizuku (die App führt dich durch, etwa fünf Minuten) oder mit einem Fingertipp bei Root.
 
 Manche Handys beenden Hintergrund-Apps. Dagegen hilft eine Einstellung, und passiert es trotzdem, sagt dir eine Benachrichtigung Bescheid.
