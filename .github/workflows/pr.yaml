@@ -34,6 +34,25 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleFossDebug
 
+      # F-Droid cuts a listing text that runs over its limit without a warning, mid-sentence.
+      # The limits are fdroidserver's char_limits, counted the way it counts: characters,
+      # trailing newline included.
+      - name: Check store text lengths
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          limits = {'title.txt': 50, 'short_description.txt': 80, 'full_description.txt': 4000}
+          over = []
+          for name, limit in limits.items():
+              for path in sorted(pathlib.Path('fastlane/metadata/android').glob(f'*/{name}')):
+                  length = len(path.read_text(encoding='utf-8'))
+                  print(f'{length:5d}/{limit}  {path}')
+                  if length > limit:
+                      over.append(path)
+                      print(f'::error file={path}::{length} characters, F-Droid shows {limit}')
+          sys.exit(1 if over else 0)
+          PY
+
       - name: Cache Gradle packages
         uses: actions/cache@v3
         with:
