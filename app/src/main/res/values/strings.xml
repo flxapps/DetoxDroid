@@ -901,7 +901,7 @@
     <string name="usageStats_more">More</string>
     <string name="usageStats_title">App usage</string>
     <string name="usageStats_usageAccessRequired">DetoxDroid needs usage access to show your screen time.</string>
-    <string name="usageStats_usageAccess_restrictedSettingsHint">If the switch is greyed out, Android is holding it back because DetoxDroid was not installed from an app store. Open the app info, tap the three-dot menu and choose \"Allow restricted settings\" first.</string>
+    <string name="usageStats_usageAccess_restrictedSettingsHint">If the switch is grayed out, Android is holding it back because DetoxDroid was not installed from an app store. Open the app info, tap the three-dot menu and choose \"Allow restricted settings\" first.</string>
     <string name="usageStats_timeframe_today">Today</string>
     <string name="usageStats_timeframe_last7Days">7 days</string>
     <string name="usageStats_timeframe_last30Days">30 days</string>
@@ -979,7 +979,7 @@
     <string name="usageStats_sort_visits">By visits</string>
     <string name="usageStats_perspective">In perspective</string>
     <string name="usageStats_perspective_subtitle">The same numbers, made tangible</string>
-    <string name="usageStats_perspective_footer">No judgement. Time is just easier to feel this way.</string>
+    <string name="usageStats_perspective_footer">No judgment. Time is just easier to feel this way.</string>
     <string name="usageStats_odometer_label">of content scrolled past</string>
     <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
     <plurals name="usageStats_odometer_floors">
