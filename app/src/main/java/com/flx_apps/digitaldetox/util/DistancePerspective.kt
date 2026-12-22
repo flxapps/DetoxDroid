@@ -83,7 +83,9 @@ fun scrollComparisonText(context: Context, meters: Double): String? {
             context.getString(comparison.nameRes)
         )
         is DistancePerspective.Comparison.Floors ->
-            context.getString(R.string.usageStats_odometer_floors, comparison.floors)
+            context.resources.getQuantityString(
+                R.plurals.usageStats_odometer_floors, comparison.floors, comparison.floors
+            )
         null -> null
     }
 }

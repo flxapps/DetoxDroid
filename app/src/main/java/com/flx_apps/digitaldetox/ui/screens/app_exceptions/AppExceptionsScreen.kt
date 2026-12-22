@@ -345,16 +345,22 @@ private fun CopyExceptionsFromButton(
                         ) {
                             Text(text = source.title)
                             Text(
-                                text = if (source.websiteCount > 0) {
-                                    stringResource(
-                                        id = R.string.feature_settings_exceptions_copyFrom_appAndWebsiteCount,
-                                        source.appCount, source.websiteCount
-                                    )
-                                } else {
-                                    stringResource(
-                                        id = R.string.feature_settings_exceptions_copyFrom_appCount,
-                                        source.appCount
-                                    )
+                                text = pluralStringResource(
+                                    id = R.plurals.feature_settings_exceptions_copyFrom_appCount,
+                                    count = source.appCount, source.appCount
+                                ).let { apps ->
+                                    if (source.websiteCount > 0) {
+                                        stringResource(
+                                            id = R.string.feature_settings_exceptions_copyFrom_appAndWebsiteCount,
+                                            apps,
+                                            pluralStringResource(
+                                                id = R.plurals.websites_count_sites,
+                                                count = source.websiteCount, source.websiteCount
+                                            )
+                                        )
+                                    } else {
+                                        apps
+                                    }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -391,12 +397,15 @@ private fun AppsListTypeCard(
         ).filterValues { it in allowed },
         selected = listType,
         selectedCount = count,
-        switchArg = count,
         summary = appsSummary(listType, count),
         switchTexts = SwitchListTypeTexts(
             title = R.string.feature_settings_exceptions_switchListType_title,
-            toNotList = R.string.feature_settings_exceptions_switchListType_toNotList,
-            toOnlyList = R.string.feature_settings_exceptions_switchListType_toOnlyList,
+            toNotList = pluralStringResource(
+                R.plurals.feature_settings_exceptions_switchListType_toNotList, count, count
+            ),
+            toOnlyList = pluralStringResource(
+                R.plurals.feature_settings_exceptions_switchListType_toOnlyList, count, count
+            ),
         ),
         settingsLocked = settingsLocked,
         onSelect = viewModel::setExceptionListType,
@@ -427,13 +436,18 @@ private fun WebsitesListTypeCard(
         ).filterValues { it in viewModel.allowedWebsiteListTypes },
         selected = listType,
         selectedCount = count,
-        switchArg = websiteCountPhrase(sites = count - collections, collections = collections),
         summary = websitesSummary(listType, sites = count - collections, collections = collections),
-        switchTexts = SwitchListTypeTexts(
-            title = R.string.feature_settings_exceptions_switchListType_title_websites,
-            toNotList = R.string.feature_settings_exceptions_switchListType_toNotList_websites,
-            toOnlyList = R.string.feature_settings_exceptions_switchListType_toOnlyList_websites,
-        ),
+        switchTexts = websiteCountPhrase(sites = count - collections, collections = collections).let {
+            SwitchListTypeTexts(
+                title = R.string.feature_settings_exceptions_switchListType_title_websites,
+                toNotList = stringResource(
+                    R.string.feature_settings_exceptions_switchListType_toNotList_websites, it
+                ),
+                toOnlyList = stringResource(
+                    R.string.feature_settings_exceptions_switchListType_toOnlyList_websites, it
+                ),
+            )
+        },
         settingsLocked = settingsLocked,
         onSelect = viewModel::setWebsiteListType,
     ) {
@@ -457,11 +471,11 @@ private fun WebsitesListTypeCard(
     }
 }
 
-/** What [SwitchListTypeDialog] says, for the half of the list it is about. */
+/** What [SwitchListTypeDialog] says, for the half of the list it is about and what is selected. */
 private data class SwitchListTypeTexts(
     @StringRes val title: Int,
-    @StringRes val toNotList: Int,
-    @StringRes val toOnlyList: Int,
+    val toNotList: String,
+    val toOnlyList: String,
 )
 
 /**
@@ -469,14 +483,12 @@ private data class SwitchListTypeTexts(
  * more than one, the [summary] of what is covered, and [extra] content below it.
  *
  * @param selectedCount How many entries are selected; switching the type asks first unless none.
- * @param switchArg How [SwitchListTypeDialog] names the selection, the format argument of its text.
  */
 @Composable
 private fun ListTypeCard(
     options: Map<Int, AppExceptionListType>,
     selected: AppExceptionListType,
     selectedCount: Int,
-    switchArg: Any,
     summary: String,
     switchTexts: SwitchListTypeTexts,
     settingsLocked: Boolean,
@@ -512,7 +524,6 @@ private fun ListTypeCard(
     pendingListType?.let { newType ->
         SwitchListTypeDialog(
             newType = newType,
-            selection = switchArg,
             texts = switchTexts,
             onKeep = {
                 onSelect(newType, false)
@@ -533,7 +544,6 @@ private fun ListTypeCard(
 @Composable
 private fun SwitchListTypeDialog(
     newType: AppExceptionListType,
-    selection: Any,
     texts: SwitchListTypeTexts,
     onKeep: () -> Unit,
     onClear: () -> Unit,
@@ -545,11 +555,8 @@ private fun SwitchListTypeDialog(
         text = {
             Column {
                 Text(
-                    text = stringResource(
-                        id = if (newType == AppExceptionListType.NOT_LIST) texts.toNotList
-                        else texts.toOnlyList,
-                        selection
-                    ),
+                    text = if (newType == AppExceptionListType.NOT_LIST) texts.toNotList
+                    else texts.toOnlyList,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

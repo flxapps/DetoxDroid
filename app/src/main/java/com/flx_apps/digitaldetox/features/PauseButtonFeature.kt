@@ -166,10 +166,10 @@ object PauseButtonFeature : Feature(), LockableFeature {
         lastPauseEndsAt = TrustedClock.now() + pauseDuration
         mainHandler.removeCallbacks(autoResumeRunnable)
         mainHandler.postDelayed(autoResumeRunnable, pauseDuration + 250)
+        val pauseMinutes = TimeUnit.MILLISECONDS.toMinutes(pauseDuration).toInt()
         Toast.makeText(
-            context, context.getString(
-                R.string.app_quickSettingsTile_paused,
-                TimeUnit.MILLISECONDS.toMinutes(pauseDuration)
+            context, context.resources.getQuantityString(
+                R.plurals.app_quickSettingsTile_paused, pauseMinutes, pauseMinutes
             ), Toast.LENGTH_SHORT
         ).show()
 
@@ -199,7 +199,10 @@ object PauseButtonFeature : Feature(), LockableFeature {
                 (timeBetweenPausesDuration - timeSincePauseEnd + OneMinuteInMs - 1) / OneMinuteInMs
             Toast.makeText(
                 context,
-                context.getString(R.string.app_quickSettingsTile_noPause, minutesUntilNextPause),
+                context.resources.getQuantityString(
+                    R.plurals.app_quickSettingsTile_noPause,
+                    minutesUntilNextPause.toInt(), minutesUntilNextPause
+                ),
                 Toast.LENGTH_SHORT
             ).show()
             return

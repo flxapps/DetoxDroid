@@ -4,8 +4,14 @@
 
     <!-- region App & Services -->
     <string name="app_quickSettingsTile">DetoxDroid pausieren</string>
-    <string name="app_quickSettingsTile_paused">DetoxDroid ist für %d Minuten pausiert.</string>
-    <string name="app_quickSettingsTile_noPause">Nächste Pause erst in %d Minuten.</string>
+    <plurals name="app_quickSettingsTile_paused">
+        <item quantity="one">DetoxDroid ist für %d Minute pausiert.</item>
+        <item quantity="other">DetoxDroid ist für %d Minuten pausiert.</item>
+    </plurals>
+    <plurals name="app_quickSettingsTile_noPause">
+        <item quantity="one">Nächste Pause erst in %d Minute.</item>
+        <item quantity="other">Nächste Pause erst in %d Minuten.</item>
+    </plurals>
     <string name="app_brakeTile_until">Bis %s</string>
     <string name="app_accessibilityService_name">DetoxDroid-Bedienungshilfe</string>
     <string name="app_accessibilityService_description">Setzt deine Regeln in Echtzeit um, je nachdem, welche App gerade offen ist.</string>
@@ -197,10 +203,19 @@
     <string name="feature_settings_exceptions_copyFrom">Übernehmen von …</string>
     <string name="feature_settings_exceptions_copyFrom_dialogTitle">Auswahl übernehmen von</string>
     <string name="feature_settings_exceptions_copyFrom_dialogHint">Kopiert die Apps und Websites einer anderen Gruppe in diese Liste. Die aktuelle Auswahl ist damit weg.</string>
-    <string name="feature_settings_exceptions_copyFrom_appCount">%d Apps</string>
+    <plurals name="feature_settings_exceptions_copyFrom_appCount">
+        <item quantity="one">%d App</item>
+        <item quantity="other">%d Apps</item>
+    </plurals>
     <string name="feature_settings_exceptions_switchListType_title">Ausgewählte Apps behalten?</string>
-    <string name="feature_settings_exceptions_switchListType_toNotList">Bisher gilt das nur für deine %d ausgewählten Apps. Nach dem Wechsel wären genau die ausgenommen, und alle anderen betroffen.</string>
-    <string name="feature_settings_exceptions_switchListType_toOnlyList">Bisher sind deine %d ausgewählten Apps ausgenommen. Nach dem Wechsel wären nur noch die betroffen, und alle anderen nicht.</string>
+    <plurals name="feature_settings_exceptions_switchListType_toNotList">
+        <item quantity="one">Bisher gilt das nur für deine ausgewählte App. Nach dem Wechsel wäre genau die ausgenommen, und alle anderen betroffen.</item>
+        <item quantity="other">Bisher gilt das nur für deine %d ausgewählten Apps. Nach dem Wechsel wären genau die ausgenommen, und alle anderen betroffen.</item>
+    </plurals>
+    <plurals name="feature_settings_exceptions_switchListType_toOnlyList">
+        <item quantity="one">Bisher ist deine ausgewählte App ausgenommen. Nach dem Wechsel wäre nur noch die betroffen, und alle anderen nicht.</item>
+        <item quantity="other">Bisher sind deine %d ausgewählten Apps ausgenommen. Nach dem Wechsel wären nur noch die betroffen, und alle anderen nicht.</item>
+    </plurals>
     <string name="feature_settings_exceptions_switchListType_keep">Auswahl behalten</string>
     <string name="feature_settings_exceptions_switchListType_clear">Liste vorher leeren</string>
     <string name="feature_settings_exceptions_notListed_websites">Aktiv auf allen Websites außer den ausgewählten (%s).</string>
@@ -217,7 +232,7 @@
     <string name="feature_settings_exceptions_allWebsites">Aktiv auf allen Websites.</string>
     <string name="feature_settings_exceptions_listType_notList_websites">Alle Websites außer den ausgewählten</string>
     <string name="feature_settings_exceptions_listType_onlyList_websites">Nur ausgewählte Websites</string>
-    <string name="feature_settings_exceptions_copyFrom_appAndWebsiteCount">%1$d Apps, %2$d Websites</string>
+    <string name="feature_settings_exceptions_copyFrom_appAndWebsiteCount">%1$s, %2$s</string>
     <string name="feature_settings_exceptions_switchListType_title_websites">Ausgewählte Websites behalten?</string>
     <string name="feature_settings_exceptions_switchListType_toNotList_websites">Bisher gilt das nur für die Websites, die du ausgewählt hast (%s). Nach dem Wechsel wären genau die ausgenommen, und alle anderen betroffen.</string>
     <string name="feature_settings_exceptions_switchListType_toOnlyList_websites">Bisher sind die Websites, die du ausgewählt hast (%s), ausgenommen. Nach dem Wechsel wären nur noch die betroffen, und alle anderen nicht.</string>
@@ -643,9 +658,18 @@
     <string name="feature_doomScrolling_warning_exit">Hol mich hier raus</string>
     <string name="feature_doomScrolling_warning_finishFirst">Nur noch das hier, dann hör ich auf</string>
     <string name="feature_doomScrolling_warning_pullBrake">Für %s die Notbremse ziehen</string>
-    <string name="feature_doomScrolling_warning_context_intensity">In den letzten %2$d Minuten sind rund %1$d Bildschirme an dir vorbeigezogen.</string>
-    <string name="feature_doomScrolling_warning_context_endless">Der Feed lädt immer weiter nach. Du bist schon %1$d Minuten dabei.</string>
-    <string name="feature_doomScrolling_warning_context_shortVideos">In den letzten %2$d Minuten hast du %1$d Kurzvideos weggewischt.</string>
+    <plurals name="feature_doomScrolling_warning_context_intensity">
+        <item quantity="one">In der letzten Minute sind rund %1$d Bildschirme an dir vorbeigezogen.</item>
+        <item quantity="other">In den letzten %2$d Minuten sind rund %1$d Bildschirme an dir vorbeigezogen.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_endless">
+        <item quantity="one">Der Feed lädt immer weiter nach. Du bist schon %1$d Minute dabei.</item>
+        <item quantity="other">Der Feed lädt immer weiter nach. Du bist schon %1$d Minuten dabei.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_shortVideos">
+        <item quantity="one">In der letzten Minute hast du %1$d Kurzvideos weggewischt.</item>
+        <item quantity="other">In den letzten %2$d Minuten hast du %1$d Kurzvideos weggewischt.</item>
+    </plurals>
     <string name="feature_doomScrolling_warning_context_probation">Direkt nach der Pause schon wieder dabei. Diesmal pausiert die ganze App.</string>
     <string name="feature_doomScrolling_warning_context_brakePulled">Das war Nummer %1$d in kurzer Zeit. Die Notbremse läuft jetzt bis %2$s.</string>
     <string name="feature_doomScrolling_warning_context_braking">Die Notbremse läuft, also bleibt die App bis %s zu.</string>
@@ -847,7 +871,10 @@
     <string name="usageStats_colorRemaining">In Farbe</string>
     <string name="usageStats_scrollBreaks">Scroll-Pausen</string>
     <string name="usageStats_blocks">Gesperrt</string>
-    <string name="usageStats_launches">%d Öffnungen</string>
+    <plurals name="usageStats_launches">
+        <item quantity="one">%d Öffnung</item>
+        <item quantity="other">%d Öffnungen</item>
+    </plurals>
     <string name="usageStats_opens_short">Öffnungen</string>
     <string name="usageStats_sessions_short">Sitzungen</string>
     <string name="usageStats_avgSession">Ø Sitzung</string>
@@ -871,7 +898,10 @@
     <string name="usageStats_scrollIntensity">Scroll-Intensität</string>
     <string name="usageStats_scrollIntensity_subtitle">Verbindet Scroll-Menge mit Scroll-Tempo</string>
     <string name="usageStats_scrollIntensity_score">Scroll-Intensität</string>
-    <string name="usageStats_scrollIntensity_detail">%1$d Scrolls · %2$.1f/Min.</string>
+    <plurals name="usageStats_scrollIntensity_detail">
+        <item quantity="one">%1$d Scroll · %2$.1f/Min.</item>
+        <item quantity="other">%1$d Scrolls · %2$.1f/Min.</item>
+    </plurals>
     <string name="usageStats_scrollIntensity_info">Verbindet die Gesamtzahl der Scrolls mit dem Tempo pro Minute (mit Wurzelgewichtung), damit ein kurzer Ausreißer nicht über anhaltendem Doomscrolling landet. Höher heißt mehr Doomscrolling.</string>
     <string name="usageStats_exclusions_title">Nicht mitgezählt</string>
     <string name="usageStats_exclusions_description">Die Bildschirmzeit misst, wie lange eine App zu sehen war, nicht, was du damit gemacht hast. Ein Schlaftracker, der die ganze Nacht läuft, sieht genauso aus wie ein Feed, durch den du die ganze Nacht gescrollt hast. Solche Apps kannst du hier rauslassen.</string>
@@ -906,7 +936,10 @@
     <string name="usageStats_perspective_footer">Ohne Wertung. So lässt sich Zeit halt leichter greifen.</string>
     <string name="usageStats_odometer_label">an Inhalten vorbeigescrollt</string>
     <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
-    <string name="usageStats_odometer_floors">≈ %1$d Stockwerke</string>
+    <plurals name="usageStats_odometer_floors">
+        <item quantity="one">≈ %1$d Stockwerk</item>
+        <item quantity="other">≈ %1$d Stockwerke</item>
+    </plurals>
     <string name="usageStats_timeValue_setup">Was ist dir eine Stunde deiner Zeit wert?</string>
     <string name="usageStats_timeValue_hint">Tippe, um zu sehen, was deine Bildschirmzeit wert ist</string>
     <string name="usageStats_timeValue_label">deine Bildschirmzeit, gerechnet mit %1$s</string>
@@ -922,8 +955,14 @@
     <string name="landmark_mountEverest">Mount Everest</string>
     <string name="landmark_marathon">Marathon</string>
 
-    <string name="chart_tooltip_opens">%1$02d:00 · %2$d Öffnungen</string>
-    <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d Entsperrungen</string>
+    <plurals name="chart_tooltip_opens">
+        <item quantity="one">%1$02d:00 · %2$d Öffnung</item>
+        <item quantity="other">%1$02d:00 · %2$d Öffnungen</item>
+    </plurals>
+    <plurals name="chart_tooltip_unlocks">
+        <item quantity="one">%1$02d:00 · %2$d Entsperrung</item>
+        <item quantity="other">%1$02d:00 · %2$d Entsperrungen</item>
+    </plurals>
     <string name="chart_percent">%1$s %2$d%%</string>
     <!-- endregion -->
 

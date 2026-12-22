@@ -150,8 +150,9 @@ fun AppDetailContent(
                         )
                         IconButton(
                             onClick = {
-                                val scrollInfo = context.getString(
-                                    R.string.usageStats_scrollIntensity_detail,
+                                val scrollInfo = context.resources.getQuantityString(
+                                    R.plurals.usageStats_scrollIntensity_detail,
+                                    app.scrollEventCount,
                                     app.scrollEventCount,
                                     app.scrollsPerMinute
                                 )

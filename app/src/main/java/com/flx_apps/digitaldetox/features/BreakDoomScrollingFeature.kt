@@ -290,11 +290,11 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                     "Short-video break triggered for pkg=%s (%d videos in %d ms)",
                     pkg, run.videos, run.durationMs
                 )
+                val minutes = TimeUnit.MILLISECONDS.toMinutes(run.durationMs).coerceAtLeast(1).toInt()
                 warn(
-                    context, pkg, surfaceId, contextText = context.getString(
-                        R.string.feature_doomScrolling_warning_context_shortVideos,
-                        run.videos,
-                        TimeUnit.MILLISECONDS.toMinutes(run.durationMs).coerceAtLeast(1)
+                    context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                        R.plurals.feature_doomScrolling_warning_context_shortVideos,
+                        minutes, run.videos, minutes
                     )
                 )
                 return
@@ -314,11 +314,12 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                 intensity.downScrollRatio,
                 intensity.sessionDurationMs
             )
+            val minutes =
+                TimeUnit.MILLISECONDS.toMinutes(intensity.sessionDurationMs).coerceAtLeast(1).toInt()
             warn(
-                context, pkg, surfaceId, contextText = context.getString(
-                    R.string.feature_doomScrolling_warning_context_intensity,
-                    intensity.sessionScreenHeights.roundToInt(),
-                    TimeUnit.MILLISECONDS.toMinutes(intensity.sessionDurationMs).coerceAtLeast(1)
+                context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                    R.plurals.feature_doomScrolling_warning_context_intensity,
+                    minutes, intensity.sessionScreenHeights.roundToInt(), minutes
                 )
             )
             return
@@ -358,10 +359,10 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                     // we assume that they are doomscrolling and open the break screen
                     Timber.i("Break screen triggered after %d ms for pkg=%s", scrollingTime, pkg)
                     scrollViewInfo.warned = true
+                    val minutes = TimeUnit.MILLISECONDS.toMinutes(scrollingTime).coerceAtLeast(1).toInt()
                     warn(
-                        context, pkg, surfaceId, contextText = context.getString(
-                            R.string.feature_doomScrolling_warning_context_endless,
-                            TimeUnit.MILLISECONDS.toMinutes(scrollingTime).coerceAtLeast(1)
+                        context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                            R.plurals.feature_doomScrolling_warning_context_endless, minutes, minutes
                         )
                     )
                 }

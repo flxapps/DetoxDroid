@@ -219,7 +219,7 @@ fun TimeOfDayBarChart(hourBuckets: IntArray) {
             .height(220.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         tooltipTextFor = { hour, count ->
-            context.getString(R.string.chart_tooltip_opens, hour, count)
+            context.resources.getQuantityString(R.plurals.chart_tooltip_opens, count, hour, count)
         }
     )
 }
@@ -533,7 +533,7 @@ fun ScreenUnlocksChart(unlockCount: Int, unlockDelta: Int?, unlockHourBuckets: I
                     .height(100.dp)
                     .padding(horizontal = 8.dp),
                 tooltipTextFor = { hour, count ->
-                    context.getString(R.string.chart_tooltip_unlocks, hour, count)
+                    context.resources.getQuantityString(R.plurals.chart_tooltip_unlocks, count, hour, count)
                 }
             )
         }
@@ -753,8 +753,9 @@ fun ScrollIntensityChart(topApps: List<AppUsageStat>) {
         if (tappedIndex in sorted.indices) {
             val app = sorted[tappedIndex]
             val tooltipLayout = textMeasurer.measure(
-                context.getString(
-                    R.string.usageStats_scrollIntensity_detail,
+                context.resources.getQuantityString(
+                    R.plurals.usageStats_scrollIntensity_detail,
+                    app.scrollEventCount,
                     app.scrollEventCount,
                     app.scrollsPerMinute
                 ),
