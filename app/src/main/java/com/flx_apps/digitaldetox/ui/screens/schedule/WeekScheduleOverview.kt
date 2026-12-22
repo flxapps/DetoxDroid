@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.feature_types.isScheduled
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TimeOfDay
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
@@ -131,13 +132,16 @@ internal fun scheduleStatus(
     return if (active) ScheduleStatus.AlwaysActive else null
 }
 
-/** The current time, updated at every full minute. */
+/**
+ * The current time on the clock the rules go by ([RulesClock]), so what the screens say a schedule
+ * is doing is what it does, updated at every full minute.
+ */
 @Composable
 internal fun rememberCurrentMinute(): LocalDateTime {
-    val now by produceState(LocalDateTime.now()) {
+    val now by produceState(RulesClock.now()) {
         while (true) {
-            delay(60_000L - System.currentTimeMillis() % 60_000L)
-            value = LocalDateTime.now()
+            delay(60_000L - RulesClock.nowMs() % 60_000L)
+            value = RulesClock.now()
         }
     }
     return now

@@ -19,6 +19,7 @@ import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
 import com.flx_apps.digitaldetox.ui.screens.schedule.momentText
 import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.BrandTone
+import com.flx_apps.digitaldetox.util.RulesClock
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -35,7 +36,7 @@ class GroupStatus(
     @ColorRes val colorRes: Int? = null,
 ) {
     companion object {
-        fun of(context: Context, group: RuleGroup, now: LocalDateTime = LocalDateTime.now()): GroupStatus {
+        fun of(context: Context, group: RuleGroup, now: LocalDateTime = RulesClock.now()): GroupStatus {
             if (!group.isEnabled) {
                 return GroupStatus(context.getString(R.string.state_off), Icons.Default.PauseCircle, false)
             }
