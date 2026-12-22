@@ -715,9 +715,9 @@
     <string name="feature_disableApps_operationMode_deactivate_requirement">Braucht Device-Owner-Rechte, die die meisten Handys nicht hergeben</string>
     <string name="feature_disableApps_overlay_title">Zeit ist um!</string>
     <string name="feature_disableApps_overlay_title_notNow">Jetzt nicht</string>
-    <string name="feature_disableApps_overlay_usedUp">Deine Zeit für %1$s ist aufgebraucht.</string>
-    <string name="feature_disableApps_overlay_locked">%1$s ist gerade gesperrt.</string>
-    <string name="feature_disableApps_overlay_brake">Die Notbremse hat %1$s gesperrt.</string>
+    <string name="feature_disableApps_overlay_usedUp">Deine Zeit für „%1$s“ ist aufgebraucht.</string>
+    <string name="feature_disableApps_overlay_locked">„%1$s“ ist gerade gesperrt.</string>
+    <string name="feature_disableApps_overlay_brake">Die Notbremse hat „%1$s“ gesperrt.</string>
     <string name="feature_disableApps_overlay_until">Ab %1$s wieder frei.</string>
     <string name="feature_disableApps_overlay_midnight">Mitternacht</string>
     <string name="feature_disableApps_overlay_lockedApp">Diese App ist gerade gesperrt.</string>

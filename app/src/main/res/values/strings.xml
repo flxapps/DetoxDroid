@@ -738,9 +738,9 @@
     <string name="feature_disableApps_operationMode_deactivate_requirement">Needs device owner, which most phones can\'t give</string>
     <string name="feature_disableApps_overlay_title">Time\'s up!</string>
     <string name="feature_disableApps_overlay_title_notNow">Not now</string>
-    <string name="feature_disableApps_overlay_usedUp">You\'ve used up your time for %1$s.</string>
-    <string name="feature_disableApps_overlay_locked">%1$s is locked right now.</string>
-    <string name="feature_disableApps_overlay_brake">The brake has locked %1$s.</string>
+    <string name="feature_disableApps_overlay_usedUp">You\'ve used up your time for \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_locked">\"%1$s\" is locked right now.</string>
+    <string name="feature_disableApps_overlay_brake">The brake has locked \"%1$s\".</string>
     <string name="feature_disableApps_overlay_until">Unlocks at %1$s.</string>
     <string name="feature_disableApps_overlay_midnight">midnight</string>
     <string name="feature_disableApps_overlay_lockedApp">This app is locked right now.</string>
