@@ -543,6 +543,16 @@
 
     <!-- region Rule groups: copies and apps installed later -->
     <string name="ruleGroups_duplicate">Duplicate</string>
+    <!-- a group of selected apps that takes in the apps installed after it was set up -->
+    <string name="ruleGroups_newApps">Add apps you install later</string>
+    <string name="ruleGroups_newApps_description">Every app you install from now on joins this group, so a second browser is no way around it. Launchers and keyboards stay out.</string>
+    <string name="ruleGroups_newApps_note">New apps you install join this group.</string>
+    <!-- shown right after an install: %1$s is the app, %2$s the group -->
+    <string name="ruleGroups_newApps_added">%1$s added to \"%2$s\"</string>
+    <plurals name="ruleGroups_newApps_addedToGroups">
+        <item quantity="one">%1$s added to %2$d group</item>
+        <item quantity="other">%1$s added to %2$d groups</item>
+    </plurals>
     <!-- endregion -->
 
     <!-- region Feature: Do Not Disturb -->

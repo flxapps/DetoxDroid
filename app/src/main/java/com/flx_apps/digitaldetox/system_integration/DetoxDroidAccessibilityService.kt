@@ -20,6 +20,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.flx_apps.digitaldetox.DetoxDroidApplication
@@ -39,11 +40,15 @@ import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
+import com.flx_apps.digitaldetox.rules.NewApps
+import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.ui.screens.device_admin_revoked.DeviceAdminRevokedWarningActivity
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.UsageStatsSettings
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
+import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.BrowserAddressBars
 import com.flx_apps.digitaldetox.websites.StrandedPages
@@ -59,6 +64,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
 import timber.log.Timber
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
 
 @EntryPoint
@@ -322,11 +328,54 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Runs [registerTransientPackages] again whenever an app is installed or updated, since it may
-     * be a launcher, while the service runs.
+     * Hears of every app that is installed or updated while the service runs. It may be a
+     * launcher, so [registerTransientPackages] runs again, and one that is new joins the groups
+     * that take new apps in, see [NewApps].
      */
-    private val transientPackagesReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = registerTransientPackages()
+    private val installedAppsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            registerTransientPackages()
+            // an update is announced as added as well, with this extra
+            if (intent.action != Intent.ACTION_PACKAGE_ADDED ||
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) return
+            val packageName = intent.data?.schemeSpecificPart ?: return
+            kotlin.runCatching {
+                announceNewApp(packageName, NewApps.onPackageAdded(context, packageName))
+            }.onFailure { Timber.w(it, "Could not put %s into its groups", packageName) }
+        }
+    }
+
+    /** Says which group the app that was just installed went into, where it went into any. */
+    private fun announceNewApp(packageName: String, groups: List<RuleGroup>) {
+        if (groups.isEmpty()) return
+        val text = if (groups.size == 1) {
+            getString(
+                R.string.ruleGroups_newApps_added,
+                appLabel(packageName), GroupTexts.name(this, groups.first())
+            )
+        } else {
+            resources.getQuantityString(
+                R.plurals.ruleGroups_newApps_addedToGroups,
+                groups.size, appLabel(packageName), groups.size
+            )
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Has the groups that take in new apps look at what was installed while the service was not
+     * there to hear of it. Reading every installed app takes a while, so not on the main thread.
+     */
+    private fun catchUpOnNewApps() {
+        if (!NewApps.isWanted()) return
+        thread(name = "NewApps") {
+            val installed = NewApps.installedUserApps(this) ?: return@thread
+            mainHandler.post {
+                kotlin.runCatching { NewApps.catchUp(this, installed) }
+                    .onFailure { Timber.w(it, "Could not catch up on new apps") }
+            }
+        }
     }
 
     /** The same for a keyboard, which only counts once it is switched on in the system settings. */
@@ -401,11 +450,12 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         })
 
         registerTransientPackages()
-        registerReceiver(transientPackagesReceiver, IntentFilter().apply {
+        registerReceiver(installedAppsReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         })
+        catchUpOnNewApps()
         kotlin.runCatching {
             contentResolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS),
@@ -910,7 +960,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         PauseButtonFeature.pauseFeatures(this, stop = true)
         kotlin.runCatching { unregisterReceiver(screenTurnedOffReceiver) }
         kotlin.runCatching { unregisterReceiver(screenTurnedOnReceiver) }
-        kotlin.runCatching { unregisterReceiver(transientPackagesReceiver) }
+        kotlin.runCatching { unregisterReceiver(installedAppsReceiver) }
         contentResolver.unregisterContentObserver(enabledKeyboardsObserver)
 
         val cpRequiresWarning = kotlin.runCatching {

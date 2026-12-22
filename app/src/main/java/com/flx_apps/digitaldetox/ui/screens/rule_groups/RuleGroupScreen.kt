@@ -291,7 +291,14 @@ fun RuleGroupScreen(
                         }
                     }) }
                 }
-                item { key(revision) { OverlapNote(group = group) } }
+                item {
+                    key(revision) {
+                        Column {
+                            NewAppsNote(group = group)
+                            OverlapNote(group = group)
+                        }
+                    }
+                }
                 item {
                     key(revision) { TodayCard(
                         group = group,
@@ -587,6 +594,18 @@ private fun SentenceCard(group: RuleGroup, onPart: (SentencePart) -> Unit) {
             }
         }
     }
+}
+
+/** Says that apps installed later join the group, which the sentence has no place for. */
+@Composable
+private fun NewAppsNote(group: RuleGroup) {
+    if (!group.addsNewApps || !group.canHoldBackApps) return
+    Text(
+        text = stringResource(id = R.string.ruleGroups_newApps_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 28.dp)
+    )
 }
 
 /**

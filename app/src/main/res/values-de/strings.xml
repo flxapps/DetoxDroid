@@ -522,6 +522,16 @@
 
     <!-- region Rule groups: copies and apps installed later -->
     <string name="ruleGroups_duplicate">Duplizieren</string>
+    <!-- a group of selected apps that takes in the apps installed after it was set up -->
+    <string name="ruleGroups_newApps">Später installierte Apps aufnehmen</string>
+    <string name="ruleGroups_newApps_description">Jede App, die du ab jetzt installierst, landet von selbst in dieser Gruppe. Mit einem zweiten Browser kommst du dann nicht mehr drum herum. Launcher und Tastaturen bleiben draußen.</string>
+    <string name="ruleGroups_newApps_note">Neu installierte Apps landen in dieser Gruppe.</string>
+    <!-- shown right after an install: %1$s is the app, %2$s the group -->
+    <string name="ruleGroups_newApps_added">%1$s gehört jetzt zu „%2$s“</string>
+    <plurals name="ruleGroups_newApps_addedToGroups">
+        <item quantity="one">%1$s gehört jetzt zu %2$d Gruppe</item>
+        <item quantity="other">%1$s gehört jetzt zu %2$d Gruppen</item>
+    </plurals>
     <!-- endregion -->
 
     <!-- region Feature: Do Not Disturb -->

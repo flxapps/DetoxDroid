@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,9 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
@@ -413,7 +418,60 @@ private fun AppsListTypeCard(
         ),
         settingsLocked = settingsLocked,
         onSelect = viewModel::setExceptionListType,
-    )
+    ) {
+        // under "all apps except" a new app is covered anyway
+        if (viewModel.canAddNewApps && listType == AppExceptionListType.ONLY_LIST) {
+            NewAppsCheckbox(
+                checked = viewModel.addsNewApps.collectAsState().value,
+                enabled = !settingsLocked,
+                onCheckedChange = viewModel::setAddsNewApps
+            )
+        }
+    }
+}
+
+/**
+ * Whether apps that are installed later join the list by themselves. To a screen reader the row
+ * is the one checkbox, with both texts as its label.
+ */
+@Composable
+private fun NewAppsCheckbox(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            )
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = R.string.ruleGroups_newApps),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = stringResource(id = R.string.ruleGroups_newApps_description),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            // the row fades while it can't be used, so the box keeps its colors
+            colors = CheckboxDefaults.colors(
+                disabledCheckedColor = MaterialTheme.colorScheme.primary,
+                disabledUncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
+    }
 }
 
 /**
