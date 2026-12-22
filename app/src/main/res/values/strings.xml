@@ -541,6 +541,10 @@
     <string name="ruleGroups_schedulePreset_weekends">Weekends</string>
     <!-- endregion -->
 
+    <!-- region Rule groups: copies and apps installed later -->
+    <string name="ruleGroups_duplicate">Duplicate</string>
+    <!-- endregion -->
+
     <!-- region Feature: Do Not Disturb -->
     <string name="feature_doNotDisturb">\"Do Not Disturb\" mode</string>
     <string name="feature_doNotDisturb_subtitle">Make it your new default</string>

@@ -209,6 +209,25 @@ class RuleGroup internal constructor(val id: GroupId) :
     fun usesFeature(feature: Feature): Boolean = steps.any { it.feature == feature }
 
     /**
+     * Writes this group's rule into [other]: the apps and websites, the times, the budget, the
+     * steps and whether it is on. The name and the time used so far stay [other]'s own.
+     */
+    internal fun copyRuleTo(other: RuleGroup) {
+        other.appExceptions = appExceptions
+        other.appExceptionListType = appExceptionListType
+        other.websiteListType = websiteListType
+        other.scheduleRules = scheduleRules
+        other.isEnabled = isEnabled
+        other.budgetMs = budgetMs
+        other.budgetPeriod = budgetPeriod
+        other.waitBeforeOpeningMs = waitBeforeOpeningMs
+        other.grayAfterMs = grayAfterMs
+        other.scrollBreakAfterMs = scrollBreakAfterMs
+        other.locks = locks
+        other.brakeModePicked = brakeModePicked
+    }
+
+    /**
      * Whether the group counts right now: switched on and inside its schedule. What a running
      * brake does on top is up to [brakeMode].
      */

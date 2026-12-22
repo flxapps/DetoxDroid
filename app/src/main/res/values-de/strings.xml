@@ -520,6 +520,10 @@
     <string name="ruleGroups_schedulePreset_weekends">Am Wochenende</string>
     <!-- endregion -->
 
+    <!-- region Rule groups: copies and apps installed later -->
+    <string name="ruleGroups_duplicate">Duplizieren</string>
+    <!-- endregion -->
+
     <!-- region Feature: Do Not Disturb -->
     <string name="feature_doNotDisturb">Modus „Bitte nicht stören“</string>
     <string name="feature_doNotDisturb_subtitle">Ruhe als Grundeinstellung</string>

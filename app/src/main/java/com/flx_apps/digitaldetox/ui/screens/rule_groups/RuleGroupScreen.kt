@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -218,6 +219,17 @@ fun RuleGroupScreen(
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                             enabled = !locked,
                             onClick = { menuOpen = false; renaming = true }
+                        )
+                        // a copy can only add to what the group does, so a locked group has it too
+                        DropdownMenuItem(
+                            text = { Text(stringResource(id = R.string.ruleGroups_duplicate)) },
+                            leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                viewModel.duplicate()?.let {
+                                    navViewModel.openRoute(NavigationRoutes.RuleGroup(it))
+                                }
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(id = R.string.ruleGroups_delete)) },
