@@ -43,10 +43,9 @@ import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.Password
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
+import com.flx_apps.digitaldetox.util.TimeOfDay
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -262,7 +261,7 @@ internal fun dayRangesText(days: Collection<DayOfWeek>, locale: Locale): String 
  */
 fun timeSpanText(context: Context, start: LocalTime, end: LocalTime): String {
     if (start == end) return context.getString(R.string.feature_settings_schedule_allDay)
-    val dtf = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    val dtf = TimeOfDay.formatter(context)
     val span = "${dtf.format(start)} - ${dtf.format(end)}"
     return if (start.isAfter(end)) {
         "$span ${context.getString(R.string.feature_settings_schedule_nextDay)}"

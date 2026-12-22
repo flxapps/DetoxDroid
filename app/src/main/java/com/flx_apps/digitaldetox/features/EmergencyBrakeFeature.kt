@@ -31,6 +31,7 @@ import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.ui.screens.feature.emergency_brake.EmergencyBrakeFeatureSettingsSection
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.RecentEvents
+import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.TrustedClock
 import com.flx_apps.digitaldetox.websites.WebPage
 import com.flx_apps.digitaldetox.websites.Websites
@@ -42,8 +43,6 @@ import kotlinx.coroutines.flow.update
 import timber.log.Timber
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
 
 val EmergencyBrakeFeatureId = Feature.createId(EmergencyBrakeFeature::class.java)
@@ -211,7 +210,7 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
     /** The end of the running brake as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
         Instant.ofEpochMilli(endsAtWallClock()).atZone(ZoneId.systemDefault()).toLocalTime()
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+            .format(TimeOfDay.formatter())
 
     /**
      * Pulls the brake for [durationMs], or extends a running one to last at least that long from

@@ -120,6 +120,7 @@ import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
+import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.observeAsState
 import com.flx_apps.digitaldetox.websites.Websites
@@ -1230,7 +1231,7 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
             .padding(top = 4.dp)) {
             listOf(0, 12, 24).forEachIndexed { index, hour ->
                 Text(
-                    text = hourLabel(hour % 24, locale).let { if (hour == 24) "24" else it },
+                    text = hourLabel(hour, locale, TimeOfDay.is24Hour(context)),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

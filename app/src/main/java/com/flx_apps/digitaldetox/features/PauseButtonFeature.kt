@@ -24,12 +24,11 @@ import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityServi
 import com.flx_apps.digitaldetox.system_integration.PauseInteractionService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
 import com.flx_apps.digitaldetox.ui.screens.feature.pause_button.PauseButtonFeatureSettingsSection
+import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.TrustedClock
 import timber.log.Timber
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
 
 /**
@@ -130,7 +129,7 @@ object PauseButtonFeature : Feature(), LockableFeature {
     /** The end of the running pause as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
         Instant.ofEpochMilli(pauseUntil).atZone(ZoneId.systemDefault()).toLocalTime()
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+            .format(TimeOfDay.formatter())
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
