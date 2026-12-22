@@ -80,14 +80,15 @@ class ScheduleViewModel @Inject constructor(
     }
 
     /**
-     * Updates the rule that is currently shown in the bottom sheet with the given values.
+     * Updates the rule that is currently shown in the bottom sheet with the given values. The
+     * handlers here do nothing once the sheet is on its way out: a second tap while it slides away
+     * finds no rule any more.
      */
     fun updateBottomSheet(
         daysOfWeek: List<DayOfWeek>? = null, start: LocalTime? = null, end: LocalTime? = null
     ) {
-        _dialogRule.value = _dialogRule.value!!.first to _dialogRule.value!!.second.copyWith(
-            daysOfWeek = daysOfWeek, start = start, end = end
-        )
+        val (id, rule) = _dialogRule.value ?: return
+        _dialogRule.value = id to rule.copyWith(daysOfWeek = daysOfWeek, start = start, end = end)
     }
 
     /**
@@ -103,7 +104,7 @@ class ScheduleViewModel @Inject constructor(
      * rule and will be updated.
      */
     fun onSaveClick() {
-        val rule = _dialogRule.value!!
+        val rule = _dialogRule.value ?: return
         if (rule.first == NEW_RULE_ID) {
             _rules.value = _rules.value + (rule.second.hashCode() to rule.second)
         } else {
@@ -118,7 +119,7 @@ class ScheduleViewModel @Inject constructor(
      * Deletes the rule that is currently shown in the bottom sheet.
      */
     fun onDeleteClick() {
-        val ruleId = _dialogRule.value!!.first
+        val ruleId = _dialogRule.value?.first ?: return
         _rules.value = _rules.value.filterKeys { it != ruleId }
         scheduleFeature.scheduleRules = _rules.value.values.toSet()
         hideBottomSheet()
