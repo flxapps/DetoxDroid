@@ -257,13 +257,8 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 }
 
 /**
- * Workaround:
- * This is just a wrapper for the content that should be displayed in the overlay.
- * If we passed the content directly to the service via the constructor, we occasionally got an
- * error, probably due to bugs in the Jetpack Compose library:
- *
- * > `androidx.compose.runtime.internal.ComposableLambdaImpl cannot be cast to kotlin.jvm.functions.Function0`
- *
- * @see <a href="https://stackoverflow.com/questions/68083934/jetpack-compose-androidx-compose-runtime-internal-composablelambdaimpl-cannot">StackOverflow</a>
+ * Wraps the content an overlay shows, so the composable lambda reaches the service as an object of
+ * its own. A composable lambda passed straight to the service's constructor can fail at runtime
+ * with "ComposableLambdaImpl cannot be cast to kotlin.jvm.functions.Function0".
  */
 class OverlayContent(val content: @Composable () -> Unit)

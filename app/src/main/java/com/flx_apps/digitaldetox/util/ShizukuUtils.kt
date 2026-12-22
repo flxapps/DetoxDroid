@@ -10,11 +10,8 @@ import rikka.shizuku.Shizuku
 import timber.log.Timber
 
 /**
- * Utility class for working with Shizuku service to execute privileged commands without root.
- *
- * This implementation provides a simpler approach that focuses on permission checking
- * rather than complex command execution, as command execution through Shizuku requires
- * more advanced integration that may vary across different Shizuku versions.
+ * Runs privileged shell commands without root, through Shizuku: whether it is installed, running
+ * and allowed, asking for that permission, and running a command through its service binder.
  */
 object ShizukuUtils {
     private const val SHIZUKU_PERMISSION_REQUEST_CODE = 1001
@@ -122,8 +119,8 @@ object ShizukuUtils {
 
 
     /**
-     * Executes a shell command using Shizuku with elevated privileges.
-     * Based on the implementation pattern from successful Shizuku apps.
+     * Executes a shell command using Shizuku with elevated privileges. Without the permission, it
+     * asks for it and runs the command again once it is granted.
      *
      * @param command The shell command to execute
      * @param onCompleted Callback with success status and output, always on the main thread: the
@@ -160,7 +157,7 @@ object ShizukuUtils {
 
             Thread {
                 try {
-                    // Use the proper IShizukuService interface like in the example
+                    // through the service binder, which runs the command as the shell user
                     val result = executeShizukuCommand(command)
                     val success = result.first == 0
                     val output = result.second ?: "Command completed"
@@ -200,8 +197,7 @@ object ShizukuUtils {
     }
 
     /**
-     * Execute a command using the Shizuku service interface.
-     * Based on the pattern from the provided example code.
+     * Executes a command through the Shizuku service interface and waits for it to finish.
      *
      * @param command The shell command to execute
      * @return Pair of exit code and output
