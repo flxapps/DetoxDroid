@@ -68,9 +68,6 @@ object RuleGroups {
     fun active(atDateTime: LocalDateTime = RulesClock.now()): List<RuleGroup> =
         groups.filter { it.isActiveAt(atDateTime) }
 
-    /** Whether any switched-on group has [step], which is when the step's feature has work. */
-    fun usesStep(step: Step): Boolean = groups.any { it.isEnabled && it.hasStep(step) }
-
     /**
      * Adds a group and hands it to [configure] before anything can see it. The caller calls
      * [onChanged] once it is done with it.

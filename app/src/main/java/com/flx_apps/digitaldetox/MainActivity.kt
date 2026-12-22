@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.flx_apps.digitaldetox.feature_types.FeatureId
-import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.rules.GroupId
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavHostScreen
@@ -58,10 +56,6 @@ class MainActivity : ComponentActivity() {
                 NavigationRoutes.UsageStats(openApp = intent.data?.schemeSpecificPart)
             )
 
-            ACTION_OPEN_FEATURE -> intent.data?.schemeSpecificPart
-                ?.takeIf { id -> FeaturesProvider.featureList.any { it.id == id } }
-                ?.let { navViewModel.openFromOutside(NavigationRoutes.ManageFeature(it)) }
-
             ACTION_OPEN_GROUP -> intent.data?.schemeSpecificPart
                 ?.takeIf { id -> RuleGroups.get(id) != null }
                 ?.let { navViewModel.openFromOutside(NavigationRoutes.RuleGroup(it)) }
@@ -78,7 +72,6 @@ class MainActivity : ComponentActivity() {
          * lead.
          */
         private const val ACTION_OPEN_USAGE_STATS = "com.flx_apps.digitaldetox.OPEN_USAGE_STATS"
-        private const val ACTION_OPEN_FEATURE = "com.flx_apps.digitaldetox.OPEN_FEATURE"
         private const val ACTION_OPEN_HOME = "com.flx_apps.digitaldetox.OPEN_HOME"
         private const val ACTION_OPEN_GROUP = "com.flx_apps.digitaldetox.OPEN_GROUP"
 
@@ -89,10 +82,6 @@ class MainActivity : ComponentActivity() {
         /** Opens the usage screen with the details of [packageName] up. */
         fun openAppUsageIntent(context: Context, packageName: String): PendingIntent =
             link(context, ACTION_OPEN_USAGE_STATS, Uri.fromParts("package", packageName, null))
-
-        /** Opens the settings of the feature with [featureId]. */
-        fun openFeatureIntent(context: Context, featureId: FeatureId): PendingIntent =
-            link(context, ACTION_OPEN_FEATURE, Uri.fromParts("feature", featureId, null))
 
         /** Opens the start screen, where DetoxDroid is switched on. */
         fun openHomeIntent(context: Context): PendingIntent = link(context, ACTION_OPEN_HOME)

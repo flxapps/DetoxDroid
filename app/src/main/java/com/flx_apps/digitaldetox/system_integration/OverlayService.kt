@@ -1,12 +1,9 @@
 package com.flx_apps.digitaldetox.system_integration
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -174,29 +171,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         return START_NOT_STICKY
     }
 
-    /**
-     * Close the overlay, stop the service and go to the home screen
-     * @param secondsUntilGoToHomeScreen Seconds that have to pass after the overlay closed until
-     * the user is directed to the home screen. This is for cases where we want to allow the user
-     * to finish a task before going to the home screen.
-     */
-    fun closeOverlay(secondsUntilGoToHomeScreen: Long = 0) {
-        val intentToHome = NavigationUtil.homeScreenIntent()
-        if (secondsUntilGoToHomeScreen <= 0) {
-            // go to home screen immediately
-            startActivity(intentToHome)
-        } else {
-            // use the AlarmManager to go to home screen after a certain amount of time
-            val pendingIntentToHome = PendingIntent.getActivity(
-                this,
-                0,
-                intentToHome,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val triggerTime = SystemClock.elapsedRealtime() + secondsUntilGoToHomeScreen * 1000
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.set(AlarmManager.ELAPSED_REALTIME, triggerTime, pendingIntentToHome)
-        }
+    /** Closes the overlay, stops the service and goes to the home screen. */
+    fun closeOverlay() {
+        startActivity(NavigationUtil.homeScreenIntent())
         dismissOverlay()
     }
 
