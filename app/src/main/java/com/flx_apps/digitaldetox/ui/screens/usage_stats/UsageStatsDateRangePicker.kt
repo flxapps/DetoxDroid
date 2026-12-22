@@ -80,9 +80,12 @@ fun UsageStatsDateRangePicker(
     var isInputMode by remember { mutableStateOf(false) }
 
     val fmt = remember { DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM) }
-    // the order the user writes dates in: "12/22/2026" in the US, "22.12.2026" in Germany
+    // the order the user writes dates in: "12/22/2026" in the US, "22.12.2026" in Germany. Where
+    // the phone's calendar wants an era or a word along with the numbers, nobody types that, and
+    // it is day, month, year
     val inputFormat = remember {
         DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMyyyy")
+            .takeIf { pattern -> pattern.none { it.isLetter() && it !in "dMy" } } ?: "d/M/yyyy"
     }
     val inputFmt = remember(inputFormat) { DateTimeFormatter.ofPattern(inputFormat) }
     var startText by remember { mutableStateOf("") }
