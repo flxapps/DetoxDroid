@@ -345,6 +345,9 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 // a suspended app cannot report its own window events, so a budget that reset
                 // or a window that closed reaches the locked apps on the next other app
                 releaseSuspendedAppsIfEntitled()
+                // a group outside its schedule covers nothing yet, and one that locks from its
+                // first minute takes the app in front with it when it opens
+                LockHeadsUp.watch(packageName)
             }
 
             is Rules.LockDecision.Wait -> {
