@@ -1,5 +1,8 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.content.Context
+import android.content.res.Resources
+import android.telephony.TelephonyManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -71,7 +74,7 @@ fun PerspectiveCardContent(
             range = 0..500 step 5,
             label = { rate ->
                 if (rate == 0) offLabel
-                else context.getString(R.string.usageStats_ratePerHour, formatMoney(rate.toDouble()))
+                else context.getString(R.string.usageStats_ratePerHour, formatMoney(context, rate.toDouble()))
             },
             onValueSelected = onHourlyRateChanged,
             onDismissRequest = { showRatePicker = false }
@@ -117,7 +120,7 @@ fun PerspectiveCardContent(
                 trailingIcon = Icons.Default.Edit
             ) {
                 Text(
-                    text = formatMoney(totalScreenTimeMs / MS_PER_HOUR * hourlyRate),
+                    text = formatMoney(context, totalScreenTimeMs / MS_PER_HOUR * hourlyRate),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -125,7 +128,7 @@ fun PerspectiveCardContent(
                     text = stringResource(
                         R.string.usageStats_timeValue_label,
                         context.getString(
-                            R.string.usageStats_ratePerHour, formatMoney(hourlyRate.toDouble())
+                            R.string.usageStats_ratePerHour, formatMoney(context, hourlyRate.toDouble())
                         )
                     ),
                     style = MaterialTheme.typography.labelSmall,
@@ -216,8 +219,26 @@ fun hasPerspectiveContent(state: UsageStatsUiState): Boolean =
 private const val MIN_ODOMETER_METERS = 1.0
 private const val MS_PER_HOUR = 3_600_000.0
 
-private fun formatMoney(amount: Double): String {
-    return NumberFormat.getCurrencyInstance(Locale.getDefault())
+private fun formatMoney(context: Context, amount: Double): String {
+    return NumberFormat.getCurrencyInstance(moneyLocale(context))
         .apply { maximumFractionDigits = 0 }
         .format(amount)
+}
+
+/**
+ * The locale the hourly rate is written in. The language's region decides which currency, as it
+ * always has. A language picked for this app alone often has no region ("de" rather than "de-DE"),
+ * which would write the generic currency sign; then the phone's country stands in for it: the one
+ * of its SIM, of its network, or of the phone's own language.
+ */
+private fun moneyLocale(context: Context): Locale {
+    val locale = Locale.getDefault()
+    if (locale.country.isNotEmpty()) return locale
+    val telephony = context.getSystemService(TelephonyManager::class.java)
+    val country = listOfNotNull(
+        runCatching { telephony?.simCountryIso }.getOrNull(),
+        runCatching { telephony?.networkCountryIso }.getOrNull(),
+        Resources.getSystem().configuration.locales[0].country,
+    ).firstOrNull { it.length == 2 } ?: return locale
+    return Locale.Builder().setLocale(locale).setRegion(country.uppercase(Locale.ROOT)).build()
 }
