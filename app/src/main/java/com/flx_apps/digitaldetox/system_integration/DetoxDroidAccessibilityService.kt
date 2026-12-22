@@ -3,16 +3,19 @@ package com.flx_apps.digitaldetox.system_integration
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Notification
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Browser
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
@@ -318,6 +321,19 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         foregroundAppMonitor.settleForPackages(launchers)
     }
 
+    /**
+     * Runs [registerTransientPackages] again whenever an app is installed or updated, since it may
+     * be a launcher, while the service runs.
+     */
+    private val transientPackagesReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = registerTransientPackages()
+    }
+
+    /** The same for a keyboard, which only counts once it is switched on in the system settings. */
+    private val enabledKeyboardsObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = registerTransientPackages()
+    }
+
     private var screenTurnedOffReceiver = ScreenTurnedOffReceiver()
     private var screenTurnedOnReceiver = ScreenTurnedOnReceiver()
     private val commitmentPasswordTamperGuard by lazy {
@@ -385,6 +401,18 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         })
 
         registerTransientPackages()
+        registerReceiver(transientPackagesReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        })
+        kotlin.runCatching {
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS),
+                false,
+                enabledKeyboardsObserver
+            )
+        }.onFailure { Timber.w(it, "Could not watch the enabled keyboards") }
 
         // a brake outlives the process, and the features below start under it
         EmergencyBrakeFeature.restore(this)
@@ -882,6 +910,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         PauseButtonFeature.pauseFeatures(this, stop = true)
         kotlin.runCatching { unregisterReceiver(screenTurnedOffReceiver) }
         kotlin.runCatching { unregisterReceiver(screenTurnedOnReceiver) }
+        kotlin.runCatching { unregisterReceiver(transientPackagesReceiver) }
+        contentResolver.unregisterContentObserver(enabledKeyboardsObserver)
 
         val cpRequiresWarning = kotlin.runCatching {
             CommitmentPasswordFeature.isActivated && !CommitmentPasswordFeature.isSessionUnlocked()
