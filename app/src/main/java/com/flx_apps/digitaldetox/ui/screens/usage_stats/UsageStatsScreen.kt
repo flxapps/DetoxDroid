@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -47,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -62,8 +65,6 @@ import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
 import com.flx_apps.digitaldetox.util.observeAsState
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** How many apps or websites the most-used list shows before "Show more". */
 internal const val TOP_ITEMS_PREVIEW_COUNT = 10
@@ -89,7 +90,7 @@ fun UsageStatsScreen(
     val exclusionsShown = remember { mutableStateOf(showExclusions) }
     var appToOpen by remember { mutableStateOf(openApp) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
-    var sortMode by remember { mutableStateOf(TopAppsSort.SCREEN_TIME) }
+    var sortMode by rememberSaveable { mutableStateOf(TopAppsSort.SCREEN_TIME) }
     var sortExpanded by remember { mutableStateOf(false) }
     val sortedApps = remember(state.topApps, sortMode) {
         when (sortMode) {
@@ -191,9 +192,8 @@ fun UsageStatsScreen(
                         onCustomClicked = { showCustomPicker.value = true }
                     )
                     if (state.timeFrame == TimeFrame.CUSTOM) {
-                        val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                         Text(
-                            text = "${state.customStart.format(fmt)} – ${state.customEnd.format(fmt)}",
+                            text = dateRangeText(context, state.customStart, state.customEnd),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp)
@@ -292,8 +292,16 @@ fun UsageStatsScreen(
                                 val modes = TopAppsSort.entries.filterNot {
                                     forWebsites && it == TopAppsSort.SCROLL_INTENSITY
                                 }
+                                // websites, which have no scroll intensity, go by their time then
+                                val shownMode = if (sortMode in modes) sortMode else TopAppsSort.SCREEN_TIME
                                 for (mode in modes) {
                                     DropdownMenuItem(
+                                        trailingIcon = {
+                                            if (mode == shownMode) {
+                                                Icon(Icons.Default.Check, contentDescription = null)
+                                            }
+                                        },
+                                        modifier = Modifier.semantics { selected = mode == shownMode },
                                         text = {
                                             Text(
                                                 stringResource(
