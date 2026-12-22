@@ -58,6 +58,14 @@
         <item quantity="one">%d Tag</item>
         <item quantity="other">%d Tage</item>
     </plurals>
+    <plurals name="duration_hours_long">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <plurals name="duration_minutes_long">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
     <string name="duration_hoursMinutes">%1$d Std. %2$d Min.</string>
     <string name="duration_hours">%d Std.</string>
     <string name="duration_hours_short">%dh</string>

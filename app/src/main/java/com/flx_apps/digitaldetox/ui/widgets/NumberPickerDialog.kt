@@ -10,12 +10,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import com.chargemap.compose.numberpicker.NumberPicker
 import com.flx_apps.digitaldetox.R
+import kotlin.math.roundToInt
 
 /**
  * A dialog that displays a number picker. It is basically just a wrapper for [AlertDialog] and
@@ -56,10 +65,47 @@ fun NumberPickerDialog(
         }
     }, text = {
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-            NumberPicker(value = pickerValue, onValueChange = {
-                pickerValue = it
-            }, range = range, label = label, dividersColor = MaterialTheme.colorScheme.onSurface,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+            NumberPicker(
+                modifier = Modifier.pickerSemantics(
+                    title = titleText, value = pickerValue, range = range, stateText = label
+                ) { pickerValue = it },
+                value = pickerValue, onValueChange = {
+                    pickerValue = it
+                }, range = range, label = label, dividersColor = MaterialTheme.colorScheme.onSurface,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+            )
         }
     })
+}
+
+/**
+ * Lets a screen reader use a [NumberPicker], which on its own only knows drags: TalkBack would read
+ * the three numbers in view as loose text and could not change any of them. With this the picker
+ * is one adjustable control that says [title] and the [stateText] of [value], and steps through
+ * [range] with a swipe up or down, or the volume keys.
+ */
+internal fun Modifier.pickerSemantics(
+    title: String,
+    value: Int,
+    range: Iterable<Int>,
+    stateText: (Int) -> String,
+    onPick: (Int) -> Unit,
+): Modifier = composed {
+    val choices = remember(range) { range.toList() }
+    clearAndSetSemantics {
+        if (choices.isEmpty()) return@clearAndSetSemantics
+        contentDescription = title
+        stateDescription = stateText(value)
+        val lastIndex = choices.lastIndex.toFloat()
+        progressBarRangeInfo = ProgressBarRangeInfo(
+            current = choices.indexOf(value).coerceAtLeast(0).toFloat(),
+            range = 0f..lastIndex,
+            // the values between the ends, so that one step of the screen reader is one value
+            steps = (choices.size - 2).coerceAtLeast(0)
+        )
+        setProgress { target ->
+            onPick(choices[target.roundToInt().coerceIn(0, choices.lastIndex)])
+            true
+        }
+    }
 }
