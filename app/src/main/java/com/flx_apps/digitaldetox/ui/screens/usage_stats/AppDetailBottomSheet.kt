@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +60,8 @@ import kotlin.time.Duration.Companion.milliseconds
 fun AppDetailContent(
     app: AppUsageStat,
     trendData: List<Pair<java.time.LocalDate, Long>> = emptyList(),
-    onFeatureChanged: () -> Unit = {}
+    onFeatureChanged: () -> Unit = {},
+    onNewGroup: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -195,7 +201,7 @@ fun AppDetailContent(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged)
+            QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged, onNewGroup = onNewGroup)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -203,7 +209,9 @@ fun AppDetailContent(
 }
 
 @Composable
-private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit) {
+private fun QuickActionsSection(
+    app: AppUsageStat, onFeatureChanged: () -> Unit, onNewGroup: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
     val onToggled: () -> Unit = remember(app.packageName) {
@@ -220,6 +228,8 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
         groups.filter { FeaturesProvider.areSettingsLocked(it.id) }.mapTo(mutableSetOf()) { it.id }
     }
 
+    // DetoxDroid is in no group, see Rules.resolve
+    val canStartGroup = app.packageName != LocalContext.current.packageName
     if (groups.isEmpty() || lockedIds.size == groups.size) {
         Text(
             when {
@@ -232,6 +242,7 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (groups.isEmpty() && canStartGroup) NewGroupChip(onClick = onNewGroup)
         return
     }
 
@@ -255,7 +266,26 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
                     onClick = { scope.toggleCoverage(app, group, onToggled) })
             }
         }
+        if (canStartGroup) NewGroupChip(onClick = onNewGroup)
     }
+}
+
+/** Starts a group of its own for the app or website the sheet is about. */
+@Composable
+private fun NewGroupChip(onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(stringResource(R.string.ruleGroups_new), style = MaterialTheme.typography.labelSmall)
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(AssistChipDefaults.IconSize)
+            )
+        }
+    )
 }
 
 /** Whether [group] covers [app], which for a website asks the group's website list. */

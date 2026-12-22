@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.core.os.bundleOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,23 +86,27 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The short setup of a new group, the way the onboarding sets up the first rules: pick a
  * template, say what counts, say how strict, done. Every detail can be changed on the group's own
- * screen afterwards.
+ * screen afterwards. Opened for one app or website ([forEntry]) it starts on what counts, with
+ * that picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewRuleGroupScreen(
-    viewModel: NewRuleGroupViewModel = hiltViewModel(),
+    forEntry: String? = null,
+    viewModel: NewRuleGroupViewModel = hiltViewModel(defaultArguments = bundleOf("forEntry" to forEntry)),
     navViewModel: NavViewModel = NavViewModel.navViewModel(),
 ) {
     val step by viewModel.step.collectAsState()
     val draft by viewModel.draft.collectAsState()
-    BackHandler(enabled = step != NewGroupStep.TEMPLATE) { viewModel.back() }
+    // one screen back, or out of the setup from the screen it began on
+    val goBack = { if (!viewModel.back()) navViewModel.onBackPress() }
+    BackHandler(enabled = step != NewGroupStep.TEMPLATE) { goBack() }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { if (!viewModel.back()) navViewModel.onBackPress() }) {
+                    IconButton(onClick = goBack) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(id = R.string.action_close)
@@ -131,7 +136,7 @@ fun NewRuleGroupScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { viewModel.back() }) {
+                    TextButton(onClick = goBack) {
                         Text(stringResource(id = R.string.action_back))
                     }
                     // nothing to go on with before the template's picks are in

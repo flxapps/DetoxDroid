@@ -59,6 +59,7 @@ import com.flx_apps.digitaldetox.premium.PremiumManager
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
+import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
@@ -421,7 +422,11 @@ fun UsageStatsScreen(
                 AppDetailContent(
                     app = app,
                     trendData = viewModel.appTrend.collectAsState().value,
-                    onFeatureChanged = { viewModel.refresh() }
+                    onFeatureChanged = { viewModel.refresh() },
+                    onNewGroup = {
+                        selectedApp.value = null
+                        navViewModel.openRoute(NavigationRoutes.NewRuleGroup(forEntry = app.packageName))
+                    }
                 )
             }
         }

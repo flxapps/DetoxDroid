@@ -283,7 +283,7 @@
     <string name="home_section_more">Mehr</string>
     <string name="home_finishSetup_message_grayEffects">Eine Gruppe macht Apps grau, aber alle Grau-Effekte sind aus.</string>
     <string name="usageStats_inGroups">In diesen Gruppen</string>
-    <string name="usageStats_noGroups">Noch keine Gruppen. Leg eine auf dem Startbildschirm an.</string>
+    <string name="usageStats_noGroups">Noch keine Gruppen.</string>
 
     <string name="ruleGroups_card_usedOf">%1$s von %2$s</string>
     <string name="ruleGroups_card_allExcept">Alle außer</string>

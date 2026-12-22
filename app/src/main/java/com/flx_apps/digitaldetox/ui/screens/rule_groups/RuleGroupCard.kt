@@ -83,7 +83,7 @@ fun RuleGroupsSection(navViewModel: NavViewModel = NavViewModel.navViewModel()) 
                     .weight(1f)
                     .padding(start = 4.dp)
             )
-            TextButton(onClick = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) }) {
+            TextButton(onClick = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup()) }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
@@ -94,7 +94,7 @@ fun RuleGroupsSection(navViewModel: NavViewModel = NavViewModel.navViewModel()) 
             }
         }
         if (groups.isEmpty()) {
-            EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) })
+            EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup()) })
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 groups.forEach { group ->

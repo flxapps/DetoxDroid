@@ -293,7 +293,7 @@
     <string name="home_section_more">More</string>
     <string name="home_finishSetup_message_grayEffects">A group turns apps gray, but every gray effect is switched off.</string>
     <string name="usageStats_inGroups">In these groups</string>
-    <string name="usageStats_noGroups">No groups yet. Make one on the home screen.</string>
+    <string name="usageStats_noGroups">No groups yet.</string>
 
     <!-- the card on the home screen -->
     <string name="ruleGroups_card_usedOf">%1$s of %2$s</string>

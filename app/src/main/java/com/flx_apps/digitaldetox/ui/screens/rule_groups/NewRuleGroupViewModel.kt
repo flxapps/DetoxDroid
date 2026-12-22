@@ -2,9 +2,11 @@ package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.repository.ApplicationInfoRepository
+import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.GroupId
@@ -15,6 +17,7 @@ import com.flx_apps.digitaldetox.util.DistractingAppsHeuristic
 import com.flx_apps.digitaldetox.util.RankedAppRow
 import com.flx_apps.digitaldetox.util.RankedApps
 import com.flx_apps.digitaldetox.util.UsageAccessUtil
+import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.knownCategoryOf
 import com.flx_apps.digitaldetox.websites.Websites
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,9 +38,17 @@ enum class NewGroupStep { TEMPLATE, WHAT, HOW }
  */
 @HiltViewModel
 class NewRuleGroupViewModel @Inject constructor(
-    private val application: Application
+    private val application: Application, savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
-    private val _step = MutableStateFlow(NewGroupStep.TEMPLATE)
+    /**
+     * The app or website the setup was opened for, as a group lists it, or null when it starts
+     * with the templates. With one, the setup begins on an empty group that names and holds it.
+     */
+    private val startEntry: String? = savedStateHandle["forEntry"]
+
+    private val _step = MutableStateFlow(
+        if (startEntry == null) NewGroupStep.TEMPLATE else NewGroupStep.WHAT
+    )
     val step: StateFlow<NewGroupStep> = _step
 
     /** Every installed app that could be worth a rule, most distracting first. */
@@ -63,7 +74,7 @@ class NewRuleGroupViewModel @Inject constructor(
     val websiteChoices: StateFlow<List<String>> = _websiteChoices
 
     /** A template chosen before the apps were in, applied once they are. */
-    private var pendingTemplate: GroupTemplate? = null
+    private var pendingTemplate: GroupTemplate? = GroupTemplate.EMPTY.takeIf { startEntry != null }
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -86,7 +97,7 @@ class NewRuleGroupViewModel @Inject constructor(
 
     private fun applyTemplate(template: GroupTemplate, installed: List<RankedAppRow>) {
         pendingTemplate = null
-        val draft = GroupTemplates.draft(application, template, installed)
+        val draft = GroupTemplates.draft(application, template, installed).withStartEntry()
         _draft.value = draft
         _websiteChoices.value =
             (GroupTemplates.websiteSuggestions(template) + draft.websites).distinct()
@@ -118,6 +129,21 @@ class NewRuleGroupViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Puts the app or website the setup was opened for into the draft, and names an empty group
+     * after it. Not where the list holds what the group leaves alone.
+     */
+    private fun GroupDraft.withStartEntry(): GroupDraft {
+        val entry = startEntry ?: return this
+        if (listType != AppExceptionListType.ONLY_LIST) return this
+        val named = if (template == GroupTemplate.EMPTY) copy(name = application.appLabel(entry)) else this
+        return if (Websites.isWebsite(entry)) {
+            named.copy(websites = named.websites + entry)
+        } else {
+            named.copy(apps = named.apps + entry)
+        }
+    }
+
     fun next() {
         _step.value = when (_step.value) {
             NewGroupStep.TEMPLATE -> NewGroupStep.WHAT
@@ -129,7 +155,8 @@ class NewRuleGroupViewModel @Inject constructor(
     fun back(): Boolean {
         _step.value = when (_step.value) {
             NewGroupStep.TEMPLATE -> return false
-            NewGroupStep.WHAT -> NewGroupStep.TEMPLATE
+            // opened for one app, this is where the setup began
+            NewGroupStep.WHAT -> if (startEntry != null) return false else NewGroupStep.TEMPLATE
             NewGroupStep.HOW -> NewGroupStep.WHAT
         }
         return true
