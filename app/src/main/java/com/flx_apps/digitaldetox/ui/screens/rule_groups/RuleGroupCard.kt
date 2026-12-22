@@ -153,12 +153,14 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
     val scheduleText = remember(group.scheduleRules) {
         GroupTexts.scheduleShort(context, group.scheduleRules)
     }
+    // a group that is off fades its bar and icons; the text keeps its contrast, and the status
+    // chip says "Off"
+    val graphicsAlpha = if (group.isEnabled) 1f else 0.5f
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (group.isEnabled) 1f else 0.6f)
             .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
     ) {
@@ -168,6 +170,8 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
                     text = GroupTexts.name(context, group),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    color = if (group.isEnabled) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -183,12 +187,15 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
             )
             val usedMs = if (group.hasBudget) remember(group, now) { GroupBudgets.usedMs(group) } else 0L
             if (group.hasBudget) {
-                BudgetBar(fraction = (usedMs.toFloat() / group.budgetMs).coerceIn(0f, 1f))
+                BudgetBar(
+                    fraction = (usedMs.toFloat() / group.budgetMs).coerceIn(0f, 1f),
+                    modifier = Modifier.alpha(graphicsAlpha)
+                )
             }
             // what the group does, the budget line and when it counts, on one line: the budget
             // keeps its words, the schedule takes what is left and wraps once before it is cut
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                StepIcons(group = group)
+                StepIcons(group = group, modifier = Modifier.alpha(graphicsAlpha))
                 if (group.hasBudget) {
                     Text(
                         text = stringResource(
@@ -223,7 +230,7 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
  * cannot reach the group's apps (a group of all apps but a few) is left out, as it does nothing.
  */
 @Composable
-private fun StepIcons(group: RuleGroup) {
+private fun StepIcons(group: RuleGroup, modifier: Modifier = Modifier) {
     val steps = remember(group.steps, group.canHoldBackApps) {
         group.steps.filter { it != Step.LOCK && it != Step.WAIT || group.canHoldBackApps }
     }
@@ -231,7 +238,7 @@ private fun StepIcons(group: RuleGroup) {
     val description = GroupTexts.joinNatural(steps.map { stringResource(id = it.titleRes) })
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.clearAndSetSemantics { contentDescription = description }
+        modifier = modifier.clearAndSetSemantics { contentDescription = description }
     ) {
         steps.forEach { step ->
             Icon(

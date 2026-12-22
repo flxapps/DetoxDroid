@@ -114,7 +114,8 @@ fun AppUsageRow(
 @Composable
 fun UsageItemIcon(item: AppUsageStat, size: Dp) {
     if (!item.isWebsite) {
-        AppIcon(packageName = item.packageName, size = size, contentDescription = item.label)
+        // the name stands next to it wherever it is shown
+        AppIcon(packageName = item.packageName, size = size, contentDescription = null)
         return
     }
     Box(

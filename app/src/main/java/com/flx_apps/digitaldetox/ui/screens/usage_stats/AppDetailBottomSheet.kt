@@ -1,6 +1,5 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,12 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
@@ -143,37 +140,10 @@ fun AppDetailContent(
             }
             if (app.scrollIntensityScore > 0f) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = app.scrollIntensityScore.toInt().toString(),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        IconButton(
-                            onClick = {
-                                val scrollInfo = context.resources.getQuantityString(
-                                    R.plurals.usageStats_scrollIntensity_detail,
-                                    app.scrollEventCount,
-                                    app.scrollEventCount,
-                                    app.scrollsPerMinute
-                                )
-                                Toast.makeText(
-                                    context,
-                                    if (app.scrollDistanceMeters >= 1.0) {
-                                        "$scrollInfo · ${formatDistance(context, app.scrollDistanceMeters)}"
-                                    } else scrollInfo,
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            },
-                            modifier = Modifier.size(16.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = stringResource(R.string.usageStats_scrollIntensity_info),
-                                modifier = Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Text(
+                        text = app.scrollIntensityScore.toInt().toString(),
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Text(
                         text = stringResource(R.string.usageStats_scrollIntensity_score),
                         style = MaterialTheme.typography.labelSmall,
@@ -181,6 +151,26 @@ fun AppDetailContent(
                     )
                 }
             }
+        }
+        // what the score is made of, in plain sight rather than behind a tap
+        if (app.scrollIntensityScore > 0f) {
+            val scrollInfo = pluralStringResource(
+                R.plurals.usageStats_scrollIntensity_detail,
+                app.scrollEventCount,
+                app.scrollEventCount,
+                app.scrollsPerMinute
+            )
+            Text(
+                text = if (app.scrollDistanceMeters >= 1.0) {
+                    "$scrollInfo · ${formatDistance(context, app.scrollDistanceMeters)}"
+                } else scrollInfo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            )
         }
 
         if (trendData.size >= 2) {
