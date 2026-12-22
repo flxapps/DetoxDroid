@@ -1,5 +1,8 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import com.flx_apps.digitaldetox.R
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -67,29 +72,41 @@ fun UsageStatsDateRangePicker(
     onConfirm: (start: LocalDate, end: LocalDate) -> Unit,
     earliestAvailableDate: LocalDate?
 ) {
+    val context = LocalContext.current
     val today = remember { LocalDate.now() }
     var selectedStart by remember { mutableStateOf<LocalDate?>(null) }
     var selectedEnd by remember { mutableStateOf<LocalDate?>(null) }
     var isInputMode by remember { mutableStateOf(false) }
 
     val fmt = remember { DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM) }
-    val inputFmt = remember { DateTimeFormatter.ofPattern("d/M/yyyy") }
+    // the order the user writes dates in: "12/22/2026" in the US, "22.12.2026" in Germany
+    val inputFormat = remember {
+        DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMyyyy")
+    }
+    val inputFmt = remember(inputFormat) { DateTimeFormatter.ofPattern(inputFormat) }
     var startText by remember { mutableStateOf("") }
     var endText by remember { mutableStateOf("") }
 
+    // one or two digits for the day and the month, and the ISO order as well
     fun parseInputDate(text: String): LocalDate? =
-        listOf("d/M/yyyy", "dd/MM/yyyy", "d.M.yyyy", "d-M-yyyy", "yyyy-M-d")
+        listOf(inputFormat.replace("dd", "d").replace("MM", "M"), "yyyy-M-d")
             .firstNotNullOfOrNull { pattern ->
                 runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern(pattern)) }.getOrNull()
             }
 
-    val parsedStart = if (isInputMode) parseInputDate(startText) else selectedStart
-    val parsedEnd = if (isInputMode) parseInputDate(endText) else selectedEnd
+    // only days the calendar would offer: none in the future, none before the records start
+    fun LocalDate.isSelectable(): Boolean =
+        !isAfter(today) && (earliestAvailableDate == null || !isBefore(earliestAvailableDate))
+
+    fun isInvalidInput(text: String): Boolean =
+        text.isNotBlank() && parseInputDate(text)?.isSelectable() != true
+
+    val parsedStart = if (isInputMode) parseInputDate(startText)?.takeIf { it.isSelectable() } else selectedStart
+    val parsedEnd = if (isInputMode) parseInputDate(endText)?.takeIf { it.isSelectable() } else selectedEnd
     val confirmEnabled = parsedStart != null && parsedEnd != null && !parsedEnd.isBefore(parsedStart)
 
     val selectStart = stringResource(R.string.usageStats_timeframe_custom_start)
     val selectEnd = stringResource(R.string.usageStats_timeframe_custom_end)
-    val inputFormat = stringResource(R.string.usageStats_timeframe_custom_inputFormat)
     val inputModeContentDescription = stringResource(
         if (isInputMode) {
             R.string.usageStats_timeframe_custom_switchToCalendar
@@ -99,8 +116,7 @@ fun UsageStatsDateRangePicker(
     )
 
     val headline: String = when {
-        parsedStart != null && parsedEnd != null ->
-            "${parsedStart.format(fmt)} – ${parsedEnd.format(fmt)}"
+        parsedStart != null && parsedEnd != null -> dateRangeText(context, parsedStart, parsedEnd)
         parsedStart != null -> "${parsedStart.format(fmt)} – $selectEnd"
         else -> selectStart
     }
@@ -146,8 +162,8 @@ fun UsageStatsDateRangePicker(
                             startText = selectedStart?.format(inputFmt) ?: ""
                             endText = selectedEnd?.format(inputFmt) ?: ""
                         } else {
-                            parseInputDate(startText)?.let { selectedStart = it }
-                            parseInputDate(endText)?.let { selectedEnd = it }
+                            parseInputDate(startText)?.takeIf { it.isSelectable() }?.let { selectedStart = it }
+                            parseInputDate(endText)?.takeIf { it.isSelectable() }?.let { selectedEnd = it }
                             val startDate = selectedStart
                             val endDate = selectedEnd
                             if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
@@ -182,9 +198,10 @@ fun UsageStatsDateRangePicker(
                             value = startText,
                             onValueChange = { startText = it },
                             label = { Text(selectStart) },
-                            isError = startText.isNotBlank() && parseInputDate(startText) == null,
+                            isError = isInvalidInput(startText),
                             supportingText = { Text(inputFormat) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            // a keyboard with the separators: a number pad often has no "/" or "."
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -192,9 +209,9 @@ fun UsageStatsDateRangePicker(
                             value = endText,
                             onValueChange = { endText = it },
                             label = { Text(selectEnd) },
-                            isError = endText.isNotBlank() && parseInputDate(endText) == null,
+                            isError = isInvalidInput(endText),
                             supportingText = { Text(inputFormat) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -246,6 +263,18 @@ fun UsageStatsDateRangePicker(
             }
         }
     }
+}
+
+/** A range of days the way the user's language writes one, shorter than two full dates. */
+internal fun dateRangeText(context: Context, start: LocalDate, end: LocalDate): String {
+    val zone = ZoneId.systemDefault()
+    // a range that ends at midnight ends the day before, so the end is the start of the next day
+    return DateUtils.formatDateRange(
+        context,
+        start.atStartOfDay(zone).toInstant().toEpochMilli(),
+        end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+    )
 }
 
 @Composable
