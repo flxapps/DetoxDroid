@@ -62,6 +62,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -523,8 +527,10 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
     val otherLabel = stringResource(id = R.string.appCategories_other)
     val otherTime =
         (screenTime - chartStats.sumOf { it.second }).toFloat().coerceAtLeast(1f)
+    // "Other" only once there is something to it: under a minute it would read "0 min"
     val slices = chartStats.map { (label, timeMs) -> label to timeMs.toFloat() }
         .plus(otherLabel to otherTime)
+        .filter { it.first != otherLabel || it.second >= 60_000f }
 
     val totalValue = slices.fold(0f) { acc, pair -> acc + pair.second }.coerceAtLeast(1f)
 
@@ -648,9 +654,25 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             slices.forEachIndexed { index, slice ->
+                val toggle = { selectedIndex.value = if (selectedIndex.value == index) -1 else index }
+                // the time is only drawn in the ring, so the legend says it to a screen reader
+                val description = stringResource(
+                    id = R.string.chart_spokenEntry,
+                    slice.first,
+                    slice.second.toLong().milliseconds.toHrMinString(context)
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { selectedIndex.value = if (selectedIndex.value == index) -1 else index }
+                    modifier = Modifier
+                        .clickable(onClick = toggle)
+                        .clearAndSetSemantics {
+                            contentDescription = description
+                            selected = selectedIndex.value == index
+                            onClick {
+                                toggle()
+                                true
+                            }
+                        }
                 ) {
                     Box(
                         modifier = Modifier

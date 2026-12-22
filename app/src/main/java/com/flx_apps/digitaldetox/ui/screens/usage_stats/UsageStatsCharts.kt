@@ -1,12 +1,16 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.content.Context
+import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,6 +40,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +55,7 @@ import com.flx_apps.digitaldetox.util.formatDurationMsCompact
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -86,6 +95,21 @@ private fun DrawScope.drawTooltip(
 }
 
 /** Returns the bar slot index at [tapX], or -1 if the tap is outside the chart area. */
+/** One value of a chart the way a screen reader says it: "Monday: 2 h 10 min". */
+private fun spokenEntry(context: Context, label: String, value: String): String =
+    context.getString(R.string.chart_spokenEntry, label, value)
+
+/** What a chart drawn on a canvas shows, said in words for a screen reader, which sees nothing. */
+private fun Modifier.spokenChart(entries: List<String>): Modifier =
+    semantics { contentDescription = entries.joinToString(", ") }
+
+/** A day as a screen reader names it: "Tuesday, December 22". */
+private fun spokenDay(context: Context, date: LocalDate): String = DateUtils.formatDateTime(
+    context,
+    date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR
+)
+
 private fun barIndexAt(tapX: Float, chartLeft: Float, slotWidth: Float, barCount: Int): Int {
     if (slotWidth <= 0f) return -1
     val index = floor((tapX - chartLeft) / slotWidth).toInt()
@@ -121,88 +145,116 @@ fun ByDayBarChart(
         DateTimeFormatter.ofPattern(if (dailyUsage.size > 14) "d" else "E", Locale.getDefault())
     }
 
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .pointerInput(dailyUsage, selectedDay) {
-                detectTapGestures { tapOffset ->
-                    val chartLeft = BY_DAY_GUTTER.toPx()
-                    val chartWidth = size.width - chartLeft - 8.dp.toPx()
-                    val index = barIndexAt(
-                        tapOffset.x, chartLeft, chartWidth / dailyUsage.size, dailyUsage.size
-                    )
-                    val tappedDay = dailyUsage.getOrNull(index)?.date
-                    onDaySelected(if (tappedDay == selectedDay) null else tappedDay)
+    Box {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .pointerInput(dailyUsage, selectedDay) {
+                    detectTapGestures { tapOffset ->
+                        val chartLeft = BY_DAY_GUTTER.toPx()
+                        val chartWidth = size.width - chartLeft - 8.dp.toPx()
+                        val index = barIndexAt(
+                            tapOffset.x, chartLeft, chartWidth / dailyUsage.size, dailyUsage.size
+                        )
+                        val tappedDay = dailyUsage.getOrNull(index)?.date
+                        onDaySelected(if (tappedDay == selectedDay) null else tappedDay)
+                    }
                 }
+        ) {
+            val chartLeft = BY_DAY_GUTTER.toPx()
+            val chartBottom = size.height - 32.dp.toPx()
+            val chartTop = 12.dp.toPx()
+            val chartRight = size.width - 8.dp.toPx()
+            val chartWidth = chartRight - chartLeft
+            val chartHeight = chartBottom - chartTop
+
+            val horizontalGridLines = 4
+            for (i in 0..horizontalGridLines) {
+                val y = chartTop + (chartHeight * i / horizontalGridLines)
+                drawLine(
+                    color = surfaceVariant,
+                    start = Offset(chartLeft, y),
+                    end = Offset(chartRight, y),
+                    strokeWidth = 1f
+                )
+                val gridLabel = formatDurationMsShort(
+                    context, (maxValue - maxValue * i / horizontalGridLines).toLong()
+                )
+                drawText(
+                    textMeasurer = textMeasurer,
+                    text = gridLabel,
+                    topLeft = Offset(0f, y - 6.dp.toPx()),
+                    style = labelStyle
+                )
             }
-    ) {
-        val chartLeft = BY_DAY_GUTTER.toPx()
-        val chartBottom = size.height - 32.dp.toPx()
-        val chartTop = 12.dp.toPx()
-        val chartRight = size.width - 8.dp.toPx()
-        val chartWidth = chartRight - chartLeft
-        val chartHeight = chartBottom - chartTop
 
-        val horizontalGridLines = 4
-        for (i in 0..horizontalGridLines) {
-            val y = chartTop + (chartHeight * i / horizontalGridLines)
-            drawLine(
-                color = surfaceVariant,
-                start = Offset(chartLeft, y),
-                end = Offset(chartRight, y),
-                strokeWidth = 1f
-            )
-            val gridLabel = formatDurationMsShort(
-                context, (maxValue - maxValue * i / horizontalGridLines).toLong()
-            )
-            drawText(
-                textMeasurer = textMeasurer,
-                text = gridLabel,
-                topLeft = Offset(0f, y - 6.dp.toPx()),
-                style = labelStyle
-            )
+            val barCount = dailyUsage.size
+            val slotWidth = chartWidth / barCount
+            val barWidth = (slotWidth - 2.dp.toPx()).coerceAtMost(24.dp.toPx()).coerceAtLeast(1f)
+
+            var selectedBarTop: Offset? = null
+            for ((index, du) in dailyUsage.withIndex()) {
+                val fraction = du.totalTimeMs.toFloat() / maxValue
+                val barHeight = fraction * chartHeight
+                val x = chartLeft + index * slotWidth + (slotWidth - barWidth) / 2f
+                val y = chartBottom - barHeight
+
+                val isSelected = du.date == selectedDay
+                if (isSelected) selectedBarTop = Offset(x + barWidth / 2f, y)
+
+                drawRoundRect(
+                    color = if (isSelected) accentColor else barColor.copy(alpha = 0.6f),
+                    topLeft = Offset(x, y),
+                    size = Size(barWidth, barHeight.coerceAtLeast(2f)),
+                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                )
+
+                if (labelStep > 1 && index % labelStep != 0 && index != barCount - 1) continue
+                val textLayoutResult = textMeasurer.measure(du.date.format(dayFormatter), style = labelStyle)
+                drawText(
+                    textLayoutResult = textLayoutResult,
+                    topLeft = Offset(
+                        x + barWidth / 2 - textLayoutResult.size.width / 2f,
+                        chartBottom + 6.dp.toPx()
+                    ),
+                )
+            }
+
+            selectedBarTop?.let { barTop ->
+                val selected = dailyUsage.first { it.date == selectedDay }
+                val tooltipLayout = textMeasurer.measure(
+                    formatDurationMsCompact(context, selected.totalTimeMs), style = tooltipStyle
+                )
+                drawTooltip(tooltipLayout, barTop.x, barTop.y, tooltipBgColor)
+            }
         }
-
-        val barCount = dailyUsage.size
-        val slotWidth = chartWidth / barCount
-        val barWidth = (slotWidth - 2.dp.toPx()).coerceAtMost(24.dp.toPx()).coerceAtLeast(1f)
-
-        var selectedBarTop: Offset? = null
-        for ((index, du) in dailyUsage.withIndex()) {
-            val fraction = du.totalTimeMs.toFloat() / maxValue
-            val barHeight = fraction * chartHeight
-            val x = chartLeft + index * slotWidth + (slotWidth - barWidth) / 2f
-            val y = chartBottom - barHeight
-
-            val isSelected = du.date == selectedDay
-            if (isSelected) selectedBarTop = Offset(x + barWidth / 2f, y)
-
-            drawRoundRect(
-                color = if (isSelected) accentColor else barColor.copy(alpha = 0.6f),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight.coerceAtLeast(2f)),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-            )
-
-            if (labelStep > 1 && index % labelStep != 0 && index != barCount - 1) continue
-            val textLayoutResult = textMeasurer.measure(du.date.format(dayFormatter), style = labelStyle)
-            drawText(
-                textLayoutResult = textLayoutResult,
-                topLeft = Offset(
-                    x + barWidth / 2 - textLayoutResult.size.width / 2f,
-                    chartBottom + 6.dp.toPx()
-                ),
-            )
-        }
-
-        selectedBarTop?.let { barTop ->
-            val selected = dailyUsage.first { it.date == selectedDay }
-            val tooltipLayout = textMeasurer.measure(
-                formatDurationMsCompact(context, selected.totalTimeMs), style = tooltipStyle
-            )
-            drawTooltip(tooltipLayout, barTop.x, barTop.y, tooltipBgColor)
+        // the bars as a screen reader finds them: one per day, over the bar it stands for, and
+        // selected the way a tap selects it
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(start = 16.dp + BY_DAY_GUTTER, end = 24.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            dailyUsage.forEach { day ->
+                val description = spokenEntry(
+                    context, spokenDay(context, day.date), formatDurationMsCompact(context, day.totalTimeMs)
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .semantics {
+                            contentDescription = description
+                            selected = day.date == selectedDay
+                            onClick {
+                                onDaySelected(if (day.date == selectedDay) null else day.date)
+                                true
+                            }
+                        }
+                )
+            }
         }
     }
 }
@@ -249,7 +301,9 @@ private fun HourBucketsChart(
     val maxValue = (buckets.maxOrNull() ?: 0).coerceAtLeast(1)
 
     Canvas(
-        modifier = modifier.pointerInput(buckets) {
+        modifier = modifier
+            .spokenChart(buckets.withIndex().filter { it.value > 0 }.map { tooltipTextFor(it.index, it.value) })
+            .pointerInput(buckets) {
             detectTapGestures { tapOffset ->
                 val chartLeft = 8f
                 val chartWidth = size.width - chartLeft * 2
@@ -330,6 +384,13 @@ fun WeekdayAveragesChart(weekdayAverages: FloatArray) {
             .fillMaxWidth()
             .height(220.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp)
+            .spokenChart(weekdayAverages.mapIndexed { index, average ->
+                spokenEntry(
+                    context,
+                    DayOfWeek.of(index + 1).getDisplayName(TextStyle.FULL, Locale.getDefault()),
+                    formatDurationMsCompact(context, average.toLong())
+                )
+            })
             .pointerInput(weekdayAverages) {
                 detectTapGestures { tapOffset ->
                     val slotWidth = size.width / weekdayAverages.size.toFloat()
@@ -406,6 +467,9 @@ fun AppTrendSparkline(
         modifier = modifier
             .height(70.dp)
             .fillMaxWidth()
+            .spokenChart(dailyUsage.map { (date, ms) ->
+                spokenEntry(context, spokenDay(context, date), formatDurationMsCompact(context, ms))
+            })
             .pointerInput(dailyUsage) {
                 detectTapGestures { tapOffset ->
                     val padding = 4.dp.toPx()
@@ -565,6 +629,14 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
             .fillMaxWidth()
             .height(220.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp)
+            .spokenChart(entries.map { entry ->
+                val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
+                spokenEntry(
+                    context,
+                    context.getString(R.string.chart_percent, entry.key, pct),
+                    formatDurationMsCompact(context, entry.value)
+                )
+            })
             .pointerInput(categoryDistribution) {
                 detectTapGestures { tapOffset ->
                     val centerX = size.width * DONUT_CENTER_X_FRACTION
@@ -698,6 +770,18 @@ fun ScrollIntensityChart(topApps: List<AppUsageStat>) {
             .fillMaxWidth()
             .height(160.dp)
             .padding(horizontal = 8.dp, vertical = 8.dp)
+            .spokenChart(sorted.map { app ->
+                spokenEntry(
+                    context,
+                    app.label,
+                    context.resources.getQuantityString(
+                        R.plurals.usageStats_scrollIntensity_detail,
+                        app.scrollEventCount,
+                        app.scrollEventCount,
+                        app.scrollsPerMinute
+                    )
+                )
+            })
             .pointerInput(sorted) {
                 detectTapGestures(onTap = { offset ->
                     val index = (offset.y / 28.dp.toPx()).toInt()
