@@ -799,6 +799,9 @@
     <!-- region Minimal Launcher Widget -->
     <string name="widget_minimalLauncher_name">DetoxDroid-Launcher-Widget</string>
     <string name="widget_minimalLauncher_description">Launcher-Widget, das ausgewählte Apps nur als Text anzeigt.</string>
+    <string name="widget_minimalLauncher_preview_phone">Telefon</string>
+    <string name="widget_minimalLauncher_preview_messages">Nachrichten</string>
+    <string name="widget_minimalLauncher_preview_camera">Kamera</string>
     <string name="widget_minimalLauncher_empty">Tippe hier, um Apps auszuwählen</string>
     <string name="widget_minimalLauncher_configure_title">Launcher-Widget einrichten</string>
     <string name="widget_minimalLauncher_available_emptyFiltered">Keine App passt zu deinen Filtern.</string>

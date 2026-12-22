@@ -820,6 +820,9 @@
     <!-- region Minimal Launcher Widget -->
     <string name="widget_minimalLauncher_name">DetoxDroid Launcher Widget</string>
     <string name="widget_minimalLauncher_description">Text-only launcher widget for selected apps.</string>
+    <string name="widget_minimalLauncher_preview_phone">Phone</string>
+    <string name="widget_minimalLauncher_preview_messages">Messages</string>
+    <string name="widget_minimalLauncher_preview_camera">Camera</string>
     <string name="widget_minimalLauncher_empty">Tap here to select apps</string>
     <string name="widget_minimalLauncher_configure_title">Configure launcher widget</string>
     <string name="widget_minimalLauncher_available_emptyFiltered">No apps match your filters.</string>
