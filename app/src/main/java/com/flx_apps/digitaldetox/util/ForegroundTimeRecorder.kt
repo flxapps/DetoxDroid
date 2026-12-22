@@ -45,6 +45,9 @@ class ForegroundTimeRecorder(
     /** The day whose persisted values have been folded in, see [restore]. */
     private var restoredDay: LocalDate? = null
 
+    /** The day before the current one as it ended, until [takeFinishedDay] collects it. */
+    private var finishedDay: Pair<LocalDate, Map<String, AppTime>>? = null
+
     /**
      * Records that [packageName] came to the front, which also ends the session before it.
      */
@@ -136,20 +139,39 @@ class ForegroundTimeRecorder(
         launchCounts.clear()
         openPackage = null
         openSinceMs = 0L
+        finishedDay = null
         // nothing is persisted any more, so the live values are the whole of the day
         restoredDay = today
     }
 
     /**
-     * A new day starts from nothing. A session that is open at that moment goes on, counted for the
-     * new day from here: the part before midnight is gone, because nothing closed it on time, and
-     * that is the conservative side to err on.
+     * What the day before came to when it ended, handed out once. The live values start the new
+     * day from nothing, and what they gained after the last snapshot of the old one is persisted
+     * nowhere else.
+     */
+    @Synchronized
+    fun takeFinishedDay(today: LocalDate = LocalDate.now()): Pair<LocalDate, Map<String, AppTime>>? {
+        rollOverIfNeeded(today)
+        return finishedDay.also { finishedDay = null }
+    }
+
+    /**
+     * A new day starts from nothing, and the sessions closed on the old one are kept for
+     * [takeFinishedDay]. A session that is open at that moment goes on, counted for the new day
+     * from here: the part before midnight is gone, because nothing closed it on time, and that is
+     * the conservative side to err on.
      */
     private fun rollOverIfNeeded(today: LocalDate) {
         if (today == day) return
-        val isFirstDay = day == null
+        val finished = day
         day = today
-        if (isFirstDay) return
+        if (finished == null) return
+        val packageNames = foregroundMs.keys + launchCounts.keys
+        if (packageNames.isNotEmpty()) {
+            finishedDay = finished to packageNames.associateWith {
+                AppTime(foregroundMs[it] ?: 0L, launchCounts[it] ?: 0)
+            }
+        }
         foregroundMs.clear()
         launchCounts.clear()
         if (openPackage != null) openSinceMs = nowMs()

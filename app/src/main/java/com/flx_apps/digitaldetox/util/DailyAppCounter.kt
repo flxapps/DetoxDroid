@@ -21,13 +21,28 @@ class DailyAppCounter {
     private var day: LocalDate = LocalDate.now()
     private val counts = ConcurrentHashMap<String, Double>()
 
+    /** The day before the current one as it ended, until [takeFinishedDay] collects it. */
+    private var finishedDay: Pair<LocalDate, Map<String, Int>>? = null
+
     @Synchronized
     private fun rollOverIfNeeded() {
         val today = LocalDate.now()
         if (today != day) {
+            if (counts.isNotEmpty()) finishedDay = day to counts.mapValues { it.value.roundToInt() }
             day = today
             counts.clear()
         }
+    }
+
+    /**
+     * What the day before came to when it ended, handed out once. The counts start the new day
+     * from zero, and what they gained after the last snapshot of the old one is persisted nowhere
+     * else.
+     */
+    @Synchronized
+    fun takeFinishedDay(): Pair<LocalDate, Map<String, Int>>? {
+        rollOverIfNeeded()
+        return finishedDay.also { finishedDay = null }
     }
 
     /** Increments the count for [packageName] by [weight] (1 for a plain, uncalibrated event). */
