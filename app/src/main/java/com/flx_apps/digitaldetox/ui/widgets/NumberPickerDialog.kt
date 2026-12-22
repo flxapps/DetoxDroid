@@ -97,14 +97,22 @@ internal fun Modifier.pickerSemantics(
         contentDescription = title
         stateDescription = stateText(value)
         val lastIndex = choices.lastIndex.toFloat()
+        val current = choices.indexOf(value).coerceAtLeast(0)
         progressBarRangeInfo = ProgressBarRangeInfo(
-            current = choices.indexOf(value).coerceAtLeast(0).toFloat(),
+            current = current.toFloat(),
             range = 0f..lastIndex,
             // the values between the ends, so that one step of the screen reader is one value
             steps = (choices.size - 2).coerceAtLeast(0)
         )
         setProgress { target ->
-            onPick(choices[target.roundToInt().coerceIn(0, choices.lastIndex)])
+            // with no value between the ends the screen reader steps by a twentieth of the range,
+            // which rounds back to where it was: any step moves on by at least one value
+            val index = when {
+                target > current -> maxOf(target.roundToInt(), current + 1)
+                target < current -> minOf(target.roundToInt(), current - 1)
+                else -> current
+            }
+            onPick(choices[index.coerceIn(0, choices.lastIndex)])
             true
         }
     }
