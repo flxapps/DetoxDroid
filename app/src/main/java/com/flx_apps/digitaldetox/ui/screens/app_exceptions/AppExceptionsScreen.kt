@@ -63,6 +63,7 @@ import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListSectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionListItem
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionTopBar
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 
 /**
  * This screen allows the user to manage the apps and websites of a group (or of a feature that
@@ -162,7 +163,7 @@ fun InstalledAppsList(
     var advancedExpanded by rememberSaveable { mutableStateOf(advancedListed) }
     // a collection in the list is never out of sight, also when "Copy from…" brought it in
     LaunchedEffect(advancedListed) { if (advancedListed) advancedExpanded = true }
-    LazyColumn {
+    LazyColumn(contentPadding = PaddingValues(horizontal = readableSidePadding())) {
         // the switch sits on the screen's background, so the list scrolling under it as it sticks
         // does not show through
         stickyHeader(key = "listTab") {

@@ -43,6 +43,7 @@ import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.Commitme
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.PasswordLockGate
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 
 /**
  * A singleton that provides the snackbar host state for the feature screen and its children.
@@ -118,8 +119,9 @@ fun FeatureScreen(
             }, scrollBehavior = scrollBehavior)
         }
     ) {
+        val side = readableSidePadding()
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 16.dp),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 16.dp),
             modifier = Modifier.padding(it)
         ) {
             item {

@@ -61,6 +61,7 @@ import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
 import com.flx_apps.digitaldetox.util.observeAsState
@@ -177,7 +178,9 @@ fun UsageStatsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(
+                    horizontal = 12.dp + readableSidePadding(), vertical = 8.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {

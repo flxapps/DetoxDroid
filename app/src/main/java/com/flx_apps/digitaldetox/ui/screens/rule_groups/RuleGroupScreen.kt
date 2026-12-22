@@ -121,6 +121,7 @@ import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.observeAsState
@@ -231,9 +232,10 @@ fun RuleGroupScreen(
         }
     ) { padding ->
         PasswordLockGate(featureId = groupId, showBanner = false) {
+            val side = readableSidePadding()
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(padding)
             ) {

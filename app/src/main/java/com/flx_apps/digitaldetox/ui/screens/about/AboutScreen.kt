@@ -80,6 +80,7 @@ import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.DebugLog
 import java.text.NumberFormat
 
@@ -148,11 +149,12 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             )
         }
     ) { paddingValues ->
+        val side = readableSidePadding()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
         ) {
             item {
                 Column(

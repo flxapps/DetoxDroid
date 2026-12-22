@@ -93,6 +93,7 @@ import com.flx_apps.digitaldetox.ui.screens.rule_groups.RuleGroupsSection
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.StatusIndicator
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.ui.widgets.rememberAccessibilityConsent
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
@@ -299,6 +300,7 @@ private fun StartStopActionButton(
 private fun HomeScreenContent(it: PaddingValues, droidState: SleepyDroidState) {
     LazyColumn(
         modifier = Modifier.padding(it),
+        contentPadding = PaddingValues(horizontal = readableSidePadding()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
