@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
          * intent for this activity, and whichever was created last would decide where all of them
          * lead.
          */
+        /** Also the action of the launcher shortcut in res/xml/shortcuts.xml. */
         private const val ACTION_OPEN_USAGE_STATS = "com.flx_apps.digitaldetox.OPEN_USAGE_STATS"
         private const val ACTION_OPEN_HOME = "com.flx_apps.digitaldetox.OPEN_HOME"
         private const val ACTION_OPEN_GROUP = "com.flx_apps.digitaldetox.OPEN_GROUP"

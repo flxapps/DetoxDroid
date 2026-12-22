@@ -13,6 +13,8 @@
         <item quantity="other">Nächste Pause erst in %d Minuten.</item>
     </plurals>
     <string name="app_brakeTile_until">Bis %s</string>
+    <string name="app_shortcut_screenTime">Bildschirmzeit</string>
+    <string name="app_shortcut_screenTime_long">Bildschirmzeit und App-Nutzung</string>
     <string name="app_accessibilityService_name">DetoxDroid-Bedienungshilfe</string>
     <string name="app_accessibilityService_description">Setzt deine Regeln in Echtzeit um, je nachdem, welche App gerade offen ist.</string>
     <string name="app_notification_action_pause">Pause</string>

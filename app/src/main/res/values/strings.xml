@@ -17,6 +17,8 @@
         <item quantity="other">Take another pause in %d minutes.</item>
     </plurals>
     <string name="app_brakeTile_until">Until %s</string>
+    <string name="app_shortcut_screenTime">Screen time</string>
+    <string name="app_shortcut_screenTime_long">Screen time and app usage</string>
     <string name="app_accessibilityService_name">DetoxDroid Accessibility Service</string>
     <string name="app_accessibilityService_description">Applies your DetoxDroid rules in real time based on the app you are using.</string>
     <string name="app_notification_action_pause">Pause</string>

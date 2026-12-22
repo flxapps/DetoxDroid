@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brings its own background like ic_brake_shortcut, for the same reason: a white glyph on the
+     launcher's white shape would disappear. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/purple" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_screen_time"
+            android:inset="33%" />
+    </foreground>
+</adaptive-icon>
