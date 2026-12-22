@@ -264,6 +264,7 @@
     <string name="ruleGroups_status_offUntil">Aus bis %s</string>
     <string name="ruleGroups_status_usedUp">Aufgebraucht</string>
     <string name="ruleGroups_status_locked">Gesperrt</string>
+    <string name="ruleGroups_status_lockedUntil">Gesperrt bis %s</string>
     <string name="ruleGroups_status_gray">Grau</string>
     <string name="ruleGroups_status_wait">%s warten</string>
     <string name="ruleGroups_status_scrollBreaks">Scroll-Pausen</string>
@@ -663,9 +664,14 @@
     <string name="feature_disableApps_operationMode_deactivate_description">Weg aus dem Launcher, Benachrichtigungen auch</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Braucht Device-Owner-Rechte, die die meisten Handys nicht hergeben</string>
     <string name="feature_disableApps_overlay_title">Zeit ist um!</string>
-    <string name="feature_disableApps_overlay_message">Deine tägliche Bildschirmzeit für diese App ist aufgebraucht.</string>
-    <string name="feature_disableApps_overlay_message2">Mach eine Pause und komm morgen wieder.</string>
-    <string name="feature_disableApps_overlay_message_website">Deine tägliche Bildschirmzeit für diese Website ist aufgebraucht.</string>
+    <string name="feature_disableApps_overlay_title_notNow">Jetzt nicht</string>
+    <string name="feature_disableApps_overlay_usedUp">Deine Zeit für %1$s ist aufgebraucht.</string>
+    <string name="feature_disableApps_overlay_locked">%1$s ist gerade gesperrt.</string>
+    <string name="feature_disableApps_overlay_brake">Die Bremse hat %1$s gesperrt.</string>
+    <string name="feature_disableApps_overlay_until">Ab %1$s wieder frei.</string>
+    <string name="feature_disableApps_overlay_midnight">Mitternacht</string>
+    <string name="feature_disableApps_overlay_lockedApp">Diese App ist gerade gesperrt.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">Diese Website ist gerade gesperrt.</string>
     <string name="feature_disableApps_overlay_goBack">Zurück</string>
 
     <!-- screen that holds an app back before it opens -->
