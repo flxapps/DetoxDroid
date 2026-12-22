@@ -58,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import com.flx_apps.digitaldetox.R
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -268,12 +269,11 @@ fun UsageStatsDateRangePicker(
 /** A range of days the way the user's language writes one, shorter than two full dates. */
 internal fun dateRangeText(context: Context, start: LocalDate, end: LocalDate): String {
     val zone = ZoneId.systemDefault()
-    // a range that ends at midnight ends the day before, so the end is the start of the next day
+    // noon stands for the day: a range that ends at midnight ends the day before, and where the
+    // clocks go forward at midnight a day has none to start at
+    fun noonOf(day: LocalDate) = day.atTime(LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
     return DateUtils.formatDateRange(
-        context,
-        start.atStartOfDay(zone).toInstant().toEpochMilli(),
-        end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+        context, noonOf(start), noonOf(end), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
     )
 }
 
