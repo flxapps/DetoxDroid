@@ -726,7 +726,7 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
             val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
             val tooltipLayout = textMeasurer.measure(
                 context.getString(R.string.chart_percent, entry.key, pct) +
-                    " — " + formatDurationMsCompact(context, entry.value),
+                    " · " + formatDurationMsCompact(context, entry.value),
                 style = tooltipStyle
             )
             drawTooltip(tooltipLayout, size.width / 2f, size.height / 2f, tooltipBgColor)
