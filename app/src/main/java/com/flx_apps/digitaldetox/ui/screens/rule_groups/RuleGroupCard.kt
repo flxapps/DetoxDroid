@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -332,13 +333,12 @@ private fun SmallChip(text: String, icon: androidx.compose.ui.graphics.vector.Im
         shape = RoundedCornerShape(9.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.height(30.dp)
+        // a floor, not a fixed height: at large font sizes the label needs more
+        modifier = Modifier.heightIn(min = 30.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 9.dp)
+            modifier = Modifier.padding(horizontal = 9.dp)
         ) {
             icon?.let {
                 Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(13.dp))
