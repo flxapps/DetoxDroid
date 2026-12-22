@@ -15,7 +15,7 @@
     </plurals>
     <string name="app_brakeTile_until">Bis %s</string>
     <string name="app_shortcut_screenTime">Bildschirmzeit</string>
-    <string name="app_shortcut_screenTime_long">Bildschirmzeit und App-Nutzung</string>
+    <string name="app_shortcut_screenTime_long">Bildschirmzeit pro App</string>
     <string name="app_accessibilityService_name">DetoxDroid-Bedienungshilfe</string>
     <string name="app_accessibilityService_description">Setzt deine Regeln in Echtzeit um, je nachdem, welche App gerade offen ist.</string>
     <string name="app_notification_action_pause">Pause</string>
@@ -321,7 +321,7 @@
     <string name="ruleGroups_schedule_everyDay">jeden Tag</string>
     <string name="ruleGroups_schedule_weekdays">werktags</string>
     <string name="ruleGroups_schedule_weekends">am Wochenende</string>
-    <string name="ruleGroups_schedule_onDays">am %s</string>
+    <string name="ruleGroups_schedule_onDays">%s</string>
     <string name="ruleGroups_schedule_window">%1$s von %2$s bis %3$s</string>
     <string name="ruleGroups_schedule_windowShort">%1$s, %2$s bis %3$s</string>
     <plurals name="ruleGroups_schedule_windows">
@@ -441,7 +441,7 @@
     </plurals>
     <string name="ruleGroups_step_lock_always">Die ganze Zeit</string>
     <string name="ruleGroups_step_lock_off">Hält sie außer Reichweite</string>
-    <string name="ruleGroups_step_onlySelectedApps">Nur bei einer Gruppe aus ausgewählten Apps</string>
+    <string name="ruleGroups_step_onlySelectedApps">Nur bei Gruppen mit ausgewählten Apps</string>
     <string name="ruleGroups_step_tune">Wie es funktioniert</string>
     <string name="ruleGroups_steps_featureSettings">Funktionseinstellungen</string>
     <string name="ruleGroups_steps_featureSettings_subtitle">Grau-Look, Sperrmodus, Scroll-Pausen. Für alle Gruppen gleich.</string>
@@ -507,10 +507,10 @@
     <string name="ruleGroups_template_grayEssentials_description">Jede App und jede Website wird grau, außer Telefon, Kamera, Karten, Uhr, Kalender und deinen Messengern.</string>
     <string name="ruleGroups_template_empty">Leer anfangen</string>
     <string name="ruleGroups_template_empty_description">Nichts ausgewählt, nichts eingestellt.</string>
-    <string name="ruleGroups_setup_what_these">Diese Apps zählen. Die üblichen Verdächtigen stehen oben; nimm den Haken raus, wo keiner ist.</string>
-    <string name="ruleGroups_setup_what_except">Alles zählt, außer dem, was du hier abhakst. Setz einen Haken bei allem, was so bleiben soll, wie es ist.</string>
+    <string name="ruleGroups_setup_what_these">Diese Apps zählen. Oben stehen die üblichen Verdächtigen. Nimm den Haken raus, wo es nicht passt.</string>
+    <string name="ruleGroups_setup_what_except">Alles zählt, außer dem, was du hier anhakst. Setz einen Haken bei allem, was so bleiben soll, wie es ist.</string>
     <string name="ruleGroups_setup_what_hint">Websites funktionieren in Chrome, Firefox und den meisten Browsern, die darauf aufbauen. Mehr Apps und Websites gibt\'s später auf dem Bildschirm der Gruppe.</string>
-    <string name="ruleGroups_setup_budget_description">Wie lange die Apps und Websites der Gruppe zusammen bekommen.</string>
+    <string name="ruleGroups_setup_budget_description">Wie viel Zeit die Apps und Websites der Gruppe zusammen bekommen.</string>
     <string name="ruleGroups_setup_schedule_hint">Genaue Tage und Uhrzeiten stellst du später auf dem Bildschirm der Gruppe ein.</string>
     <string name="ruleGroups_schedulePreset_always">Immer</string>
     <string name="ruleGroups_schedulePreset_weekdays">Werktags, 10:00 bis 22:00</string>
@@ -591,7 +591,7 @@
     <string name="feature_pause_fromHardwareButton_press">Drücke eine beliebige Taste an deinem Handy</string>
     <string name="feature_pause_fromHardwareButton_noButtonPressed">Noch keine Taste gedrückt</string>
     <string name="feature_pause_fromHardwareButton_selected">Gewählte Taste: %s</string>
-    <string name="feature_pause_fromHardwareButton_appNotRunning">DetoxDroid muss laufen, um eine Hardware-Taste zuzuweisen.</string>
+    <string name="feature_pause_fromHardwareButton_appNotRunning">DetoxDroid muss laufen, damit du eine Hardware-Taste zuweisen kannst.</string>
     <string name="feature_pause_ways">So pausierst du</string>
     <string name="feature_pause_fromQuickSettings">Schnelleinstellungen</string>
     <string name="feature_pause_fromQuickSettings_description">Tippe hier, und die Pausen-Kachel landet in deinen Schnelleinstellungen.</string>
@@ -662,13 +662,13 @@
     <string name="feature_doomScrolling_description">Experimentell. Erkennt langes, schnelles Scrollen in den Apps einer Gruppe und bietet dir einen Ausstieg an. Welche Apps und ab wann, das stellst du in der Gruppe ein.</string>
     <string name="feature_doomScrolling_timeUntilWarning">Zeit bis zur Warnung</string>
     <string name="feature_doomScrolling_cooldownTime">Abklingzeit</string>
-    <string name="feature_doomScrolling_cooldownTime_description">So lange bleibt die App zu, oder nur der Feed, der es ausgelöst hat.</string>
+    <string name="feature_doomScrolling_cooldownTime_description">So lange bleibt die App nach einer Pause zu, oder nur der Feed, der sie ausgelöst hat.</string>
     <string name="feature_doomScrolling_sensitivity">Empfindlichkeit</string>
     <string name="feature_doomScrolling_sensitivity_description">Wie schnell du scrollen musst, bis eine Pause kommt. Endlose Feeds werden so oder so erkannt.</string>
     <string name="feature_doomScrolling_sensitivity_relaxed">Entspannt</string>
     <string name="feature_doomScrolling_sensitivity_balanced">Ausgewogen</string>
     <string name="feature_doomScrolling_sensitivity_strict">Streng</string>
-    <string name="feature_doomScrolling_sensitivity_screensPerMinute">Ab etwa %d Bildschirmen pro Minute</string>
+    <string name="feature_doomScrolling_sensitivity_screensPerMinute">Ab etwa %d Bildschirmseiten pro Minute</string>
 
     <!-- overlay shown when a doomscrolling session is detected -->
     <string name="feature_doomScrolling_warning_title">Aufwachen!</string>
@@ -677,8 +677,8 @@
     <string name="feature_doomScrolling_warning_finishFirst">Nur noch das hier, dann hör ich auf</string>
     <string name="feature_doomScrolling_warning_pullBrake">Für %s die Notbremse ziehen</string>
     <plurals name="feature_doomScrolling_warning_context_intensity">
-        <item quantity="one">In der letzten Minute sind rund %1$d Bildschirme an dir vorbeigezogen.</item>
-        <item quantity="other">In den letzten %2$d Minuten sind rund %1$d Bildschirme an dir vorbeigezogen.</item>
+        <item quantity="one">In der letzten Minute sind rund %1$d Bildschirmseiten an dir vorbeigezogen.</item>
+        <item quantity="other">In den letzten %2$d Minuten sind rund %1$d Bildschirmseiten an dir vorbeigezogen.</item>
     </plurals>
     <plurals name="feature_doomScrolling_warning_context_endless">
         <item quantity="one">Der Feed lädt immer weiter nach. Du bist schon %1$d Minute dabei.</item>
@@ -717,7 +717,7 @@
     <string name="feature_disableApps_overlay_title_notNow">Jetzt nicht</string>
     <string name="feature_disableApps_overlay_usedUp">Deine Zeit für %1$s ist aufgebraucht.</string>
     <string name="feature_disableApps_overlay_locked">%1$s ist gerade gesperrt.</string>
-    <string name="feature_disableApps_overlay_brake">Die Bremse hat %1$s gesperrt.</string>
+    <string name="feature_disableApps_overlay_brake">Die Notbremse hat %1$s gesperrt.</string>
     <string name="feature_disableApps_overlay_until">Ab %1$s wieder frei.</string>
     <string name="feature_disableApps_overlay_midnight">Mitternacht</string>
     <string name="feature_disableApps_overlay_lockedApp">Diese App ist gerade gesperrt.</string>
@@ -813,7 +813,7 @@
     <string name="deviceAdminRevoked_requiredPhrase">Ich treffe gerade eine kurzfristige Entscheidung, die ich bereuen werde</string>
     <string name="deviceAdminRevoked_inputLabel">Satz eingeben</string>
     <string name="deviceAdminRevoked_continue">Verstanden, weiter</string>
-    <string name="deviceAdminRevoked_reenable_explanation">Mit Geräteadministrator-Rechten lässt sich dein Commitment schwerer umgehen. Aktiviere sie wieder, dann ist der Schutz wieder komplett.</string>
+    <string name="deviceAdminRevoked_reenable_explanation">Mit Geräteadministrator-Rechten lässt sich das Commitment-Passwort schwerer umgehen. Aktiviere sie wieder, dann ist der Schutz wieder komplett.</string>
     <string name="deviceAdminRevoked_disableRequestedWarning">Das Commitment-Passwort ist aktiv. Ohne Geräteadministrator lässt sich DetoxDroid leichter deinstallieren und umgehen.</string>
     <string name="accessibilityDisabledWarning_title">Bedienungshilfe wurde deaktiviert</string>
     <string name="accessibilityDisabledWarning_message">Die DetoxDroid-Bedienungshilfe wurde abgeschaltet, obwohl das Commitment-Passwort aktiv ist. Aktiviere sie wieder, damit deine Einstellungen weiter greifen.</string>
@@ -919,8 +919,8 @@
     <string name="usageStats_scrollIntensity_subtitle">Verbindet Scroll-Menge mit Scroll-Tempo</string>
     <string name="usageStats_scrollIntensity_score">Scroll-Intensität</string>
     <plurals name="usageStats_scrollIntensity_detail">
-        <item quantity="one">%1$d Scroll · %2$.1f/Min.</item>
-        <item quantity="other">%1$d Scrolls · %2$.1f/Min.</item>
+        <item quantity="one">%1$d-mal gescrollt · %2$.1f/Min.</item>
+        <item quantity="other">%1$d-mal gescrollt · %2$.1f/Min.</item>
     </plurals>
     <string name="usageStats_exclusions_title">Nicht mitgezählt</string>
     <string name="usageStats_exclusions_description">Die Bildschirmzeit misst, wie lange eine App zu sehen war, nicht, was du damit gemacht hast. Ein Schlaftracker, der die ganze Nacht läuft, sieht genauso aus wie ein Feed, durch den du die ganze Nacht gescrollt hast. Solche Apps kannst du hier rauslassen.</string>
@@ -981,7 +981,7 @@
         <item quantity="other">%1$02d:00 · %2$d Entsperrungen</item>
     </plurals>
     <string name="chart_spokenEntry">%1$s: %2$s</string>
-    <string name="chart_percent">%1$s %2$d%%</string>
+    <string name="chart_percent">%1$s %2$d %%</string>
     <!-- endregion -->
 
     <!-- region Onboarding -->
