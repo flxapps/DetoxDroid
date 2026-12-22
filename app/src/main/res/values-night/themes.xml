@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- dark at night from the first frame: the splash screen and the window behind the first
+         composition take their background from here, and would flash white otherwise -->
+    <style name="Theme.DetoxDroid" parent="android:Theme.Material.NoActionBar" />
+</resources>
