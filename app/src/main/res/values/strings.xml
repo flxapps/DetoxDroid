@@ -7,6 +7,9 @@
     <!-- region App & Services -->
     <!-- not named "app_name": that resource name is already taken by a library -->
     <string name="app_displayName" translatable="false">DetoxDroid</string>
+    <!-- The language of this file as a language tag, not a word to translate: a translation sets
+         its own ("de"). Lists and day names inside the strings are written in it. -->
+    <string name="app_stringsLanguage">en</string>
     <string name="app_quickSettingsTile">Pause DetoxDroid</string>
     <plurals name="app_quickSettingsTile_paused">
         <item quantity="one">DetoxDroid has been paused for %d minute.</item>

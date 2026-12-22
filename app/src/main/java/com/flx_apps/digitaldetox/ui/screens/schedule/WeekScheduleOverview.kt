@@ -37,6 +37,7 @@ import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.feature_types.isScheduled
 import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TimeOfDay
+import com.flx_apps.digitaldetox.util.textLocale
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -253,7 +254,7 @@ fun WeekScheduleOverview(
 /** What the schedule is doing right now, behind a dot that is filled while the feature runs. */
 @Composable
 private fun ScheduleStatusLine(status: ScheduleStatus, now: LocalDateTime) {
-    val locale = Locale.getDefault()
+    val locale = LocalContext.current.textLocale()
     val text = when (status) {
         ScheduleStatus.AlwaysActive -> stringResource(
             id = R.string.feature_settings_schedule_hint_activeAllTheTime

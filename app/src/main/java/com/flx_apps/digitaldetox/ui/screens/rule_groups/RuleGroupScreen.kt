@@ -126,6 +126,7 @@ import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.observeAsState
+import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.websites.Websites
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -696,7 +697,8 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
             Text(
                 text = if (until != null) {
                     stringResource(
-                        id = R.string.ruleGroups_status_offUntil, momentText(until, now, Locale.getDefault())
+                        id = R.string.ruleGroups_status_offUntil,
+                        momentText(until, now, LocalContext.current.textLocale())
                     )
                 } else {
                     stringResource(id = R.string.state_off)
