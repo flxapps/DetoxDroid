@@ -82,6 +82,7 @@ import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
 import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.DebugLog
+import com.flx_apps.digitaldetox.util.textLocale
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -404,7 +405,9 @@ private fun SwitchTile(
 @Composable
 private fun LanguageTile() {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
+    // the language the strings are in: a phone set to a language the app has no strings for
+    // shows it in English
+    val locale = remember(LocalConfiguration.current) { context.textLocale() }
     LinkTile(
         icon = Icons.Default.Language,
         title = stringResource(id = R.string.about_language),
