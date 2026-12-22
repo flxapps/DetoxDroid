@@ -723,6 +723,12 @@
     <string name="feature_disableApps_overlay_lockedWebsite">Diese Website ist gerade gesperrt.</string>
     <string name="feature_disableApps_overlay_goBack">Zurück</string>
 
+    <!-- a line over the app in front, ahead of its lock -->
+    <string name="feature_disableApps_headsUp">Vor einer Sperre warnen</string>
+    <string name="feature_disableApps_headsUp_description">Kurzer Hinweis 5 Minuten und 1 Minute, bevor die offene App oder Website gesperrt wird. So erwischt dich die Sperre nicht mitten in einer Nachricht.</string>
+    <!-- %1$s is the app or website, %2$s the time left, like "5 min" -->
+    <string name="feature_disableApps_headsUp_toast">%1$s wird in %2$s gesperrt</string>
+
     <!-- screen that holds an app back before it opens -->
     <string name="feature_disableApps_wait_title">Moment mal</string>
     <string name="feature_disableApps_wait_message">%1$s ist gleich so weit. Genug Zeit, es dir doch noch anders zu überlegen.</string>

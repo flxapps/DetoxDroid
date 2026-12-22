@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
-import com.flx_apps.digitaldetox.rules.BudgetWindow
 import com.flx_apps.digitaldetox.rules.GroupBudgets
+import com.flx_apps.digitaldetox.rules.LockForecast
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
 import com.flx_apps.digitaldetox.ui.screens.schedule.momentText
@@ -124,7 +124,7 @@ class GroupStatus(
                     (!group.hasBudget || GroupBudgets.isExhausted(group))
             val ownLift = if (ownLock) {
                 val scheduleEnd = (scheduleStatus(group.scheduleRules, now) as? ScheduleStatus.ActiveUntil)?.until
-                listOfNotNull(scheduleEnd, nextBudgetWindow(group, now)).minOrNull()
+                listOfNotNull(scheduleEnd, LockForecast.nextBudgetWindow(group, now)).minOrNull()
             } else {
                 null
             }
@@ -133,27 +133,6 @@ class GroupStatus(
             if (!ownLock) return brakeEnd
             return ownLift?.let { maxOf(it, brakeEnd) }
         }
-
-        /**
-         * When [group]'s budget starts over with nothing used, null without a budget. The window
-         * does not change at every moment [BudgetWindow.nextChangeAfter] names (a day's budget whose
-         * schedule runs past midnight goes on across it), so each one is checked.
-         */
-        private fun nextBudgetWindow(group: RuleGroup, now: LocalDateTime): LocalDateTime? {
-            if (!group.hasBudget) return null
-            val rules = group.scheduleRules
-            val current = BudgetWindow.startOf(rules, group.budgetPeriod, now)
-            var at = now
-            repeat(MAX_WINDOW_CANDIDATES) {
-                val next = BudgetWindow.nextChangeAfter(rules, group.budgetPeriod, at) ?: return null
-                if (BudgetWindow.startOf(rules, group.budgetPeriod, next) != current) return next
-                at = next
-            }
-            return null
-        }
-
-        /** Enough for every boundary of a week of rules, which then repeat. */
-        private const val MAX_WINDOW_CANDIDATES = 64
 
         /** A moment a lock lifts at, as the tail of "until …": "18:00", "Tue 10:00", "midnight". */
         fun liftText(context: Context, at: LocalDateTime, now: LocalDateTime): String =

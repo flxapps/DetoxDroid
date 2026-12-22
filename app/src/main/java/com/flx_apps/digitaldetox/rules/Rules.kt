@@ -41,6 +41,7 @@ object Rules {
      * most specific entry any group lists it under (or the page's own site under "every website
      * except"). An identity for waits, cooldowns and block screens, nothing more.
      * @param covering the groups whose schedule is open
+     * @param closed the groups that cover it too, but are outside their schedule
      * @param braked the groups a running brake makes gray or locks it for, whatever their
      * schedule; none without a brake
      * @param brake what a running brake does to it: the strictest [RuleGroup.brakeMode] of every
@@ -52,6 +53,7 @@ object Rules {
         val page: WebPage?,
         val subject: String,
         val covering: List<Coverage>,
+        val closed: List<Coverage>,
         val braked: List<Coverage>,
         val brake: BrakeMode,
     ) {
@@ -106,7 +108,7 @@ object Rules {
         // DetoxDroid holds the settings for everything else: a group that named it would lock the
         // user out of the one place where it can be undone
         if (app == ownPackage) {
-            return Foreground(app, page, app, emptyList(), emptyList(), BrakeMode.AS_USUAL)
+            return Foreground(app, page, app, emptyList(), emptyList(), emptyList(), BrakeMode.AS_USUAL)
         }
         val members = RuleGroups.enabled().mapNotNull { group ->
             val entry = if (page != null) {
@@ -116,7 +118,7 @@ object Rules {
             }
             if (group.appliesTo(entry)) Coverage(group, entry) else null
         }
-        val covering = members.filter { it.group.isActiveAt(now) }
+        val (covering, closed) = members.partition { it.group.isActiveAt(now) }
         val braking = EmergencyBrakeFeature.isBraking()
         val braked = if (braking) members.filter { it.group.brakeMode != BrakeMode.AS_USUAL } else emptyList()
         val brake = when {
@@ -131,7 +133,7 @@ object Rules {
         } else {
             app
         }
-        return Foreground(app, page, subject, covering, braked, brake)
+        return Foreground(app, page, subject, covering, closed, braked, brake)
     }
 
     /**
@@ -223,6 +225,26 @@ object Rules {
         if (waitMs > 0L) return LockDecision.Wait(waitMs)
         if (locking.isEmpty()) return LockDecision.NotCovered
         return LockDecision.Open(locking.mapNotNull { GroupBudgets.leftMs(it) }.minOrNull())
+    }
+
+    /**
+     * The first lock that takes hold on [subject] if it stays in front, of the groups that let it
+     * through for now: a budget that runs out, or a schedule that opens on a group which locks
+     * from its first minute. Null when nothing ahead locks it. A group whose schedule opens on a
+     * fresh budget is not looked at before it has opened.
+     */
+    fun upcomingLock(subject: String, now: LocalDateTime = RulesClock.now()): LockForecast.Upcoming? {
+        val foreground = foregroundOf(subject)
+        val nowMs = RulesClock.epochMsOf(now)
+        fun locks(coverage: Coverage) = coverage.group.locks &&
+                (Websites.isWebsite(coverage.entry) || coverage.group.canHoldBackApps)
+        val onBudget = foreground.covering.filter(::locks).mapNotNull { coverage ->
+            val leftMs = GroupBudgets.leftMs(coverage.group, nowMs) ?: return@mapNotNull null
+            LockForecast.onBudget(coverage.group, leftMs, now)
+        }
+        val onOpening = foreground.closed.filter { locks(it) && !it.group.hasBudget }
+            .mapNotNull { LockForecast.onOpening(it.group, now) }
+        return (onBudget + onOpening).minByOrNull { it.at }
     }
 
     /** What the gray step makes of [subject]. */

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.R
@@ -119,6 +120,14 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         key = stringPreferencesKey("${id}_disableAppsMode"),
         DisableAppsMode.BLOCK,
         dataTransformer = DataStorePropertyTransformer.EnumStorePropertyTransformer(DisableAppsMode::class.java)
+    )
+
+    /**
+     * Whether a lock that is about to take hold on what is in front is announced a few minutes
+     * ahead, see [LockHeadsUp].
+     */
+    var warnsBeforeLock: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_warnsBeforeLock"), true
     )
 
     /**
@@ -245,6 +254,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     override fun onPause(context: Context) {
         waitedForApps.clear()
+        LockHeadsUp.cancel()
         // nothing takes a block screen down while the feature is paused or has nothing left to
         // lock (a brake that ends), and it would stay over an app nothing locks any more
         if (blockScreenOver != null) {
@@ -317,6 +327,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onAppOpened(
         context: Context, packageName: String, accessibilityEvent: AccessibilityEvent
     ) {
+        // whatever was let through before is no longer what is in front, or is judged again
+        LockHeadsUp.cancel()
         val leaving = leavingWebsite
         leavingWebsite = null
         if (packageName == leaving) {
@@ -344,12 +356,15 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                         label = DetoxDroidAccessibilityService.instance?.currentWebsiteName()
                             ?.takeIf { Websites.isWebsite(packageName) }
                     )
+                } else {
+                    LockHeadsUp.watch(packageName)
                 }
             }
 
             is Rules.LockDecision.Open -> {
                 // the groups count the time and come back through reevaluateForeground when the
-                // budget runs out
+                // budget runs out; until then the lock is announced as it comes near
+                LockHeadsUp.watch(packageName)
             }
 
             is Rules.LockDecision.Locked -> enforceOn(context, packageName)
@@ -405,6 +420,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onScreenTurnedOff(context: Context?) {
         waitedForApps.clear()
         leavingWebsite = null
+        LockHeadsUp.cancel()
         releaseSuspendedAppsIfEntitled()
     }
 

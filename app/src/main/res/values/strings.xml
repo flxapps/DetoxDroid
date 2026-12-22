@@ -744,6 +744,12 @@
     <string name="feature_disableApps_overlay_lockedWebsite">This website is locked right now.</string>
     <string name="feature_disableApps_overlay_goBack">Go back</string>
 
+    <!-- a line over the app in front, ahead of its lock -->
+    <string name="feature_disableApps_headsUp">Warn before a lock</string>
+    <string name="feature_disableApps_headsUp_description">A short note 5 minutes and 1 minute before the app or website you have open locks, so the lock doesn\'t catch you mid-message.</string>
+    <!-- %1$s is the app or website, %2$s the time left, like "5 min" -->
+    <string name="feature_disableApps_headsUp_toast">%1$s locks in %2$s</string>
+
     <!-- screen that holds an app back before it opens -->
     <string name="feature_disableApps_wait_title">Hold on a second</string>
     <string name="feature_disableApps_wait_message">%1$s will be ready in a moment. Plenty of time to change your mind.</string>
