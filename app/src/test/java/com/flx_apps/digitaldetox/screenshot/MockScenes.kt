@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.screenshot
 
+import android.graphics.ColorMatrixColorFilter
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
@@ -40,10 +42,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.graphics.ColorMatrixColorFilter
+import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.util.toHrMinString
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Renders [content] into an offscreen layer and desaturates it with a saturation-0 colour matrix —
@@ -617,26 +626,29 @@ private fun EngagementStat(icon: androidx.compose.ui.graphics.vector.ImageVector
     }
 }
 
-// A calm, text-only home screen for the "minimal launcher" scene. Ordinary phone apps, no icons —
-// the opposite of the loud, colourful feed in the other scenes. First entry is highlighted as a
-// "favourite"; the rest recede so the whole screen reads as quiet.
-private val mockLauncherApps = listOf(
-    "Phone" to true,
-    "Messages" to true,
-    "Maps" to false,
-    "Camera" to false,
-    "Calendar" to false,
-    "Notes" to false,
-    "Settings" to false,
-)
+// A calm, text-only home screen for the "minimal launcher" scene. Ordinary phone apps, no icons,
+// the opposite of the loud, colourful feed in the other scenes. The names come from the locale's
+// strings_screenshot.xml, as the phone's own apps would be named in its language; the first two
+// are highlighted as favourites, the rest recede so the whole screen reads as quiet. Minutes are
+// today's time next to an app, which the widget shows for the apps used today.
+private const val mockLauncherFavourites = 2
+private val mockLauncherMinutesToday = mapOf(0 to 4, 1 to 23, 2 to 11)
+
+/** The day the mock home screen's clock shows, a Saturday. */
+private val mockLauncherDate = LocalDate.of(2026, 7, 18)
 
 /**
  * A minimal, text-only launcher home screen (no external assets): a soft twilight wallpaper, the
- * time, and a plain list of app names instead of a grid of colourful icons — DetoxDroid's Minimal
- * Launcher widget. Deliberately calm and low-contrast so it reads as the antidote to the busy feed.
+ * time, and a plain list of app names instead of a grid of colourful icons, which is DetoxDroid's
+ * launcher widget. Deliberately calm and low-contrast so it reads as the antidote to the busy feed.
  */
 @Composable
 fun MockMinimalLauncher(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val locale = Locale.getDefault()
+    val date = DateTimeFormatter.ofPattern(
+        DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale
+    ).format(mockLauncherDate)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -651,7 +663,7 @@ fun MockMinimalLauncher(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(64.dp))
         Text("9:41", color = Color(0xFFF3F0FA), fontSize = 60.sp, fontWeight = FontWeight.Light)
         Text(
-            "Saturday, 18 July",
+            date,
             color = Color(0xFFA99DC0),
             fontSize = 15.sp,
             fontWeight = FontWeight.Normal,
@@ -659,13 +671,25 @@ fun MockMinimalLauncher(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(56.dp))
         Column(verticalArrangement = Arrangement.spacedBy(30.dp)) {
-            mockLauncherApps.forEach { (name, favourite) ->
-                Text(
-                    text = name,
-                    color = if (favourite) Color(0xFFF3F0FA) else Color(0xFFBCB1D0),
-                    fontSize = 27.sp,
-                    fontWeight = if (favourite) FontWeight.SemiBold else FontWeight.Normal,
-                )
+            stringArrayResource(R.array.screenshot_8_apps).forEachIndexed { index, name ->
+                val favourite = index < mockLauncherFavourites
+                Row {
+                    Text(
+                        text = name,
+                        color = if (favourite) Color(0xFFF3F0FA) else Color(0xFFBCB1D0),
+                        fontSize = 27.sp,
+                        fontWeight = if (favourite) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    mockLauncherMinutesToday[index]?.let { minutes ->
+                        Text(
+                            text = minutes.minutes.toHrMinString(context),
+                            color = Color(0xFFA99DC0),
+                            fontSize = 14.sp,
+                            modifier = Modifier.alignByBaseline().padding(start = 8.dp),
+                        )
+                    }
+                }
             }
         }
     }

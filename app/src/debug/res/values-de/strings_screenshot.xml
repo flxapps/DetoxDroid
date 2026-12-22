@@ -26,4 +26,13 @@
 
     <string name="screenshot_8_title">Ein ruhigerer Startbildschirm.</string>
     <string name="screenshot_8_subtitle">Tausche das unruhige Icon-Raster gegen eine schlichte Textliste.</string>
+    <string-array name="screenshot_8_apps">
+        <item>Telefon</item>
+        <item>Nachrichten</item>
+        <item>Maps</item>
+        <item>Kamera</item>
+        <item>Kalender</item>
+        <item>Notizen</item>
+        <item>Einstellungen</item>
+    </string-array>
 </resources>

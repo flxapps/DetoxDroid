@@ -36,4 +36,16 @@
 
     <string name="screenshot_8_title">A calmer home screen.</string>
     <string name="screenshot_8_subtitle">Swap the busy icon grid for a quiet, text-only app list.</string>
+
+    <!-- The launcher scene of screenshot 8: the phone's own apps, named as the phone names them
+         in this language. -->
+    <string-array name="screenshot_8_apps">
+        <item>Phone</item>
+        <item>Messages</item>
+        <item>Maps</item>
+        <item>Camera</item>
+        <item>Calendar</item>
+        <item>Notes</item>
+        <item>Settings</item>
+    </string-array>
 </resources>

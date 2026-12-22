@@ -26,4 +26,13 @@
 
     <string name="screenshot_8_title">Una schermata Home più tranquilla.</string>
     <string name="screenshot_8_subtitle">Sostituisci la griglia di icone affollata con una sobria lista di app, solo testo.</string>
+    <string-array name="screenshot_8_apps">
+        <item>Telefono</item>
+        <item>Messaggi</item>
+        <item>Maps</item>
+        <item>Fotocamera</item>
+        <item>Calendario</item>
+        <item>Note</item>
+        <item>Impostazioni</item>
+    </string-array>
 </resources>

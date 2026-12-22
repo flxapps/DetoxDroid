@@ -336,6 +336,7 @@ class StoreScreenshotTest {
                 // Locale.getDefault() (e.g. the "≈ 1,2 ×" landmark multiplier) would still render
                 // en-US and put an English decimal point into a translated screenshot.
                 Locale.setDefault(Locale.forLanguageTag(locale.bcp47))
+                ScreenshotSeed.nameGroups(composeRule.activity)
                 block(locale)
             }
         } finally {

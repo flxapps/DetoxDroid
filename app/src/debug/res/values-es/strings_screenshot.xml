@@ -26,4 +26,13 @@
 
     <string name="screenshot_8_title">Una pantalla de inicio más tranquila.</string>
     <string name="screenshot_8_subtitle">Cambia la cuadrícula de iconos por una lista de apps sobria, solo texto.</string>
+    <string-array name="screenshot_8_apps">
+        <item>Teléfono</item>
+        <item>Mensajes</item>
+        <item>Maps</item>
+        <item>Cámara</item>
+        <item>Calendario</item>
+        <item>Notas</item>
+        <item>Ajustes</item>
+    </string-array>
 </resources>
