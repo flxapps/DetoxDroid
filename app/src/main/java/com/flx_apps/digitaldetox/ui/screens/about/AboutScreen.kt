@@ -1,7 +1,12 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -48,6 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -191,6 +198,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                 SectionHeader(settingsSection)
                 SettingsGroup {
                     ThemeTile()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LanguageTile()
                     SwitchTile(
                         icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.Notifications,
                         title = keepAliveTitle,
@@ -383,6 +391,32 @@ private fun SwitchTile(
         modifier = Modifier.toggleable(
             value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange
         )
+    )
+}
+
+/**
+ * The app's language, picked in the system's per-app language settings, which list every
+ * language the app ships. Those exist from Android 13 on.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageTile() {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    LinkTile(
+        icon = Icons.Default.Language,
+        title = stringResource(id = R.string.about_language),
+        subtitle = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) },
+        onClick = {
+            val app = Uri.fromParts("package", context.packageName, null)
+            // the app's system settings carry the language as well, where the page of its own
+            // is missing
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, app))
+            }.recoverCatching {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+            }
+        }
     )
 }
 
