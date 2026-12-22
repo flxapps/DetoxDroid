@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -354,10 +355,8 @@ internal fun ReliabilityStep(viewModel: OnboardingViewModel) {
             title = stringResource(id = R.string.reliability_keepAlive_title),
             subtitle = stringResource(id = R.string.reliability_keepAlive_subtitle),
             highlighted = keepAlive,
-            onClick = { viewModel.setKeepServiceAlive(!keepAlive) },
-            trailing = {
-                Switch(checked = keepAlive, onCheckedChange = { viewModel.setKeepServiceAlive(it) })
-            }
+            toggle = keepAlive to { viewModel.setKeepServiceAlive(it) },
+            trailing = { Switch(checked = keepAlive, onCheckedChange = null) }
         )
         PermissionTile(
             icon = Icons.Default.Warning,
@@ -405,7 +404,9 @@ private fun PermissionTile(
  * A card-styled tile for the onboarding steps: a leading icon in a tinted circle, a title and a
  * subtitle, and optional trailing content. Deliberately shaped like [PresetCard] so the permission
  * checklist and the budget row read as one coherent set of cards (rather than differently indented
- * list rows). [highlighted] gives a "done"/selected look; a null [onClick] makes it inert.
+ * list rows). [highlighted] gives a "done"/selected look; a null [onClick] makes it inert. With a
+ * [toggle] (its state and what changes it) the whole tile is a switch instead, with the one in
+ * [trailing] only showing the state.
  */
 @Composable
 private fun OnboardingTile(
@@ -415,6 +416,7 @@ private fun OnboardingTile(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
+    toggle: Pair<Boolean, (Boolean) -> Unit>? = null,
     onClick: (() -> Unit)? = null
 ) {
     Card(
@@ -422,7 +424,14 @@ private fun OnboardingTile(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .then(
-                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+                when {
+                    toggle != null -> Modifier.toggleable(
+                        value = toggle.first, role = Role.Switch, onValueChange = toggle.second
+                    )
+
+                    onClick != null -> Modifier.clickable(onClick = onClick)
+                    else -> Modifier
+                }
             ),
         border = if (highlighted) {
             BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)

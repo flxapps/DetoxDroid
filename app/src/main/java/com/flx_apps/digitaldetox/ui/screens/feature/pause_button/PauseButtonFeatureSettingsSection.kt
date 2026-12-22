@@ -4,11 +4,11 @@ import android.os.Build
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Accessibility
@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -133,15 +134,13 @@ private fun AffectedFeaturesDialog(viewModel: PauseButtonFeatureSettingsViewMode
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                viewModel.setFeatureAffectedByPause(feature.id, !affected)
-                            }
+                            .toggleable(value = affected, role = Role.Checkbox, onValueChange = {
+                                viewModel.setFeatureAffectedByPause(feature.id, it)
+                            })
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = affected, onCheckedChange = {
-                            viewModel.setFeatureAffectedByPause(feature.id, it)
-                        })
+                        Checkbox(checked = affected, onCheckedChange = null)
                         Text(
                             text = stringResource(id = feature.texts.title),
                             modifier = Modifier.padding(start = 8.dp),

@@ -25,6 +25,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
@@ -146,13 +148,18 @@ fun FeatureActivationSwitch(
     isSettingsLocked: Boolean = false
 ) {
     val context = LocalContext.current
+    // the switch sits in the app bar with nothing beside it to name it for a screen reader
+    val title = stringResource(id = featureViewModel.feature.texts.title)
+    val switchModifier = Modifier
+        .padding(end = 8.dp)
+        .semantics { contentDescription = title }
 
     // For CommitmentPasswordFeature we need special handling
     if (featureViewModel.feature.id == CommitmentPasswordFeatureId) {
         val cpViewModel: CommitmentPasswordViewModel = viewModel()
 
         Switch(
-            modifier = Modifier.padding(end = 8.dp),
+            modifier = switchModifier,
             checked = featureViewModel.featureIsActive.collectAsState().value,
             onCheckedChange = {
                 if (it) {
@@ -192,7 +199,7 @@ fun FeatureActivationSwitch(
             }
         )
     } else {
-        Switch(modifier = Modifier.padding(end = 8.dp),
+        Switch(modifier = switchModifier,
             enabled = !isSettingsLocked,
             checked = featureViewModel.featureIsActive.collectAsState().value,
             onCheckedChange = {

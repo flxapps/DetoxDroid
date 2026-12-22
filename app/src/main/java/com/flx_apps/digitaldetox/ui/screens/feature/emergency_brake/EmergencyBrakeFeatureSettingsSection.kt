@@ -517,8 +517,7 @@ private fun AutoPullTile(viewModel: EmergencyBrakeFeatureSettingsViewModel = vie
             )
         ),
         checked = viewModel.autoPull.collectAsState().value,
-        onCheckedChange = { viewModel.toggleAutoPull() },
-        onClick = { viewModel.toggleAutoPull() })
+        onCheckedChange = { viewModel.toggleAutoPull() })
 }
 
 @Composable

@@ -1,12 +1,12 @@
 package com.flx_apps.digitaldetox.ui.widgets.apps
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material3.Badge
@@ -21,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
@@ -47,9 +50,13 @@ fun AppSelectionListItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
+        // a row that toggles is one checkbox to a screen reader, named by the app, rather than a
+        // row and then a box of its own with no name
         modifier = modifier.then(
             if (rowClickTogglesSelection) {
-                Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }
+                Modifier.toggleable(
+                    value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange
+                )
             } else {
                 Modifier
             }
@@ -117,7 +124,12 @@ fun AppSelectionListItem(
                 Checkbox(
                     enabled = enabled,
                     checked = checked,
-                    onCheckedChange = onCheckedChange
+                    onCheckedChange = if (rowClickTogglesSelection) null else onCheckedChange,
+                    modifier = if (rowClickTogglesSelection) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { contentDescription = appName }
+                    }
                 )
             }
         },
