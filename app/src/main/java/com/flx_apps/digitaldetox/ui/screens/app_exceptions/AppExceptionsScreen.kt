@@ -77,7 +77,9 @@ fun ManageAppExceptionsScreen(
     featureId: String,
     appExceptionsViewModel: AppExceptionsViewModel = AppExceptionsViewModel.withFeatureId(featureId),
 ) {
-    var showSearchBar by remember { mutableStateOf(false) }
+    // saved with the screen, as the query in the view model is: a rotation must not hide the bar
+    // and leave the list filtered with nothing saying why
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
     PasswordLockGate(featureId = featureId, showBanner = false) {
         val settingsLocked = LocalSettingsLocked.current
