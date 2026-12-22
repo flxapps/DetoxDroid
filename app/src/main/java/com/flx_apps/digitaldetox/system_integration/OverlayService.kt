@@ -42,6 +42,19 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
          * foreground to the overlay service via an intent.
          */
         const val EXTRA_RUNNING_APP_PACKAGE_NAME: String = "runningAppPackageName"
+
+        /**
+         * Starts the overlay service [intent] names, and says whether the system let it. From
+         * Android 12 on, a service cannot be started while the app counts as in the background,
+         * which the accessibility service does whenever the screen is not fully on, and the
+         * exception would take the whole service down with it.
+         */
+        fun start(context: Context, intent: Intent): Boolean = try {
+            context.startService(intent) != null
+        } catch (e: IllegalStateException) {
+            Timber.w(e, "Could not start %s", intent.component?.shortClassName)
+            false
+        }
     }
 
     private lateinit var savedStateRegistryController: SavedStateRegistryController

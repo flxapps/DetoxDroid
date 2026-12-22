@@ -392,9 +392,11 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     private fun showBlockScreen(context: Context, packageName: String) {
         blockScreenOver = packageName
-        context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
+        val intent = Intent(context, AppDisabledOverlayService::class.java).apply {
             putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-        })
+        }
+        // refused while the phone is not fully awake: out of the locked app all the same
+        if (!OverlayService.start(context, intent)) onBlockScreenGone(wasShown = false)
     }
 
     /**

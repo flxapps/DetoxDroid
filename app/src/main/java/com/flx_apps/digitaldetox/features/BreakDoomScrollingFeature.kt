@@ -609,15 +609,15 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         mode: BreakScreenMode,
         contextText: String? = null
     ) {
-        lastBreakScreenMs[packageName] = SystemClock.elapsedRealtime()
-        context.startService(
-            Intent(
-                context, BreakDoomScrollingOverlayService::class.java
-            ).apply {
-                putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-                putExtra(BreakDoomScrollingOverlayService.EXTRA_MODE, mode.name)
-                putExtra(BreakDoomScrollingOverlayService.EXTRA_CONTEXT_TEXT, contextText)
-            })
+        val intent = Intent(context, BreakDoomScrollingOverlayService::class.java).apply {
+            putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
+            putExtra(BreakDoomScrollingOverlayService.EXTRA_MODE, mode.name)
+            putExtra(BreakDoomScrollingOverlayService.EXTRA_CONTEXT_TEXT, contextText)
+        }
+        // a screen the system refused to start is not throttled, so the next scroll tries again
+        if (OverlayService.start(context, intent)) {
+            lastBreakScreenMs[packageName] = SystemClock.elapsedRealtime()
+        }
     }
 
     /** How often the cooldown screen may re-open per app. */
