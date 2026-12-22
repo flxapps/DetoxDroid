@@ -271,7 +271,9 @@ private fun StartStopActionButton(
                         id = R.drawable.ic_stop
                     ) else painterResource(
                         id = R.drawable.ic_start
-                    ), contentDescription = "Run/Stop DetoxDroid"
+                    ),
+                    // the button's own text says it
+                    contentDescription = null
                 )
             }
         },
