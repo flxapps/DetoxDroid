@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -1208,12 +1209,15 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
             }
             return@GroupCard
         }
+        // the bar, its hours and the day dots draw what the line above says in words, which is
+        // what a screen reader gets: seven narrow letters with no state would say less
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 14.dp)
                 .height(24.dp)
+                .clearAndSetSemantics {}
         ) {
             (0 until 24).forEach { hour ->
                 val active = todayRanges.any { it.first < (hour + 1) * 60 && it.last >= hour * 60 }
@@ -1228,7 +1232,8 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
         }
         Row(modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)) {
+            .padding(top = 4.dp)
+            .clearAndSetSemantics {}) {
             listOf(0, 12, 24).forEachIndexed { index, hour ->
                 Text(
                     text = hourLabel(hour, locale, TimeOfDay.is24Hour(context)),
@@ -1245,7 +1250,9 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .clearAndSetSemantics {}
         ) {
             orderedWeekDays(locale).forEach { day ->
                 val active = rules.isEmpty() || activeMinutes(rules, day).isNotEmpty()
