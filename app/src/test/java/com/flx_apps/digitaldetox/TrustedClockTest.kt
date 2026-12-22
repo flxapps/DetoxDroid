@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox
 import android.content.Intent
 import android.os.Looper
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import com.flx_apps.digitaldetox.system_integration.ClockChangedReceiver
 import com.flx_apps.digitaldetox.util.TrustedClock
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,6 +28,7 @@ class TrustedClockTest {
 
     private val context get() = RuntimeEnvironment.getApplication()
     private val realClocks = Triple(TrustedClock.wallMs, TrustedClock.elapsedMs, TrustedClock.bootCount)
+    private val realReceiverRunner = ClockChangedReceiver.runInBackground
 
     private var wall = 1_800_000_000_000L
     private var elapsed = 60_000L
@@ -38,6 +40,7 @@ class TrustedClockTest {
         TrustedClock.wallMs = { wall }
         TrustedClock.elapsedMs = { elapsed }
         TrustedClock.bootCount = { boot }
+        ClockChangedReceiver.runInBackground = { it() }
         TrustedClock.sync()
     }
 
@@ -47,6 +50,7 @@ class TrustedClockTest {
         TrustedClock.wallMs = realClocks.first
         TrustedClock.elapsedMs = realClocks.second
         TrustedClock.bootCount = realClocks.third
+        ClockChangedReceiver.runInBackground = realReceiverRunner
     }
 
     private fun pass(ms: Long) {
