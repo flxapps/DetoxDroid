@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.flx_apps.digitaldetox.MainActivity
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
@@ -27,7 +26,7 @@ import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 @Composable
 fun OpenScheduleTile(
     featureViewModel: FeatureViewModel = viewModel(),
-    navViewModel: NavViewModel = viewModel(viewModelStoreOwner = LocalContext.current as MainActivity)
+    navViewModel: NavViewModel = NavViewModel.navViewModel()
 ) {
     val context = LocalContext.current
     val rules = (featureViewModel.feature as SupportsScheduleFeature).scheduleRules
