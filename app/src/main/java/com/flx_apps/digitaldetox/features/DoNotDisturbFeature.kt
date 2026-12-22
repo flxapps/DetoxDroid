@@ -4,7 +4,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.feature_types.Feature
 import com.flx_apps.digitaldetox.feature_types.FeatureTexts
 import com.flx_apps.digitaldetox.feature_types.LockableFeature
@@ -35,29 +38,49 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
     override val settingsContent: @Composable () -> Unit = { DoNotDisturbFeatureSettingsSection() }
 
     /**
-     * The interruption filter that was active before the feature enabled zen mode, so [onPause]
-     * can restore exactly what the user had (e.g. "alarms only" instead of blindly "all").
+     * The interruption filter that was active before the feature switched Do Not Disturb on, so
+     * [onPause] can restore exactly what the user had (e.g. "alarms only" instead of blindly "all").
+     * Kept on disk with [zenApplied]: after a restart inside the window, the filter in place is the
+     * one the feature set itself, and remembering that one would leave Do Not Disturb on for good.
      */
-    private var previousInterruptionFilter: Int = NotificationManager.INTERRUPTION_FILTER_ALL
+    private var filterBeforeZen: Int by DataStoreProperty(
+        intPreferencesKey("${id}_zenFilterBefore"), NotificationManager.INTERRUPTION_FILTER_ALL
+    )
+
+    /** Whether the feature switched Do Not Disturb on and still owes [filterBeforeZen] back. */
+    private var zenApplied: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_zenApplied"), false
+    )
 
     /**
-     * On start, we save the current interruption filter and then enable the zen mode.
+     * On start, we save the current interruption filter, unless the feature set it itself, and
+     * then enable the zen mode.
      */
     override fun onStart(context: Context) {
-        val notificationManager: NotificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        previousInterruptionFilter = notificationManager.currentInterruptionFilter.takeIf {
-            it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
-        } ?: NotificationManager.INTERRUPTION_FILTER_ALL
+        if (!zenApplied) {
+            filterBeforeZen = notificationManager(context).currentInterruptionFilter.takeIf {
+                it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            } ?: NotificationManager.INTERRUPTION_FILTER_ALL
+        }
         setZenMode(context, enabled = true, forceSetting = true)
     }
 
     /**
      * On pause, we restore the interruption filter that was active before the feature started.
+     * Nothing to do when the feature never switched Do Not Disturb on.
      */
     override fun onPause(context: Context) {
+        if (!zenApplied) return
         setZenMode(context, enabled = false, forceSetting = true)
+        // with the access taken away, the filter is the user's own again either way
+        zenApplied = false
     }
+
+    /**
+     * Hands back a Do Not Disturb that the feature switched on in a window that closed while
+     * DetoxDroid was not running, so nothing was there to stop it.
+     */
+    fun restoreIfStopped(context: Context) = onPause(context)
 
     /**
      * We use [onAppOpened] to enable the zen mode frequently, as the user might have disabled it
@@ -73,12 +96,10 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
      * Sets the zen mode to the given value. Disabling restores the filter saved in [onStart].
      * Returns whether the filter was set.
      */
-    @JvmStatic
-    fun setZenMode(
+    private fun setZenMode(
         context: Context, enabled: Boolean, forceSetting: Boolean = false
     ): Boolean {
-        val notificationManager: NotificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = notificationManager(context)
         // Query the real system state to avoid stale cache drift
         val actuallyEnabled =
             notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
@@ -93,14 +114,18 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
         return try {
             notificationManager.setInterruptionFilter(
                 if (enabled) NotificationManager.INTERRUPTION_FILTER_PRIORITY
-                else previousInterruptionFilter
+                else filterBeforeZen
             )
+            if (enabled) zenApplied = true
             true
         } catch (e: SecurityException) {
             Timber.w(e, "Do Not Disturb access refused")
             false
         }
     }
+
+    private fun notificationManager(context: Context) =
+        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     /**
      * Checks whether the user has granted the app the permission to change the zen mode.

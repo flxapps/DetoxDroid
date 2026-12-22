@@ -30,6 +30,7 @@ import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
@@ -390,8 +391,6 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
         // Reload before starting anything, so the periodic reload cannot take a feature that is
         // being started here for one whose schedule just opened and start it a second time.
-        // onStart is not idempotent everywhere: DoNotDisturbFeature remembers the interruption
-        // filter it finds, and a second run would remember its own.
         FeaturesProvider.reloadActiveFeatures()
         FeaturesProvider.activeFeatures.forEach { it.onStart(this) }
         EmergencyBrakeFeature.reapply(this)
@@ -403,6 +402,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             runCatching { GrayscaleAppsFeature.restoreSystemFilters(this) }.onFailure {
                 Timber.w(it, "Could not restore the display filters on service start")
             }
+        }
+        // the same for a Do Not Disturb whose window closed while the service was down
+        if (!FeaturesProvider.activeFeatures.contains(DoNotDisturbFeature)) {
+            runCatching { DoNotDisturbFeature.restoreIfStopped(this) }
         }
         updateState()
 
