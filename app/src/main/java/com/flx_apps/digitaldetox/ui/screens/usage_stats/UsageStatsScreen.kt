@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.premium.PremiumManager
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
@@ -58,7 +60,7 @@ import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
-import com.flx_apps.digitaldetox.util.UsageAccessUtil
+import com.flx_apps.digitaldetox.util.observeAsState
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -102,7 +104,16 @@ fun UsageStatsScreen(
         else state.topWebsites.sortedByDescending { it.totalTimeMs }
     }
 
-    LaunchedEffect(Unit) { viewModel.refresh(force = true) }
+    // read on the way in, and again on every return: from granting usage access, for one. Only the
+    // first read takes a fresh snapshot of today whatever the throttle says.
+    val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
+    var loadedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(lifecycleState) {
+        if (lifecycleState == Lifecycle.Event.ON_RESUME) {
+            viewModel.refresh(force = !loadedOnce)
+            loadedOnce = true
+        }
+    }
     // a link from the widget names an app, whose details open once the numbers have it
     LaunchedEffect(state.topApps) {
         val packageName = appToOpen ?: return@LaunchedEffect
@@ -157,14 +168,14 @@ fun UsageStatsScreen(
             )
         }
     ) { padding ->
+        // padded as a whole, so the indicator comes down below the app bar rather than behind it
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.refresh(force = true) }
+            onRefresh = { viewModel.refresh(force = true, pulled = true) },
+            modifier = Modifier.padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -219,7 +230,7 @@ fun UsageStatsScreen(
                     }
                 }
 
-                if (state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
+                if (state.hasLoaded && state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
                     item {
                         ElevatedCard(
                             shape = CARD_SHAPE,
@@ -346,13 +357,12 @@ fun UsageStatsScreen(
                     }
                 }
 
-                if (listTab == AppListTab.APPS && state.topApps.isEmpty()) {
+                if (listTab == AppListTab.APPS && state.hasLoaded && state.topApps.isEmpty()) {
                     item {
                         // An empty period is not a missing permission: a user who has granted usage
                         // access and simply has no data yet should not be sent to a settings page
-                        // that already says yes.
-                        val hasUsageAccess =
-                            remember { UsageAccessUtil.hasUsageAccess(context) }
+                        // that already says yes. Read with the numbers, so again after each return.
+                        val hasUsageAccess = !state.isSelfMeasured
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

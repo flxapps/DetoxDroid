@@ -88,7 +88,10 @@ data class UsageStatsUiState(
     val weekdayAverages: FloatArray = FloatArray(7),
     val detoxImpact: DetoxImpactData? = null,
     val selectedDay: LocalDate? = null,
+    /** Whether a pull to refresh is being answered; the loads the screen starts itself don't spin. */
     val isRefreshing: Boolean = false,
+    /** Whether the numbers have been read once: before that, empty lists mean nothing yet. */
+    val hasLoaded: Boolean = false,
     /** Number of calendar days in the selected period (1 for [TimeFrame.TODAY]). */
     val effectiveDays: Int = 1,
     /** Total physical scroll distance in the period (the "scroll odometer"). */
