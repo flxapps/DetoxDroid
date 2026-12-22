@@ -170,7 +170,7 @@
     <string name="websites_section_yours">Deine Websites</string>
     <string name="websites_section_yours_empty">Noch keine. Eine Website zählt mit allem, was dazugehört, auch mit ihren Subdomains. Mit Pfad, etwa youtube.com/shorts, zählt nur dieser Teil.</string>
     <string name="websites_section_collections">Fertige Listen</string>
-    <string name="websites_collection_social">Soziale Medien</string>
+    <string name="websites_collection_social">Social Media</string>
     <string name="websites_collection_video">Video und Streaming</string>
     <string name="websites_collection_shopping">Shopping</string>
     <string name="websites_collection_dating">Dating</string>
@@ -369,7 +369,7 @@
     </plurals>
     <string name="ruleGroups_before_wait">Vor jedem Öffnen heißt es erst mal {wait} warten.</string>
     <string name="ruleGroups_before_grayAlways">Die ganze Zeit grau.</string>
-    <string name="ruleGroups_before_scroll">Doomscrolling bekommt nach {scroll} eine Pause.</string>
+    <string name="ruleGroups_before_scroll">Nach {scroll} Doomscrolling gibt es eine Pause.</string>
     <plurals name="ruleGroups_after_lock">
         <item quantity="one">Danach ist es gesperrt.</item>
         <item quantity="other">Danach sind sie gesperrt.</item>
@@ -615,7 +615,7 @@
     <string name="feature_brake_status_on">Die Notbremse läuft bis %s. So lange sind die Einstellungen gesperrt.</string>
     <string name="feature_brake_status_ending">Du wolltest früher raus. Um %s ist die Notbremse vorbei.</string>
     <string name="feature_brake_duration">Wie lange</string>
-    <string name="feature_brake_duration_other">Andere…</string>
+    <string name="feature_brake_duration_other">Andere …</string>
     <string name="feature_brake_pull">Notbremse ziehen</string>
     <string name="feature_brake_extendBy">Um %s verlängern</string>
     <string name="feature_brake_undo">Zurücknehmen</string>
@@ -1044,7 +1044,7 @@
     </plurals>
     <string name="onboarding_done_summary_scrollBreaksPending">Scroll-Pausen sind eingerichtet. Es fehlt nur noch die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="onboarding_done_summary_grayscale">Graustufen nach %s täglicher Nutzung</string>
-    <string name="onboarding_done_summary_grayscaleFilter">Ablenkende Apps werden nach %s täglicher Nutzung stumpf und unscharf. Echte Graustufen brauchen noch einen einmaligen Schritt.</string>
+    <string name="onboarding_done_summary_grayscaleFilter">Ablenkende Apps werden nach %s täglicher Nutzung blass und unscharf. Echte Graustufen brauchen noch einen einmaligen Schritt.</string>
     <string name="onboarding_done_summary_blocking">Apps gesperrt nach %s täglicher Nutzung</string>
     <string name="onboarding_done_summary_blockingPending">Die App-Sperre ist eingerichtet. Ihr fehlt nur noch die Berechtigung „Über anderen Apps einblenden“.</string>
     <string name="onboarding_done_summary_accessibilityPending">Die Bedienungshilfe von DetoxDroid läuft noch nicht. Du kannst sie über den Startbildschirm starten.</string>
