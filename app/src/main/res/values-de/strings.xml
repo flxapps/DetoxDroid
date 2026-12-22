@@ -887,15 +887,8 @@
     <string name="usageStats_unlocks_short">Entsperrungen</string>
     <string name="usageStats_appDetails">Details</string>
     <string name="usageStats_quickActions">Schnellaktionen</string>
-    <string name="usageStats_noActiveFeatures">Nichts zu verwalten, es ist keine Funktion an</string>
     <string name="usageStats_lockedByBrake">Nichts zu verwalten, solange die Notbremse läuft, also bis %s</string>
     <string name="usageStats_lockedByPassword">Nichts zu verwalten, solange dein Commitment-Passwort diese Einstellungen sperrt</string>
-    <string name="usageStats_addGrayscale">Zu Graustufen hinzufügen</string>
-    <string name="usageStats_removeGrayscale">Aus Graustufen entfernen</string>
-    <string name="usageStats_addScrollGuard">Scroll-Schutz hinzufügen</string>
-    <string name="usageStats_removeScrollGuard">Scroll-Schutz entfernen</string>
-    <string name="usageStats_disableApp">App deaktivieren</string>
-    <string name="usageStats_enableApp">App aktivieren</string>
     <string name="usageStats_noData">Keine Daten für diesen Zeitraum</string>
     <string name="usageStats_screenTime">Bildschirmzeit</string>
     <string name="usageStats_trend7d">7-Tage-Trend</string>
@@ -934,8 +927,6 @@
     <string name="usageStats_visits_short">Besuche</string>
     <string name="usageStats_avgVisit">Ø Besuch</string>
     <string name="usageStats_sort_visits">Nach Besuchen</string>
-    <string name="usageStats_blockSite">Website sperren</string>
-    <string name="usageStats_unblockSite">Website freigeben</string>
     <string name="usageStats_perspective">Zum Vergleich</string>
     <string name="usageStats_perspective_subtitle">Dieselben Zahlen, greifbar gemacht</string>
     <string name="usageStats_perspective_footer">Ohne Wertung. So lässt sich Zeit halt leichter greifen.</string>

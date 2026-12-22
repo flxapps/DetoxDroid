@@ -914,15 +914,8 @@
     <string name="usageStats_unlocks_short">unlocks</string>
     <string name="usageStats_appDetails">Details</string>
     <string name="usageStats_quickActions">Quick actions</string>
-    <string name="usageStats_noActiveFeatures">Nothing to manage, no feature is active</string>
     <string name="usageStats_lockedByBrake">Nothing to manage while the brake is on, until %s</string>
     <string name="usageStats_lockedByPassword">Nothing to manage while your commitment password locks these settings</string>
-    <string name="usageStats_addGrayscale">Add to grayscale</string>
-    <string name="usageStats_removeGrayscale">Remove from grayscale</string>
-    <string name="usageStats_addScrollGuard">Add scroll guard</string>
-    <string name="usageStats_removeScrollGuard">Remove scroll guard</string>
-    <string name="usageStats_disableApp">Disable app</string>
-    <string name="usageStats_enableApp">Enable app</string>
     <string name="usageStats_noData">No data for this period</string>
     <string name="usageStats_screenTime">Screen time</string>
     <string name="usageStats_trend7d">7-day trend</string>
@@ -961,8 +954,6 @@
     <string name="usageStats_visits_short">visits</string>
     <string name="usageStats_avgVisit">avg visit</string>
     <string name="usageStats_sort_visits">By visits</string>
-    <string name="usageStats_blockSite">Block site</string>
-    <string name="usageStats_unblockSite">Unblock site</string>
     <string name="usageStats_perspective">In perspective</string>
     <string name="usageStats_perspective_subtitle">The same numbers, made tangible</string>
     <string name="usageStats_perspective_footer">No judgement. Time is just easier to feel this way.</string>
