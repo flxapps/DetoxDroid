@@ -24,7 +24,9 @@ object LockForecast {
      * budget to go, or null when the budget does not run out this time, see [budgetRunsOutAt].
      */
     fun onBudget(group: RuleGroup, leftMs: Long, now: LocalDateTime): Upcoming? {
-        val at = budgetRunsOutAt(group.scheduleRules, group.budgetPeriod, leftMs, now) ?: return null
+        val at = budgetRunsOutAt(
+            group.scheduleRules, group.budgetPeriod, leftMs, now, group.budgetHours
+        ) ?: return null
         return Upcoming(group, at, nextBudgetWindow(group, now))
     }
 
@@ -40,18 +42,26 @@ object LockForecast {
      * does.
      */
     fun nextBudgetWindow(group: RuleGroup, now: LocalDateTime): LocalDateTime? =
-        if (group.hasBudget) nextBudgetWindow(group.scheduleRules, group.budgetPeriod, now) else null
+        if (group.hasBudget) {
+            nextBudgetWindow(group.scheduleRules, group.budgetPeriod, now, group.budgetHours)
+        } else {
+            null
+        }
 
     /**
      * When a budget with [leftMs] to go is used up by something that stays in front from [now],
      * or null when it does not get that far: the budget starts over first, or the schedule closes
-     * and takes the lock with it.
+     * and takes the lock with it. [hours] is how long an hourly window lasts.
      */
     fun budgetRunsOutAt(
-        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, leftMs: Long, now: LocalDateTime
+        rules: Collection<FeatureScheduleRule>,
+        period: BudgetPeriod,
+        leftMs: Long,
+        now: LocalDateTime,
+        hours: Int = 1,
     ): LocalDateTime? {
         val at = now.plus(leftMs, ChronoUnit.MILLIS)
-        val over = listOfNotNull(nextBudgetWindow(rules, period, now), closesAt(rules, now)).minOrNull()
+        val over = listOfNotNull(nextBudgetWindow(rules, period, now, hours), closesAt(rules, now)).minOrNull()
         return at.takeIf { over == null || it.isBefore(over) }
     }
 
@@ -86,13 +96,13 @@ object LockForecast {
      * budget whose schedule runs past midnight goes on across it), so each one is checked.
      */
     private fun nextBudgetWindow(
-        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime
+        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime, hours: Int
     ): LocalDateTime? {
-        val current = BudgetWindow.startOf(rules, period, now)
+        val current = BudgetWindow.startOf(rules, period, now, hours)
         var at = now
         repeat(MAX_WINDOW_CANDIDATES) {
-            val next = BudgetWindow.nextChangeAfter(rules, period, at) ?: return null
-            if (BudgetWindow.startOf(rules, period, next) != current) return next
+            val next = BudgetWindow.nextChangeAfter(rules, period, at, hours) ?: return null
+            if (BudgetWindow.startOf(rules, period, next, hours) != current) return next
             at = next
         }
         return null

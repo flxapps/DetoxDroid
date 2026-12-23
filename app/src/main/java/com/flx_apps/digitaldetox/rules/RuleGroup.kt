@@ -235,6 +235,7 @@ class RuleGroup internal constructor(val id: GroupId) :
         other.isEnabled = isEnabled
         other.budgetMs = budgetMs
         other.budgetPeriod = budgetPeriod
+        other.budgetHours = budgetHours
         other.waitBeforeOpeningMs = waitBeforeOpeningMs
         other.grayAfterMs = grayAfterMs
         other.scrollBreakAfterMs = scrollBreakAfterMs
