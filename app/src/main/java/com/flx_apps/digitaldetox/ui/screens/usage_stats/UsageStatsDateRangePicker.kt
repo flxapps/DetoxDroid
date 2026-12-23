@@ -63,6 +63,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** A typed date or its pattern without spaces, direction marks and a closing dot, see the picker. */
+private fun String.withoutDateFiller(): String =
+    filterNot { it.isWhitespace() || it in "\u200E\u200F\u061C" }.trimEnd('.')
+
 /** How far back the calendar reaches at most (history retention is shorter anyway). */
 private const val MAX_MONTHS_BACK = 23L
 
@@ -91,12 +95,19 @@ fun UsageStatsDateRangePicker(
     var startText by remember { mutableStateOf("") }
     var endText by remember { mutableStateOf("") }
 
-    // one or two digits for the day and the month, and the ISO order as well
-    fun parseInputDate(text: String): LocalDate? =
-        listOf(inputFormat.replace("dd", "d").replace("MM", "M"), "yyyy-M-d")
-            .firstNotNullOfOrNull { pattern ->
-                runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern(pattern)) }.getOrNull()
-            }
+    // one or two digits for the day and the month, then the usual orders with other separators,
+    // and the ISO one. What a phone writes around the numbers besides a separator (spaces, a
+    // closing dot, the marks that keep digits in order in a right-to-left language) is left out of
+    // the pattern and of what was typed alike, since nobody types it the same way
+    fun parseInputDate(text: String): LocalDate? {
+        val typed = text.withoutDateFiller()
+        return listOf(
+            inputFormat.withoutDateFiller().replace("dd", "d").replace("MM", "M"),
+            "d.M.yyyy", "d/M/yyyy", "d-M-yyyy", "yyyy-M-d"
+        ).distinct().firstNotNullOfOrNull { pattern ->
+            runCatching { LocalDate.parse(typed, DateTimeFormatter.ofPattern(pattern)) }.getOrNull()
+        }
+    }
 
     // only days the calendar would offer: none in the future, none before the records start
     fun LocalDate.isSelectable(): Boolean =
