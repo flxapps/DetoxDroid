@@ -208,24 +208,31 @@ object Rules {
      * whatever its steps, schedule and budget say.
      */
     fun lockDecision(subject: String): LockDecision {
-        val foreground = foregroundOf(subject)
-        foreground.braked.firstOrNull { it.group.brakeMode == BrakeMode.LOCK }?.let {
-            return LockDecision.Locked(it.group)
-        }
-        val holding = foreground.covering
-            .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
-            .map { it.group }
+        lockingGroups(subject).firstOrNull()?.let { return LockDecision.Locked(it) }
+        val holding = holdingGroups(foregroundOf(subject))
         val locking = holding.filter { it.locks }
-        if (locking.isNotEmpty()) {
-            locking.firstOrNull { !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
-                return LockDecision.Locked(it)
-            }
-        }
         val waitMs = holding.filter { it.waits }.maxOfOrNull { it.waitBeforeOpeningMs } ?: 0L
         if (waitMs > 0L) return LockDecision.Wait(waitMs)
         if (locking.isEmpty()) return LockDecision.NotCovered
         return LockDecision.Open(locking.mapNotNull { GroupBudgets.leftMs(it) }.minOrNull())
     }
+
+    /**
+     * Every group that keeps [subject] locked right now, a brake's first, the way [lockDecision]
+     * weighs them.
+     */
+    fun lockingGroups(subject: String): List<RuleGroup> {
+        val foreground = foregroundOf(subject)
+        val braked = foreground.braked.filter { it.group.brakeMode == BrakeMode.LOCK }.map { it.group }
+        val own = holdingGroups(foreground)
+            .filter { it.locks && (!it.hasBudget || GroupBudgets.isExhausted(it)) }
+        return (braked + own).distinct()
+    }
+
+    /** The groups covering [foreground] that can hold it back, see [lockDecision]. */
+    private fun holdingGroups(foreground: Foreground): List<RuleGroup> = foreground.covering
+        .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
+        .map { it.group }
 
     /**
      * The first lock that takes hold on [subject] if it stays in front, of the groups that let it

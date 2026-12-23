@@ -20,6 +20,10 @@ import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.ui.widgets.InterventionPrimaryButton
 import com.flx_apps.digitaldetox.ui.widgets.InterventionScreen
 import com.flx_apps.digitaldetox.util.RulesClock
+import com.flx_apps.digitaldetox.util.TimeOfDay
+import com.flx_apps.digitaldetox.util.textLocale
+import java.time.LocalDateTime
+import java.time.format.TextStyle
 
 class AppDisabledOverlayService : OverlayService(OverlayContent { AppDisabledOverlay() }) {
     companion object {
@@ -75,13 +79,18 @@ fun AppDisabledOverlay() {
 
 /**
  * The title and the message for [subject]: whose lock it is, why it holds (the budget, the schedule
- * or the brake), and when it lifts. Generic when no group locks it any more, which can happen
- * between the decision and the screen coming up.
+ * or the brake), and when it lifts. Where several groups lock it, the one that holds on longest
+ * speaks, since only its end frees the app. Generic when no group locks it any more, which can
+ * happen between the decision and the screen coming up.
  */
 private fun blockTexts(context: Context, subject: String, overWebsite: Boolean): Pair<String, String> {
-    val decision = runCatching { Rules.lockDecision(subject) }.getOrNull()
-    val group = (decision as? Rules.LockDecision.Locked)?.group ?: return lockedTexts(context, overWebsite)
     val now = RulesClock.now()
+    val lifts = runCatching { Rules.lockingGroups(subject) }.getOrDefault(emptyList())
+        .map { it to GroupStatus.lockLiftsAt(it, now) }
+    // a lock that never lifts by itself outlasts every other
+    val (group, liftsAt) = lifts.firstOrNull { it.second == null }
+        ?: lifts.maxByOrNull { it.second!! }
+        ?: return lockedTexts(context, overWebsite)
     val name = GroupTexts.name(context, group)
     val braked = EmergencyBrakeFeature.isBraking() && group.brakeMode == BrakeMode.LOCK
     val (titleRes, reason) = when {
@@ -94,10 +103,29 @@ private fun blockTexts(context: Context, subject: String, overWebsite: Boolean):
         else -> R.string.feature_disableApps_overlay_title_notNow to
                 context.getString(R.string.feature_disableApps_overlay_locked, name)
     }
-    val lift = GroupStatus.lockLiftsAt(group, now)?.let {
-        context.getString(R.string.feature_disableApps_overlay_until, GroupStatus.liftText(context, it, now))
-    }
+    val lift = liftsAt?.let { liftSentence(context, it, now) }
     return context.getString(titleRes) to listOfNotNull(reason, lift).joinToString(" ")
+}
+
+/**
+ * When the lock lifts, as a sentence of its own: "Unlocks at 18:00.", "Unlocks tomorrow at 7:00.",
+ * "Unlocks on Tuesday at 10:00." A lock lasts a week at most, so the day's name is enough.
+ */
+private fun liftSentence(context: Context, at: LocalDateTime, now: LocalDateTime): String {
+    val days = at.toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay()
+    val time = TimeOfDay.format(at, context)
+    return when {
+        days <= 0L || at == now.toLocalDate().plusDays(1).atStartOfDay() -> context.getString(
+            R.string.feature_disableApps_overlay_until, GroupStatus.liftText(context, at, now)
+        )
+
+        days == 1L -> context.getString(R.string.feature_disableApps_overlay_untilTomorrow, time)
+        else -> context.getString(
+            R.string.feature_disableApps_overlay_untilDay,
+            at.dayOfWeek.getDisplayName(TextStyle.FULL, context.textLocale()),
+            time
+        )
+    }
 }
 
 private fun lockedTexts(context: Context, overWebsite: Boolean): Pair<String, String> =
