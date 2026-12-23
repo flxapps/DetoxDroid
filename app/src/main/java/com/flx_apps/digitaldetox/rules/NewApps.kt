@@ -3,6 +3,8 @@ package com.flx_apps.digitaldetox.rules
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Telephony
+import android.telecom.InCallService
 import android.view.inputmethod.InputMethod
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
 import com.flx_apps.digitaldetox.util.isSystemApp
@@ -93,8 +95,9 @@ object NewApps {
      * Whether [packageName] is an app a person opens and a lock may reach by itself: it has an
      * icon in the launcher, did not come with the phone, and the phone is not operated through
      * it. A launcher or a keyboard under a lock leaves nothing to take it out of the group with,
-     * and the apps a suspension is lifted through are never held back, see
-     * [AppSuspender.NEVER_SUSPENDED].
+     * a phone app under one would put the block screen over a ringing call, an SMS app over the
+     * code a login waits for, and the apps a suspension is lifted through are never held back,
+     * see [AppSuspender.NEVER_SUSPENDED]. Any of them can still be added by hand.
      */
     private fun mayJoin(context: Context, packageName: String): Boolean = runCatching {
         if (packageName == context.packageName || packageName in AppSuspender.NEVER_SUSPENDED) {
@@ -106,7 +109,13 @@ object NewApps {
         val asLauncher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .setPackage(packageName)
         val asKeyboard = Intent(InputMethod.SERVICE_INTERFACE).setPackage(packageName)
+        val asDialer = Intent(Intent.ACTION_DIAL).setPackage(packageName)
+        val asCallScreen = Intent(InCallService.SERVICE_INTERFACE).setPackage(packageName)
+        val asSmsApp = Intent(Telephony.Sms.Intents.SMS_DELIVER_ACTION).setPackage(packageName)
         packageManager.queryIntentActivities(asLauncher, 0).isEmpty() &&
-                packageManager.queryIntentServices(asKeyboard, 0).isEmpty()
+                packageManager.queryIntentServices(asKeyboard, 0).isEmpty() &&
+                packageManager.queryIntentActivities(asDialer, 0).isEmpty() &&
+                packageManager.queryIntentServices(asCallScreen, 0).isEmpty() &&
+                packageManager.queryBroadcastReceivers(asSmsApp, 0).isEmpty()
     }.onFailure { Timber.w(it, "Could not look at %s", packageName) }.getOrDefault(false)
 }
