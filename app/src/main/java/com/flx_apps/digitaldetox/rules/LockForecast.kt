@@ -16,8 +16,12 @@ object LockForecast {
      * [group]'s lock takes hold at [at].
      * @param window what tells this lock from the group's next one: when the budget that runs out
      * starts over, or for a group that locks from its first minute the opening itself
+     * @param entry what of the group's lists it locks: a website entry, or the app, null where the
+     * caller has not said
      */
-    data class Upcoming(val group: RuleGroup, val at: LocalDateTime, val window: LocalDateTime?)
+    data class Upcoming(
+        val group: RuleGroup, val at: LocalDateTime, val window: LocalDateTime?, val entry: String? = null
+    )
 
     /**
      * The lock [group] puts on something that stays in front from [now], with [leftMs] of its

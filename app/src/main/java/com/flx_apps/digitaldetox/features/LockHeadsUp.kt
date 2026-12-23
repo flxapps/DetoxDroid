@@ -13,7 +13,6 @@ import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.websites.Websites
 import timber.log.Timber
-import java.time.Duration
 import java.time.LocalDateTime
 
 /**
@@ -67,6 +66,14 @@ internal object LockHeadsUp {
         look()
     }
 
+    /**
+     * The browser in front shows another page and stays what is let through. A group that lists
+     * the new page can still lock it ahead of the browser, so it is looked at again.
+     */
+    fun onPageChanged() {
+        if (subject != null) look()
+    }
+
     /** Nothing a lock is coming for is in front any more. */
     fun cancel() {
         subject = null
@@ -83,28 +90,38 @@ internal object LockHeadsUp {
         val subject = subject ?: return
         if (!DisableAppsFeature.warnsBeforeLock) return
         runCatching {
-            val now = RulesClock.now()
+            val nowMs = RulesClock.nowMs()
+            val now = RulesClock.localAt(nowMs)
             val upcoming = Rules.upcomingLock(subject, now) ?: return
-            val leftMs = Duration.between(now, upcoming.at).toMillis()
+            // in real time, as the wall clock skips or repeats an hour when the clocks change
+            val leftMs = RulesClock.epochMsOf(upcoming.at) - nowMs
             if (leftMs < TOO_CLOSE_MS) return
             val mark = AHEAD_MS.lastOrNull { leftMs <= it }
-            // with more to go than at the mark that was said, the lock has moved away again
-            val before = said[upcoming.group.id]
-                ?.takeIf { it.window == upcoming.window && leftMs <= it.aheadMs }
+            var before = said[upcoming.group.id]?.takeIf { it.window == upcoming.window }
+            if (before != null && leftMs > before.aheadMs) {
+                // more to go than at the mark that was said: the lock moved away, its marks count again
+                said.remove(upcoming.group.id)
+                before = null
+            }
             if (mark != null && (before == null || mark < before.aheadMs)) {
                 said[upcoming.group.id] = Said(upcoming.window, mark)
-                announce(subject, leftMs)
+                announce(subject, upcoming.entry, leftMs)
             }
             val next = AHEAD_MS.firstOrNull { it < leftMs } ?: return
             handler.postDelayed(lookAgain, (leftMs - next).coerceAtLeast(MIN_WAIT_MS))
         }.onFailure { Timber.w(it, "Could not look ahead for a lock on %s", subject) }
     }
 
-    /** "Instagram locks in 5 min", with the minutes rounded up the way a countdown reads. */
-    private fun announce(subject: String, leftMs: Long) {
+    /**
+     * "Instagram locks in 5 min", with the minutes rounded up the way a countdown reads. The page
+     * is named where the lock is on a website, also one that is not the subject yet because only a
+     * group outside its schedule lists it.
+     */
+    private fun announce(subject: String, entry: String?, leftMs: Long) {
         val context = DetoxDroidApplication.appContext
+        val onWebsite = Websites.isWebsite(entry ?: subject)
         val name = DetoxDroidAccessibilityService.instance?.currentWebsiteName()
-            ?.takeIf { Websites.isWebsite(subject) } ?: context.appLabel(subject)
+            ?.takeIf { onWebsite } ?: context.appLabel(subject)
         val minutes = (leftMs + 59_999L) / 60_000L
         val text = context.getString(
             R.string.feature_disableApps_headsUp_toast,

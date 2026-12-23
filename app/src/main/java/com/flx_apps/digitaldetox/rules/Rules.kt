@@ -247,10 +247,10 @@ object Rules {
                 (Websites.isWebsite(coverage.entry) || coverage.group.canHoldBackApps)
         val onBudget = foreground.covering.filter(::locks).mapNotNull { coverage ->
             val leftMs = GroupBudgets.leftMs(coverage.group, nowMs) ?: return@mapNotNull null
-            LockForecast.onBudget(coverage.group, leftMs, now)
+            LockForecast.onBudget(coverage.group, leftMs, now)?.copy(entry = coverage.entry)
         }
         val onOpening = foreground.closed.filter { locks(it) && !it.group.hasBudget }
-            .mapNotNull { LockForecast.onOpening(it.group, now) }
+            .mapNotNull { coverage -> LockForecast.onOpening(coverage.group, now)?.copy(entry = coverage.entry) }
         return (onBudget + onOpening).minByOrNull { it.at }
     }
 

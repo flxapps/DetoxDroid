@@ -37,6 +37,7 @@ import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.features.LockHeadsUp
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
@@ -832,7 +833,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         strandedPages.onPageShown(app, websiteMonitor.page)
         UsageStatsTracker.onWebsite(countedSite(app))
         val foreground = Rules.onForeground(app, websiteMonitor.page)
-        if (dispatchedSubject == foreground.subject) return
+        if (dispatchedSubject == foreground.subject) {
+            LockHeadsUp.onPageChanged()
+            return
+        }
         dispatchedSubject = foreground.subject
         dispatchToFeatures(foreground.subject, AccessibilityEventUtil.createEvent(isFullScreen = true))
     }
