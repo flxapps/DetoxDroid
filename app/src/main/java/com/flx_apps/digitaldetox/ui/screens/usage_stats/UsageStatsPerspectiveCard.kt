@@ -1,8 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
 import android.content.Context
-import android.content.res.Resources
-import android.telephony.TelephonyManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -46,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
 import com.flx_apps.digitaldetox.util.formatDistance
+import com.flx_apps.digitaldetox.util.phoneCountry
 import com.flx_apps.digitaldetox.util.scrollComparisonText
 import java.text.NumberFormat
 import java.util.Locale
@@ -226,19 +225,13 @@ private fun formatMoney(context: Context, amount: Double): String {
 }
 
 /**
- * The locale the hourly rate is written in. The language's region decides which currency, as it
- * always has. A language picked for this app alone often has no region ("de" rather than "de-DE"),
- * which would write the generic currency sign; then the phone's country stands in for it: the one
- * of its SIM, of its network, or of the phone's own language.
+ * The locale the hourly rate is written in: the language's, with the country the phone is in
+ * where the language has no region of its own (see [phoneCountry]), which would otherwise write
+ * the generic currency sign.
  */
 private fun moneyLocale(context: Context): Locale {
     val locale = Locale.getDefault()
     if (locale.country.isNotEmpty()) return locale
-    val telephony = context.getSystemService(TelephonyManager::class.java)
-    val country = listOfNotNull(
-        runCatching { telephony?.simCountryIso }.getOrNull(),
-        runCatching { telephony?.networkCountryIso }.getOrNull(),
-        Resources.getSystem().configuration.locales[0].country,
-    ).firstOrNull { it.length == 2 } ?: return locale
-    return Locale.Builder().setLocale(locale).setRegion(country.uppercase(Locale.ROOT)).build()
+    val country = context.phoneCountry() ?: return locale
+    return Locale.Builder().setLocale(locale).setRegion(country).build()
 }

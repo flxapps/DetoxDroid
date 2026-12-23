@@ -65,14 +65,29 @@ object DistancePerspective {
     private const val METERS_PER_INCH = 0.0254
 }
 
-/** "361 m" / "1.2 km" */
+/**
+ * "361 m" / "1.2 km", or "1,273 ft" / "1.4 mi" where the phone's country measures in feet. Feet go
+ * up to a whole mile, as metres go up to a kilometre: a tenth of a mile is too coarse for what a
+ * day of scrolling adds up to.
+ */
 fun formatDistance(context: Context, meters: Double): String {
+    if (context.usesImperialDistances()) {
+        val feet = meters / METERS_PER_FOOT
+        return if (feet >= FEET_PER_MILE) {
+            context.getString(R.string.distance_miles, feet / FEET_PER_MILE)
+        } else {
+            context.getString(R.string.distance_feet, feet.toInt())
+        }
+    }
     return if (meters >= 1000) {
         context.getString(R.string.distance_kilometers, meters / 1000)
     } else {
         context.getString(R.string.distance_meters, meters.toInt())
     }
 }
+
+private const val METERS_PER_FOOT = 0.3048
+private const val FEET_PER_MILE = 5280.0
 
 /** "≈ 1.1 × the Eiffel Tower", or null for a distance too short to compare with anything. */
 fun scrollComparisonText(context: Context, meters: Double): String? {

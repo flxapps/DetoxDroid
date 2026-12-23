@@ -86,6 +86,8 @@
     <string name="duration_underASecond">&lt;1s</string>
     <string name="distance_meters">%d m</string>
     <string name="distance_kilometers">%.1f km</string>
+    <string name="distance_feet">%,d ft</string>
+    <string name="distance_miles">%.1f mi</string>
     <!-- endregion -->
 
     <!-- region Navigation -->
