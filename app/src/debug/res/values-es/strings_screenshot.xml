@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Haz que tu móvil distraiga menos…</string>
     <string name="screenshot_3_subtitle">Las apps que elijas pierden el color. Los feeds se sueltan mucho más fácil.</string>
+    <string name="screenshot_3_chip">Escala de grises</string>
 
     <string name="screenshot_4_title">…sin perder las apps que necesitas.</string>
     <string name="screenshot_4_subtitle">Mapas, cámara y mensajería siguen a todo color gracias a las excepciones por app.</string>

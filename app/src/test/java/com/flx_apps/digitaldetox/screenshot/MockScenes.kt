@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -291,7 +292,7 @@ private fun GrayscaleChip(modifier: Modifier = Modifier) {
     ) {
         ContrastGlyph(18.dp)
         Text(
-            "Grayscale on",
+            stringResource(R.string.screenshot_3_chip),
             color = Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,

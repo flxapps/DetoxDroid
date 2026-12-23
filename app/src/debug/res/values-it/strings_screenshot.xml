@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Rendi il telefono meno invitante…</string>
     <string name="screenshot_3_subtitle">Le app che scegli perdono il colore. I feed diventano molto più facili da mollare.</string>
+    <string name="screenshot_3_chip">Scala di grigi</string>
 
     <string name="screenshot_4_title">…senza perdere le app che ti servono.</string>
     <string name="screenshot_4_subtitle">Mappe, fotocamera e messaggi restano a colori grazie alle eccezioni per app.</string>

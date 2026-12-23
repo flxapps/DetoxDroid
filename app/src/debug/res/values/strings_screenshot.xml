@@ -21,6 +21,8 @@
 
     <string name="screenshot_3_title">Make your phone less distracting…</string>
     <string name="screenshot_3_subtitle">The apps you pick lose their color. Feeds get a lot easier to put down.</string>
+    <!-- The pill over the wipe in screenshot 3 and on the feature graphic, naming the filter. -->
+    <string name="screenshot_3_chip">Grayscale on</string>
 
     <string name="screenshot_4_title">…without losing the apps you need.</string>
     <string name="screenshot_4_subtitle">Keep maps, camera and messengers in full color with per-app exceptions.</string>

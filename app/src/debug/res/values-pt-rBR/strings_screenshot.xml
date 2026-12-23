@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Deixe seu celular menos tentador…</string>
     <string name="screenshot_3_subtitle">Os apps que você escolher perdem a cor. Fica bem mais fácil largar o feed.</string>
+    <string name="screenshot_3_chip">Escala de cinza</string>
 
     <string name="screenshot_4_title">…sem perder os apps de que você precisa.</string>
     <string name="screenshot_4_subtitle">Mapas, câmera e mensageiros continuam coloridos graças às exceções por app.</string>

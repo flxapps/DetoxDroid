@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Mach dein Handy langweiliger …</string>
     <string name="screenshot_3_subtitle">Den Apps auf deiner Liste geht die Farbe aus. Feeds legt man dann viel leichter weg.</string>
+    <string name="screenshot_3_chip">Graustufen an</string>
 
     <string name="screenshot_4_title">… ohne die Apps zu verlieren, die du brauchst.</string>
     <string name="screenshot_4_subtitle">Karten, Kamera und Messenger bleiben dank App-Ausnahmen in voller Farbe.</string>

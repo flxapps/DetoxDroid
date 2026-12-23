@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Rends ton téléphone moins tentant…</string>
     <string name="screenshot_3_subtitle">Les applis que tu choisis perdent leurs couleurs. Les fils d\'actu deviennent bien plus faciles à lâcher.</string>
+    <string name="screenshot_3_chip">Niveaux de gris</string>
 
     <string name="screenshot_4_title">…sans perdre les applis dont tu as besoin.</string>
     <string name="screenshot_4_subtitle">Cartes, appareil photo et messageries gardent toutes leurs couleurs grâce aux exceptions par appli.</string>
