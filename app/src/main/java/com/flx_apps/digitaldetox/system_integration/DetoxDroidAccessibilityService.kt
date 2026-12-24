@@ -587,6 +587,19 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         return START_STICKY
     }
 
+    /**
+     * The system lets go of the service when it leaves the list of enabled ones, switched off in
+     * the system settings or by a phone's security app. [AccessibilityServiceController.activate]
+     * also starts it, and a started service outlives that: it would hear of no app any more while
+     * DetoxDroid still says it runs, and what it suspended would stay suspended. So it stops
+     * itself, which ends in [onDestroy] like every other way of switching it off.
+     */
+    override fun onUnbind(intent: Intent?): Boolean {
+        Timber.i("DetoxDroidAccessibilityService: onUnbind")
+        stopSelf()
+        return super.onUnbind(intent)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         Timber.i("DetoxDroidAccessibilityService: onTaskRemoved")
         super.onTaskRemoved(rootIntent)
