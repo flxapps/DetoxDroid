@@ -528,6 +528,13 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
                 source.recycle()
                 return
             }
+            // the window is only looked up for what is not the app in front, a keyboard never is
+            if (accessibilityEvent.packageName?.toString() != foregroundAppMonitor.currentPackage &&
+                AccessibilityEventUtil.isKeyboardScrollEvent(source)
+            ) {
+                source.recycle()
+                return
+            }
             // the short-video pager a known app scrolls inside of counts as the surface, where
             // there is one, so a break on it is scoped to it (see ScrollSurfaces). Only looked
             // for while a group breaks up scrolling at all: the look costs calls into the app.
