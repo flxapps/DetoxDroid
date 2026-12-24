@@ -33,6 +33,7 @@ import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.CooldownRegistry
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.util.FinishGraceTracker
+import com.flx_apps.digitaldetox.util.ListLayoutEvents
 import com.flx_apps.digitaldetox.util.ScrollDistanceEstimator
 import com.flx_apps.digitaldetox.util.ScrollSessionMonitor
 import com.flx_apps.digitaldetox.util.ScrollSessionSnapshot
@@ -188,6 +189,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         ScrollDistanceEstimator(Resources.getSystem().displayMetrics.heightPixels)
     }
 
+    /** Keeps lists that are laid out anew out of the detection. */
+    private val listLayoutEvents = ListLayoutEvents()
+
     /** Tracks per-app scroll sessions for the intensity trigger. */
     private val scrollSessionMonitor by lazy {
         ScrollSessionMonitor(Resources.getSystem().displayMetrics.heightPixels)
@@ -265,6 +269,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         }
 
         val timeUntilWarning = timeUntilWarningFor(pkg) ?: return
+
+        // only here, after the cooldown: a locked feed is covered as soon as it is laid out
+        if (listLayoutEvents.isLayoutOnly(accessibilityEvent)) return
 
         // under a brake every app it grays or locks is on probation from the start, and
         // while another surface of this app is still cooling down, the app is on probation:
