@@ -45,10 +45,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.screens.schedule.hourLabel
+import com.flx_apps.digitaldetox.ui.screens.schedule.orderedWeekDays
 import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.formatDurationMsCompact
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -312,12 +312,15 @@ private fun HourBucketsChart(
     }
 }
 
+/** @param averagesFromMonday the average per weekday, Monday first */
 @Composable
-fun WeekdayAveragesChart(weekdayAverages: FloatArray) {
+fun WeekdayAveragesChart(averagesFromMonday: FloatArray) {
     val context = LocalContext.current
-    val dayLabels = DayOfWeek.values().map {
-        it.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    val weekDays = remember { orderedWeekDays(Locale.getDefault()) }
+    val weekdayAverages = remember(averagesFromMonday) {
+        weekDays.map { averagesFromMonday[it.value - 1] }
     }
+    val dayLabels = weekDays.map { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
     val maxValue = (weekdayAverages.maxOrNull() ?: 0f).coerceAtLeast(1f)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(

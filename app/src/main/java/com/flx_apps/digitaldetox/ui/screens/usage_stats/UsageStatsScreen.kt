@@ -83,7 +83,7 @@ fun UsageStatsScreen(
     val state = viewModel.uiState.collectAsState().value
     val isPremiumUnlocked by PremiumManager.isPremiumUnlocked.collectAsState()
     val selectedApp = remember { mutableStateOf<AppUsageStat?>(null) }
-    val showCustomPicker = remember { mutableStateOf(false) }
+    val showCustomPicker = rememberSaveable { mutableStateOf(false) }
     val exclusionsShown = remember { mutableStateOf(showExclusions) }
     var appToOpen by remember { mutableStateOf(openApp) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
