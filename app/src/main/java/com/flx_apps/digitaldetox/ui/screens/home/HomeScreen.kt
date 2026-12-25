@@ -42,6 +42,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +62,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -188,9 +191,13 @@ private fun AppBar(
         } else null
     }
     val braking = brakeEndsAt != null
+    // the bar has a fixed height, and a large font size needs more than that for its two lines
+    var titleHeight by remember { mutableIntStateOf(0) }
+    val barHeight = with(LocalDensity.current) { titleHeight.toDp() + 8.dp }
     TopAppBar(
+        expandedHeight = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, barHeight),
         title = {
-            Column {
+            Column(modifier = Modifier.onSizeChanged { titleHeight = it.height }) {
                 Text(text = stringResource(id = R.string.app_displayName))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusIndicator(
@@ -527,6 +534,9 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
 
     val sweepAngles = slices.map { (it.second / totalValue) * 360f }
 
+    // the hole in the ring grows with large font sizes, so the words inside it stay in one piece
+    val holeSize = 136.dp * (LocalDensity.current.fontScale / 1.25f).coerceIn(1f, 1.6f)
+
     Column {
         Box(
             modifier = Modifier
@@ -536,7 +546,7 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(200.dp)
+                    .size(holeSize + 64.dp)
                     // keyed on the slice angles: tap detection must not keep using a stale
                     // capture after the stats refresh
                     .pointerInput(sweepAngles) {
@@ -598,7 +608,7 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
             // no wider than the hole in the ring, so a long time or app name wraps inside it
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.widthIn(max = 128.dp)
+                modifier = Modifier.widthIn(max = holeSize - 8.dp)
             ) {
                 val idx = selectedIndex.value
                 if (idx >= 0 && idx < chartStats.count()) {
