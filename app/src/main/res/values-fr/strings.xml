@@ -687,9 +687,16 @@
     <string name="feature_disableApps_operationMode_deactivate_description">Disparaît du launcher, notifications comprises</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Nécessite d\'être propriétaire de l\'appareil, ce que la plupart des téléphones ne permettent pas</string>
     <string name="feature_disableApps_overlay_title">Temps écoulé\u00A0!</string>
-    <string name="feature_disableApps_overlay_message">Tu as épuisé ton temps d\'écran du jour pour cette appli.</string>
-    <string name="feature_disableApps_overlay_message2">Fais une pause et reviens demain.</string>
-    <string name="feature_disableApps_overlay_message_website">Tu as épuisé ton temps d\'écran du jour pour ce site.</string>
+    <string name="feature_disableApps_overlay_title_notNow">Pas maintenant</string>
+    <string name="feature_disableApps_overlay_usedUp">Tu as épuisé ton temps pour «\u00A0%1$s\u00A0».</string>
+    <string name="feature_disableApps_overlay_locked">Le groupe «\u00A0%1$s\u00A0» est verrouillé pour le moment.</string>
+    <string name="feature_disableApps_overlay_brake">Le frein a verrouillé le groupe «\u00A0%1$s\u00A0».</string>
+    <string name="feature_disableApps_overlay_until">Déverrouillage à %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Déverrouillage à minuit.</string>
+    <string name="feature_disableApps_overlay_untilTomorrow">Déverrouillage demain à %1$s.</string>
+    <string name="feature_disableApps_overlay_untilDay">Déverrouillage %1$s à %2$s.</string>
+    <string name="feature_disableApps_overlay_lockedApp">Cette appli est verrouillée pour le moment.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">Ce site est verrouillé pour le moment.</string>
     <string name="feature_disableApps_overlay_goBack">Revenir</string>
 
     <!-- screen that holds an app back before it opens -->

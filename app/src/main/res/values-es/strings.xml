@@ -688,9 +688,16 @@
     <string name="feature_disableApps_operationMode_deactivate_description">Desaparece del launcher, sin notificaciones</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Necesita ser propietario del dispositivo, algo que casi ningún móvil permite</string>
     <string name="feature_disableApps_overlay_title">¡Se acabó el tiempo!</string>
-    <string name="feature_disableApps_overlay_message">Has agotado tu tiempo de hoy para esta app.</string>
-    <string name="feature_disableApps_overlay_message2">Descansa un poco y vuelve mañana.</string>
-    <string name="feature_disableApps_overlay_message_website">Has agotado tu tiempo de hoy para esta web.</string>
+    <string name="feature_disableApps_overlay_title_notNow">Ahora no</string>
+    <string name="feature_disableApps_overlay_usedUp">Has agotado tu tiempo para «%1$s».</string>
+    <string name="feature_disableApps_overlay_locked">El grupo «%1$s» está bloqueado ahora mismo.</string>
+    <string name="feature_disableApps_overlay_brake">El freno ha bloqueado el grupo «%1$s».</string>
+    <string name="feature_disableApps_overlay_until">Se desbloquea a las %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Se desbloquea a medianoche.</string>
+    <string name="feature_disableApps_overlay_untilTomorrow">Se desbloquea mañana a las %1$s.</string>
+    <string name="feature_disableApps_overlay_untilDay">Se desbloquea el %1$s a las %2$s.</string>
+    <string name="feature_disableApps_overlay_lockedApp">Esta app está bloqueada ahora mismo.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">Esta web está bloqueada ahora mismo.</string>
     <string name="feature_disableApps_overlay_goBack">Volver</string>
 
     <!-- screen that holds an app back before it opens -->

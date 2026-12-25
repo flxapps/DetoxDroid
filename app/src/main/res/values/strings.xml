@@ -667,9 +667,16 @@
     <string name="feature_disableApps_operationMode_deactivate_description">Gone from the launcher, notifications too</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Needs device owner, which most phones can\'t give</string>
     <string name="feature_disableApps_overlay_title">Time\'s up!</string>
-    <string name="feature_disableApps_overlay_message">You have used up your daily screen time for this app.</string>
-    <string name="feature_disableApps_overlay_message2">Take a break and come back tomorrow.</string>
-    <string name="feature_disableApps_overlay_message_website">You have used up your daily screen time for this website.</string>
+    <string name="feature_disableApps_overlay_title_notNow">Not now</string>
+    <string name="feature_disableApps_overlay_usedUp">You\'ve used up your time for \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_locked">\"%1$s\" is locked right now.</string>
+    <string name="feature_disableApps_overlay_brake">The brake has locked \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_until">Unlocks at %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Unlocks at midnight.</string>
+    <string name="feature_disableApps_overlay_untilTomorrow">Unlocks tomorrow at %1$s.</string>
+    <string name="feature_disableApps_overlay_untilDay">Unlocks on %1$s at %2$s.</string>
+    <string name="feature_disableApps_overlay_lockedApp">This app is locked right now.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">This website is locked right now.</string>
     <string name="feature_disableApps_overlay_goBack">Go back</string>
 
     <!-- screen that holds an app back before it opens -->

@@ -13,14 +13,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
+import com.flx_apps.digitaldetox.rules.BudgetWindow
 import com.flx_apps.digitaldetox.rules.GroupBudgets
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
 import com.flx_apps.digitaldetox.ui.screens.schedule.momentText
 import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.BrandTone
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.textLocale
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * What a group is doing right now, for the chip on its card: off, off until its window opens,
@@ -106,5 +109,47 @@ class GroupStatus(
                 else -> GroupStatus(context.getString(R.string.ruleGroups_status_noSteps), null, false)
             }
         }
+
+        /**
+         * When [group] stops keeping its apps locked, or null when nothing ahead lifts it: a lock
+         * without a budget and a schedule that never closes. Its own lock lifts when its schedule
+         * closes or, with its budget used up, when the budget's next window begins; a lock the brake
+         * put on lifts with the brake, unless the group's own holds on past it.
+         */
+        fun lockLiftsAt(group: RuleGroup, now: LocalDateTime = RulesClock.now()): LocalDateTime? {
+            val ownLock = group.locks && group.isActiveAt(now) &&
+                    (!group.hasBudget || GroupBudgets.isExhausted(group))
+            val ownLift = if (ownLock) {
+                val scheduleEnd = (scheduleStatus(group.scheduleRules, now) as? ScheduleStatus.ActiveUntil)?.until
+                listOfNotNull(scheduleEnd, nextBudgetWindow(group, now)).minOrNull()
+            } else {
+                null
+            }
+            if (!EmergencyBrakeFeature.isBraking() || group.brakeMode != BrakeMode.LOCK) return ownLift
+            val brakeEnd = now.plus(EmergencyBrakeFeature.remainingMs(), ChronoUnit.MILLIS)
+            if (!ownLock) return brakeEnd
+            return ownLift?.let { maxOf(it, brakeEnd) }
+        }
+
+        /**
+         * When [group]'s budget starts over with nothing used, null without a budget. The window
+         * does not change at every moment [BudgetWindow.nextChangeAfter] names (a day's budget whose
+         * schedule runs past midnight goes on across it), so each one is checked.
+         */
+        private fun nextBudgetWindow(group: RuleGroup, now: LocalDateTime): LocalDateTime? {
+            if (!group.hasBudget) return null
+            val rules = group.scheduleRules
+            val current = BudgetWindow.startOf(rules, group.budgetPeriod, now)
+            var at = now
+            repeat(MAX_WINDOW_CANDIDATES) {
+                val next = BudgetWindow.nextChangeAfter(rules, group.budgetPeriod, at) ?: return null
+                if (BudgetWindow.startOf(rules, group.budgetPeriod, next) != current) return next
+                at = next
+            }
+            return null
+        }
+
+        /** Enough for every boundary of a week of rules, which then repeat. */
+        private const val MAX_WINDOW_CANDIDATES = 64
     }
 }
