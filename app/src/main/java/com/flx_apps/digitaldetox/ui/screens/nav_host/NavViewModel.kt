@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.MainActivity
 import com.flx_apps.digitaldetox.ui.screens.onboarding.OnboardingState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.olshevski.navigation.reimagined.NavController
 import dev.olshevski.navigation.reimagined.navController
 import dev.olshevski.navigation.reimagined.navigate
 import dev.olshevski.navigation.reimagined.pop
@@ -23,6 +24,8 @@ import javax.inject.Inject
 class NavViewModel @Inject constructor(private val savedStateHandle: SavedStateHandle) :
     ViewModel() {
     companion object {
+        private const val KEY_NAV_CONTROLLER = "navController"
+
         /**
          * A factory function that creates a [NavViewModel]. We need to set the [viewModelStoreOwner]
          * to the [MainActivity] in order to avoid creating multiple instances of the view model.
@@ -33,15 +36,17 @@ class NavViewModel @Inject constructor(private val savedStateHandle: SavedStateH
     }
 
     /**
-     * The navigation controller that manages the navigation state.
+     * The navigation controller that manages the navigation state. It lives in the saved state,
+     * so the screens are still open when Android has ended the process in the background.
      */
-    private val navController = navController<NavigationRoutes>(
-        startDestination = if (OnboardingState.shouldShowOnboarding()) {
-            NavigationRoutes.Onboarding
-        } else {
-            NavigationRoutes.Home
-        }
-    )
+    private val navController: NavController<NavigationRoutes> =
+        savedStateHandle[KEY_NAV_CONTROLLER] ?: navController<NavigationRoutes>(
+            startDestination = if (OnboardingState.shouldShowOnboarding()) {
+                NavigationRoutes.Onboarding
+            } else {
+                NavigationRoutes.Home
+            }
+        ).also { savedStateHandle[KEY_NAV_CONTROLLER] = it }
 
     // You may either make navController public or just its backstack. The latter is convenient
     // when you don't want to expose navigation methods in the UI layer.
