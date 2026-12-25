@@ -1,0 +1,12 @@
+### Release v3.2.0
+
+✨ New Features
+- the app speaks Spanish, French, Italian and Brazilian Portuguese
+
+🐛 Bug Fixes
+- Do Not Disturb no longer stays on after a restart
+- switched off in Android's settings, DetoxDroid stops for real and stays off
+- the stop button works during a pause
+- the block screen says which group locks an app, why, and when it opens again
+- a website you typed but didn't add is kept when you tap Next
+- times follow the phone's 24-hour switch
