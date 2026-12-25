@@ -1,7 +1,11 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
 import android.app.Application
+import android.os.Bundle
+import androidx.core.os.BundleCompat
+import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.repository.ApplicationInfoRepository
@@ -31,12 +35,21 @@ enum class NewGroupStep { TEMPLATE, WHAT, HOW }
 
 /**
  * Drives the setup of a new group: a template, what counts, how strict. Nothing is written until
- * [create]; leaving the setup leaves the groups as they were.
+ * [create]; leaving the setup leaves the groups as they were. What was entered so far is in the
+ * saved state, for when Android ends the process in the background.
  */
 @HiltViewModel
 class NewRuleGroupViewModel @Inject constructor(
-    private val application: Application
+    private val application: Application, savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
+    private companion object {
+        const val KEY_SETUP = "setup"
+        const val KEY_STEP = "step"
+        const val KEY_DRAFT = "draft"
+        const val KEY_WEBSITE_CHOICES = "websiteChoices"
+        const val KEY_PENDING_TEMPLATE = "pendingTemplate"
+    }
+
     private val _step = MutableStateFlow(NewGroupStep.TEMPLATE)
     val step: StateFlow<NewGroupStep> = _step
 
@@ -66,6 +79,8 @@ class NewRuleGroupViewModel @Inject constructor(
     private var pendingTemplate: GroupTemplate? = null
 
     init {
+        savedStateHandle.get<Bundle>(KEY_SETUP)?.let(::restoreSetup)
+        savedStateHandle.setSavedStateProvider(KEY_SETUP, ::saveSetup)
         viewModelScope.launch(Dispatchers.IO) {
             // all of them, not the onboarding's top thirty: a template picks by name
             val (rows, hasUsageData) = RankedApps.load(
@@ -73,14 +88,37 @@ class NewRuleGroupViewModel @Inject constructor(
             )
             _hasUsageData.value = hasUsageData
             installed = rows
-            pendingTemplate?.let { applyTemplate(it, rows) }
+            val template = pendingTemplate
+            val restored = _draft.value
+            if (template != null) applyTemplate(template, rows)
+            else if (restored != null) showRows(restored, rows)
         }
+    }
+
+    private fun saveSetup(): Bundle = bundleOf(
+        KEY_STEP to _step.value.name,
+        KEY_DRAFT to _draft.value,
+        KEY_WEBSITE_CHOICES to ArrayList(_websiteChoices.value),
+        KEY_PENDING_TEMPLATE to pendingTemplate?.name,
+    )
+
+    private fun restoreSetup(setup: Bundle) {
+        setup.classLoader = GroupDraft::class.java.classLoader
+        _step.value = setup.getString(KEY_STEP)?.let(NewGroupStep::valueOf) ?: return
+        _draft.value = BundleCompat.getParcelable(setup, KEY_DRAFT, GroupDraft::class.java)
+        _websiteChoices.value = setup.getStringArrayList(KEY_WEBSITE_CHOICES).orEmpty()
+        pendingTemplate = setup.getString(KEY_PENDING_TEMPLATE)?.let(GroupTemplate::valueOf)
     }
 
     /** Starts from [template] and moves on to what counts. */
     fun chooseTemplate(template: GroupTemplate) {
         val rows = installed
-        if (rows == null) pendingTemplate = template else applyTemplate(template, rows)
+        if (rows == null) {
+            pendingTemplate = template
+            _draft.value = null
+        } else {
+            applyTemplate(template, rows)
+        }
         _step.value = NewGroupStep.WHAT
     }
 
@@ -90,6 +128,11 @@ class NewRuleGroupViewModel @Inject constructor(
         _draft.value = draft
         _websiteChoices.value =
             (GroupTemplates.websiteSuggestions(template) + draft.websites).distinct()
+        showRows(draft, installed)
+    }
+
+    /** Lists the apps for [draft], its own first. */
+    private fun showRows(draft: GroupDraft, installed: List<RankedAppRow>) {
         val (picked, rest) = installed.partition { it.packageName in draft.apps }
         _rows.value = picked + rest.take(DistractingAppsHeuristic.MAX_DISPLAYED_APPS)
         // a pick the ranking left out (the phone's own dialer, a system app without usage) has
@@ -111,7 +154,7 @@ class NewRuleGroupViewModel @Inject constructor(
                             preChecked = true,
                         )
                     }
-                if (_draft.value?.template == template) {
+                if (_draft.value?.template == draft.template) {
                     _rows.update { rows -> rows?.let { picked + extra + it.drop(picked.size) } }
                 }
             }

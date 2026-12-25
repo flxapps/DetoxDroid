@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox.ui.screens.rule_groups
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Parcelable
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -32,6 +33,7 @@ import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import kotlinx.parcelize.Parcelize
 
 /** The headings the templates are listed under. */
 enum class TemplateSection(@StringRes val titleRes: Int) {
@@ -128,6 +130,7 @@ enum class SchedulePreset(@StringRes private val titleRes: Int) {
  * @param apps the packages selected in the list; under [AppExceptionListType.NOT_LIST] the ones
  * the group leaves alone
  */
+@Parcelize
 data class GroupDraft(
     val template: GroupTemplate,
     val name: String,
@@ -141,7 +144,7 @@ data class GroupDraft(
     val scrollBreakAfterMs: Long,
     val locks: Boolean,
     val schedule: SchedulePreset,
-)
+) : Parcelable
 
 /**
  * What each template picks and sets. The apps come from [KnownApps] and the store's categories,
