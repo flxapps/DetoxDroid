@@ -1029,7 +1029,7 @@
     <string name="premium_action_freeUnlock">Ohne Spende freischalten</string>
     <string name="premium_action_relock">Zurücksetzen</string>
     <string name="premium_locked_footer">Die Sperre ist nur ein Schubs. Kein Tracking, keine Verpflichtung.</string>
-    <string name="premium_feature_usageHistory">längere Statistik-Historie</string>
+    <string name="premium_feature_usageHistory">Längere Statistik-Historie</string>
     <string name="premium_chip_lockedLabel">Premium</string>
     <!-- endregion -->
 
