@@ -689,14 +689,14 @@
     <string name="feature_disableApps_overlay_title">Tempo scaduto!</string>
     <string name="feature_disableApps_overlay_title_notNow">Non adesso</string>
     <string name="feature_disableApps_overlay_usedUp">Hai finito il tempo per \"%1$s\".</string>
-    <string name="feature_disableApps_overlay_locked">Il gruppo \"%1$s\" è bloccato in questo momento.</string>
-    <string name="feature_disableApps_overlay_brake">Il freno ha bloccato il gruppo \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_locked">Al momento il gruppo \"%1$s\" è bloccato.</string>
+    <string name="feature_disableApps_overlay_brake">Il freno è tirato, quindi il gruppo \"%1$s\" è bloccato.</string>
     <string name="feature_disableApps_overlay_until">Si sblocca alle %1$s.</string>
     <string name="feature_disableApps_overlay_untilMidnight">Si sblocca a mezzanotte.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Si sblocca domani alle %1$s.</string>
     <string name="feature_disableApps_overlay_untilDay">Si sblocca %1$s alle %2$s.</string>
-    <string name="feature_disableApps_overlay_lockedApp">Quest\'app è bloccata in questo momento.</string>
-    <string name="feature_disableApps_overlay_lockedWebsite">Questo sito è bloccato in questo momento.</string>
+    <string name="feature_disableApps_overlay_lockedApp">Al momento quest\'app è bloccata.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">Al momento questo sito è bloccato.</string>
     <string name="feature_disableApps_overlay_goBack">Torna indietro</string>
 
     <!-- screen that holds an app back before it opens -->

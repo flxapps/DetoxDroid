@@ -690,7 +690,7 @@
     <string name="feature_disableApps_overlay_title_notNow">Pas maintenant</string>
     <string name="feature_disableApps_overlay_usedUp">Tu as épuisé ton temps pour «\u00A0%1$s\u00A0».</string>
     <string name="feature_disableApps_overlay_locked">Le groupe «\u00A0%1$s\u00A0» est verrouillé pour le moment.</string>
-    <string name="feature_disableApps_overlay_brake">Le frein a verrouillé le groupe «\u00A0%1$s\u00A0».</string>
+    <string name="feature_disableApps_overlay_brake">Le frein est tiré, le groupe «\u00A0%1$s\u00A0» est donc verrouillé.</string>
     <string name="feature_disableApps_overlay_until">Déverrouillage à %1$s.</string>
     <string name="feature_disableApps_overlay_untilMidnight">Déverrouillage à minuit.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Déverrouillage demain à %1$s.</string>

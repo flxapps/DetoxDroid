@@ -691,7 +691,7 @@
     <string name="feature_disableApps_overlay_title_notNow">Ahora no</string>
     <string name="feature_disableApps_overlay_usedUp">Has agotado tu tiempo para «%1$s».</string>
     <string name="feature_disableApps_overlay_locked">El grupo «%1$s» está bloqueado ahora mismo.</string>
-    <string name="feature_disableApps_overlay_brake">El freno ha bloqueado el grupo «%1$s».</string>
+    <string name="feature_disableApps_overlay_brake">El freno está echado, así que el grupo «%1$s» está bloqueado.</string>
     <string name="feature_disableApps_overlay_until">Se desbloquea a las %1$s.</string>
     <string name="feature_disableApps_overlay_untilMidnight">Se desbloquea a medianoche.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Se desbloquea mañana a las %1$s.</string>

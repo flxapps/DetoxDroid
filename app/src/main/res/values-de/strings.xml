@@ -647,7 +647,7 @@
     <string name="feature_disableApps_overlay_title_notNow">Jetzt nicht</string>
     <string name="feature_disableApps_overlay_usedUp">Deine Zeit für „%1$s“ ist aufgebraucht.</string>
     <string name="feature_disableApps_overlay_locked">„%1$s“ ist gerade gesperrt.</string>
-    <string name="feature_disableApps_overlay_brake">Die Notbremse hat „%1$s“ gesperrt.</string>
+    <string name="feature_disableApps_overlay_brake">„%1$s“ ist wegen der Notbremse gesperrt.</string>
     <string name="feature_disableApps_overlay_until">Ab %1$s wieder frei.</string>
     <string name="feature_disableApps_overlay_untilMidnight">Ab Mitternacht wieder frei.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Morgen ab %1$s wieder frei.</string>
