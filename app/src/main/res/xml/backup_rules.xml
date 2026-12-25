@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Backup rules for Android 11 and below.
+   Backup rules for Android 8. See xml-v28 for Android 9 to 11.
    See https://developer.android.com/guide/topics/data/autobackup
 -->
 <full-backup-content>
@@ -14,4 +14,13 @@
        this device. Restored onto another one they report a force stop that never happened there.
     -->
     <exclude domain="sharedpref" path="service_reliability_prefs.xml" />
+    <!--
+       The usage statistics are never handed to anyone, a cloud included. Rules here cannot tell a
+       transfer from phone to phone from a cloud backup, so they are left out of both. SQLite keeps
+       the latest writes in files of their own.
+    -->
+    <exclude domain="database" path="detoxdroid-stats" />
+    <exclude domain="database" path="detoxdroid-stats-wal" />
+    <exclude domain="database" path="detoxdroid-stats-shm" />
+    <exclude domain="database" path="detoxdroid-stats-journal" />
 </full-backup-content>
