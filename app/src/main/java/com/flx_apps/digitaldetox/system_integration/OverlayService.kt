@@ -25,6 +25,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.flx_apps.digitaldetox.util.AppLanguage
 import com.flx_apps.digitaldetox.util.ForceStopUtil
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.websites.Websites
@@ -75,6 +76,8 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 
     override fun onCreate() {
         super.onCreate()
+        // the language may have been changed since the process started
+        AppLanguage.apply(this)
 
         // initialize SavedStateRegistry
         savedStateRegistryController = SavedStateRegistryController.create(this)

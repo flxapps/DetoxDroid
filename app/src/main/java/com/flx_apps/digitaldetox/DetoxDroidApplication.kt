@@ -20,6 +20,7 @@ import com.flx_apps.digitaldetox.premium.PremiumSupport
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
+import com.flx_apps.digitaldetox.util.AppLanguage
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.DebugLogTree
 import com.flx_apps.digitaldetox.util.TrustedClock
@@ -63,6 +64,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         appContext = this
+        AppLanguage.apply(this)
 
         // release builds keep warnings and errors in logcat and drop the verbose event chatter (the
         // accessibility service logs on every scroll/window event otherwise)
@@ -120,6 +122,12 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // follow what they show for as long as the process lives.
         MinimalLauncherWidgetProvider.start(this)
         ScreenTimeSurfaces.start(this)
+    }
+
+    /** A new configuration of the phone's comes with the phone's language, see [AppLanguage]. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        AppLanguage.apply(this)
+        super.onConfigurationChanged(newConfig)
     }
 
     private fun isMainProcess(): Boolean {
