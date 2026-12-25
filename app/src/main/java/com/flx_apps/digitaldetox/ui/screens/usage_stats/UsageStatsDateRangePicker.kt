@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -255,6 +256,13 @@ private fun RangePickerMonthGrid(
     val daysInMonth = month.lengthOfMonth()
     val weekDays = remember { orderedWeekDays(Locale.getDefault()) }
     val firstDayColumn = weekDays.indexOf(month.withDayOfMonth(1).dayOfWeek)
+    val monthTitle = remember(month) {
+        val locale = Locale.getDefault()
+        // a heading, so it starts with a capital where the language writes its months without one
+        month.format(
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLy"), locale)
+        ).replaceFirstChar { it.titlecase(locale) }
+    }
     val rangeColor = MaterialTheme.colorScheme.primaryContainer
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
@@ -265,7 +273,7 @@ private fun RangePickerMonthGrid(
             .padding(horizontal = 16.dp)
     ) {
         Text(
-            month.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)),
+            monthTitle,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 6.dp)
