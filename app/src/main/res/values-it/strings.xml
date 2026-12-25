@@ -3,6 +3,7 @@
          Translate the intent, not the words. -->
 
     <!-- region App & Services -->
+    <string name="app_stringsLanguage">it</string>
     <string name="app_quickSettingsTile">Pausa DetoxDroid</string>
     <string name="app_quickSettingsTile_paused">DetoxDroid è in pausa per %d min.</string>
     <string name="app_quickSettingsTile_noPause">Prossima pausa tra %d min.</string>

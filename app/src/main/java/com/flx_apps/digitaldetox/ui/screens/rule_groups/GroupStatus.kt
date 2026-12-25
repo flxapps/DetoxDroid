@@ -19,8 +19,8 @@ import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
 import com.flx_apps.digitaldetox.ui.screens.schedule.momentText
 import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.BrandTone
+import com.flx_apps.digitaldetox.util.textLocale
 import java.time.LocalDateTime
-import java.util.Locale
 
 /**
  * What a group is doing right now, for the chip on its card: off, off until its window opens,
@@ -50,7 +50,8 @@ class GroupStatus(
                 val until = (scheduleStatus(group.scheduleRules, now) as? ScheduleStatus.InactiveUntil)?.until
                 val text = if (until != null) {
                     context.getString(
-                        R.string.ruleGroups_status_offUntil, momentText(context, until, now, Locale.getDefault())
+                        R.string.ruleGroups_status_offUntil,
+                        momentText(context, until, now, context.textLocale())
                     )
                 } else {
                     context.getString(R.string.state_off)

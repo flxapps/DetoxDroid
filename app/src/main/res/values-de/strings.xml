@@ -3,6 +3,7 @@
          Translate the intent, not the words. See AGENTS.md § Localization. -->
 
     <!-- region App & Services -->
+    <string name="app_stringsLanguage">de</string>
     <string name="app_quickSettingsTile">DetoxDroid pausieren</string>
     <string name="app_quickSettingsTile_paused">DetoxDroid ist für %d Minuten pausiert.</string>
     <string name="app_quickSettingsTile_noPause">Nächste Pause erst in %d Minuten.</string>

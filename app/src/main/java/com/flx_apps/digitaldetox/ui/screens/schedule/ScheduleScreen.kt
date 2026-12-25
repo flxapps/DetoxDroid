@@ -44,6 +44,7 @@ import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.Settings
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.util.clockText
+import com.flx_apps.digitaldetox.util.textLocale
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -222,7 +223,7 @@ fun weekDaysText(context: Context, daysOfWeek: List<DayOfWeek>): String {
     if (daysOfWeek.isEmpty() || daysOfWeek.toSet().size == 7) {
         return context.getString(R.string.feature_settings_schedule_everyDay)
     }
-    return dayRangesText(daysOfWeek, Locale.getDefault())
+    return dayRangesText(daysOfWeek, context.textLocale())
 }
 
 /**

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
@@ -20,6 +21,7 @@ import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.schedule.dayRangesText
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.clockText
+import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
@@ -178,7 +180,7 @@ object GroupTexts {
 
             set == weekend -> context.getString(R.string.ruleGroups_schedule_weekends)
             else -> context.getString(
-                R.string.ruleGroups_schedule_onDays, dayRangesText(set, Locale.getDefault())
+                R.string.ruleGroups_schedule_onDays, dayRangesText(set, context.textLocale())
             )
         }
     }
@@ -194,7 +196,7 @@ object GroupTexts {
             )
         }
         val rule = rules.first()
-        val days = daysPhrase(context, rule.daysOfWeek).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        val days = daysPhrase(context, rule.daysOfWeek).replaceFirstChar { it.titlecase(context.textLocale()) }
         if (rule.start == rule.end) return days
         return context.getString(
             R.string.ruleGroups_schedule_windowShort,
@@ -252,11 +254,11 @@ object GroupTexts {
         }
     }
 
-    /** "A, B and C" in the user's language. */
+    /** "A, B and C" in the language of the sentence it goes into, see [textLocale]. */
     fun joinNatural(items: List<String>): String = when (items.size) {
         0 -> ""
         1 -> items.first()
-        else -> ListFormatter.getInstance(Locale.getDefault()).format(items)
+        else -> ListFormatter.getInstance(DetoxDroidApplication.appContext.textLocale()).format(items)
     }
 
     /** Whether [packageName] is still installed; the lists outlive the apps they name. */
