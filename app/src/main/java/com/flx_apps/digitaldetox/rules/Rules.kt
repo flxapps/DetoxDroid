@@ -227,6 +227,15 @@ object Rules {
         return (braked + own).distinct()
     }
 
+    /**
+     * The groups that will keep [subject] locked at [at] by their schedule alone: the ones that
+     * lock without a budget. How much of a budget is left by then nobody knows.
+     */
+    fun scheduledLocksAt(subject: String, at: LocalDateTime): List<RuleGroup> {
+        val foreground = foregroundOf(subject)
+        return holdingGroups(resolve(foreground.app, foreground.page, at)).filter { it.locks && !it.hasBudget }
+    }
+
     /** The groups covering [foreground] that can hold it back, see [lockDecision]. */
     private fun holdingGroups(foreground: Foreground): List<RuleGroup> = foreground.covering
         .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
