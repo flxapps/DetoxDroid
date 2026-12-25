@@ -51,8 +51,11 @@ class HomeViewModel @Inject constructor(
     fun toggleDetoxDroidIsRunning(justAgreed: Boolean = false): DetoxDroidState? {
         Timber.d("state = ${detoxDroidState.value}")
 
+        // a paused DetoxDroid is running too: the button stops it, and the password guards that
+        val shouldBeRunning = detoxDroidState.value == DetoxDroidState.Inactive
+
         // Block stopping DetoxDroid while Commitment Password is active and locked
-        if (detoxDroidState.value == DetoxDroidState.Active
+        if (!shouldBeRunning
             && CommitmentPasswordFeature.isActivated
             && !CommitmentPasswordFeature.isSessionUnlocked()
         ) {
@@ -61,12 +64,11 @@ class HomeViewModel @Inject constructor(
         }
 
         // stopping DetoxDroid would end a brake on the spot
-        if (detoxDroidState.value != DetoxDroidState.Inactive && EmergencyBrakeFeature.isBraking()) {
+        if (!shouldBeRunning && EmergencyBrakeFeature.isBraking()) {
             setSnackbarState(HomeScreenSnackbarState.BrakeRunning)
             return null
         }
 
-        val shouldBeRunning = detoxDroidState.value != DetoxDroidState.Active
         kotlin.runCatching {
             if (shouldBeRunning && AccessibilityServiceController.activate(application)) {
                 return DetoxDroidState.Active

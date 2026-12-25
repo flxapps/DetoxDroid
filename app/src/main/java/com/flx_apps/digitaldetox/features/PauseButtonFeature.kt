@@ -210,7 +210,9 @@ object PauseButtonFeature : Feature(), LockableFeature {
 
     fun pauseFeatures(context: Context, stop: Boolean = false) {
         if (!isActivated && !stop) return
-        if (!stop) beginPause(context) // a user pause; a stop just suspends the features
+        // a user pause; a stop just suspends the features, and ends a running pause with them, or
+        // DetoxDroid would come up paused when it is started again
+        if (stop) endPause() else beginPause(context)
         FeaturesProvider.featureList.forEach {
             // call onPause() only for active features; this feature manages itself via beginPause
             if (it == this || !it.isActive()) return@forEach
@@ -224,12 +226,16 @@ object PauseButtonFeature : Feature(), LockableFeature {
         DetoxDroidAccessibilityService.updateState()
     }
 
-    fun resume() {
+    private fun endPause() {
         // the "minimum time between pauses" counts from the actual end of the pause, an early
         // one included
         if (isPausing()) lastPauseEndsAt = TrustedClock.now()
         pauseEndsAtElapsed = 0L
         mainHandler.removeCallbacks(autoResumeRunnable)
+    }
+
+    fun resume() {
+        endPause()
         DetoxDroidAccessibilityService.instance?.let { service ->
             // restart the features the pause suspended; exempt features were never paused
             FeaturesProvider.activeFeatures.forEach {

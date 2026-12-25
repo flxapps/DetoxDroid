@@ -264,7 +264,7 @@ private fun StartStopActionButton(
     ExtendedFloatingActionButton(
         text = { Text(text = label) },
         icon = {
-            if (cpLocked && detoxDroidState == DetoxDroidState.Active) {
+            if (cpLocked && detoxDroidState != DetoxDroidState.Inactive) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_lock),
                     contentDescription = stringResource(R.string.feature_commitmentPassword_lockedBadge)
