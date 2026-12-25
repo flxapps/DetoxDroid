@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -43,10 +44,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.screens.schedule.hourLabel
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.formatDurationMsCompact
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -219,7 +223,9 @@ fun TimeOfDayBarChart(hourBuckets: IntArray) {
             .height(220.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         tooltipTextFor = { hour, count ->
-            context.getString(R.string.chart_tooltip_opens, hour, count)
+            context.getString(
+                R.string.chart_tooltip_opens, LocalTime.of(hour, 0).clockText(context), count
+            )
         }
     )
 }
@@ -234,6 +240,7 @@ private fun HourBucketsChart(
     modifier: Modifier,
     tooltipTextFor: (hour: Int, count: Int) -> String
 ) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         textAlign = TextAlign.Center,
@@ -282,7 +289,7 @@ private fun HourBucketsChart(
             )
 
             if (i % 6 == 0) {
-                val labelText = String.format(Locale.getDefault(), "%02d", i)
+                val labelText = hourLabel(i, Locale.getDefault(), is24Hour)
                 val textLayoutResult = textMeasurer.measure(labelText, style = labelStyle)
                 drawText(
                     textLayoutResult = textLayoutResult,
@@ -533,7 +540,9 @@ fun ScreenUnlocksChart(unlockCount: Int, unlockDelta: Int?, unlockHourBuckets: I
                     .height(100.dp)
                     .padding(horizontal = 8.dp),
                 tooltipTextFor = { hour, count ->
-                    context.getString(R.string.chart_tooltip_unlocks, hour, count)
+                    context.getString(
+                        R.string.chart_tooltip_unlocks, LocalTime.of(hour, 0).clockText(context), count
+                    )
                 }
             )
         }

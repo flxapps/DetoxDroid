@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -655,7 +656,8 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
             Text(
                 text = if (until != null) {
                     stringResource(
-                        id = R.string.ruleGroups_status_offUntil, momentText(until, now, Locale.getDefault())
+                        id = R.string.ruleGroups_status_offUntil,
+                        momentText(context, until, now, Locale.getDefault())
                     )
                 } else {
                     stringResource(id = R.string.state_off)
@@ -1223,7 +1225,7 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
             .padding(top = 4.dp)) {
             listOf(0, 12, 24).forEachIndexed { index, hour ->
                 Text(
-                    text = hourLabel(hour % 24, locale).let { if (hour == 24) "24" else it },
+                    text = hourLabel(hour, locale, DateFormat.is24HourFormat(context)),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

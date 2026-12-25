@@ -488,11 +488,11 @@
     <string name="ruleGroups_setup_budget_description">How long the group\'s apps and websites get, together.</string>
     <string name="ruleGroups_setup_schedule_hint">Exact days and times can be set on the group\'s screen.</string>
     <string name="ruleGroups_schedulePreset_always">Always</string>
-    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, 10:00 to 22:00</string>
-    <string name="ruleGroups_schedulePreset_workHours">Weekdays, 09:00 to 17:00</string>
-    <string name="ruleGroups_schedulePreset_evenings">Evenings, 18:00 to 23:00</string>
-    <string name="ruleGroups_schedulePreset_nights">Nights, 22:00 to 07:00</string>
-    <string name="ruleGroups_schedulePreset_mornings">Mornings, until 09:00</string>
+    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_workHours">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_evenings">Evenings, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_nights">Nights, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_mornings">Mornings, until %2$s</string>
     <string name="ruleGroups_schedulePreset_weekends">Weekends</string>
     <!-- endregion -->
 
@@ -915,8 +915,8 @@
     <string name="landmark_mountEverest">Mount Everest</string>
     <string name="landmark_marathon">a marathon</string>
 
-    <string name="chart_tooltip_opens">%1$02d:00 · %2$d opens</string>
-    <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d unlocks</string>
+    <string name="chart_tooltip_opens">%1$s · %2$d opens</string>
+    <string name="chart_tooltip_unlocks">%1$s · %2$d unlocks</string>
     <string name="chart_percent">%1$s %2$d%%</string>
     <!-- endregion -->
 

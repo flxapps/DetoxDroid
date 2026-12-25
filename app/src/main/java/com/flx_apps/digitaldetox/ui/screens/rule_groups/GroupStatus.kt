@@ -50,7 +50,7 @@ class GroupStatus(
                 val until = (scheduleStatus(group.scheduleRules, now) as? ScheduleStatus.InactiveUntil)?.until
                 val text = if (until != null) {
                     context.getString(
-                        R.string.ruleGroups_status_offUntil, momentText(until, now, Locale.getDefault())
+                        R.string.ruleGroups_status_offUntil, momentText(context, until, now, Locale.getDefault())
                     )
                 } else {
                     context.getString(R.string.state_off)

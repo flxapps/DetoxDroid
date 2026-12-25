@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.OneMinuteInMs
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -25,11 +26,10 @@ import com.flx_apps.digitaldetox.system_integration.PauseInteractionService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
 import com.flx_apps.digitaldetox.ui.screens.feature.pause_button.PauseButtonFeatureSettingsSection
 import com.flx_apps.digitaldetox.util.TrustedClock
+import com.flx_apps.digitaldetox.util.clockText
 import timber.log.Timber
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
 
 /**
@@ -130,7 +130,7 @@ object PauseButtonFeature : Feature(), LockableFeature {
     /** The end of the running pause as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
         Instant.ofEpochMilli(pauseUntil).atZone(ZoneId.systemDefault()).toLocalTime()
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+            .clockText(DetoxDroidApplication.appContext)
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 

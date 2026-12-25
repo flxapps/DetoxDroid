@@ -26,6 +26,7 @@ import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.util.KnownApps
 import com.flx_apps.digitaldetox.util.RankedAppRow
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.websites.WebsiteCollection
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
@@ -85,7 +86,7 @@ enum class GroupTemplate(
 }
 
 /** The schedules the setup offers as one tap each. */
-enum class SchedulePreset(@StringRes val titleRes: Int) {
+enum class SchedulePreset(@StringRes private val titleRes: Int) {
     ALWAYS(R.string.ruleGroups_schedulePreset_always),
     WEEKDAYS(R.string.ruleGroups_schedulePreset_weekdays),
     WORK_HOURS(R.string.ruleGroups_schedulePreset_workHours),
@@ -107,6 +108,12 @@ enum class SchedulePreset(@StringRes val titleRes: Int) {
                 listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT
             )
         )
+    }
+
+    /** What the setup calls the preset, with its times written the way the phone shows them. */
+    fun title(context: Context): String {
+        val rule = rules().firstOrNull() ?: return context.getString(titleRes)
+        return context.getString(titleRes, rule.start.clockText(context), rule.end.clockText(context))
     }
 
     private companion object {
@@ -247,7 +254,7 @@ object GroupTemplates {
         }
         val rule = preset.rules().first()
         return context.getString(
-            template.descriptionRes, GroupTexts.time(rule.start), GroupTexts.time(rule.end)
+            template.descriptionRes, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 

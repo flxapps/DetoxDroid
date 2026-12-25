@@ -472,7 +472,7 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
             ChipFlowRow {
                 SchedulePreset.entries.forEach { preset ->
                     OptionChip(
-                        label = stringResource(id = preset.titleRes),
+                        label = preset.title(context),
                         selected = draft.schedule == preset,
                         onClick = { viewModel.setSchedule(preset) }
                     )
