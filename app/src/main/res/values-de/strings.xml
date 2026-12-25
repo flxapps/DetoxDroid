@@ -819,7 +819,7 @@
     <string name="usageStats_weekdayAverages">Schnitt pro Wochentag</string>
     <string name="usageStats_detoxImpact">Detox-Wirkung</string>
     <string name="usageStats_grayscaleTime">In Graustufen</string>
-    <string name="usageStats_colorRemaining">In Farbe</string>
+    <string name="usageStats_colorRemaining">Noch in Farbe</string>
     <string name="usageStats_scrollBreaks">Scroll-Pausen</string>
     <string name="usageStats_blocks">Gesperrt</string>
     <string name="usageStats_launches">%d Öffnungen</string>
