@@ -162,7 +162,7 @@
         <receiver
             android:name="com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver"
             android:exported="true"
-            android:label="Detox Droid Device Admin"
+            android:label="@string/app_displayName"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data
                 android:name="android.app.device_admin"

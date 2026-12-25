@@ -250,15 +250,12 @@ private fun StartStopActionButton(
     }
     val accessibilityConsent = rememberAccessibilityConsent()
 
+    val label = stringResource(
+        id = if (detoxDroidState != DetoxDroidState.Inactive) R.string.home_stop
+        else R.string.home_start
+    )
     ExtendedFloatingActionButton(
-        text = {
-            Text(
-                text = stringResource(
-                    id = if (detoxDroidState != DetoxDroidState.Inactive) R.string.home_stop
-                    else R.string.home_start
-                )
-            )
-        },
+        text = { Text(text = label) },
         icon = {
             if (cpLocked && detoxDroidState == DetoxDroidState.Active) {
                 Icon(
@@ -271,7 +268,9 @@ private fun StartStopActionButton(
                         id = R.drawable.ic_stop
                     ) else painterResource(
                         id = R.drawable.ic_start
-                    ), contentDescription = "Run/Stop DetoxDroid"
+                    ),
+                    // the button keeps its own text from screen readers and is read by its icon
+                    contentDescription = label
                 )
             }
         },
