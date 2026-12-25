@@ -34,6 +34,7 @@ import com.flx_apps.digitaldetox.system_integration.OverlayService
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.AppDisabledOverlayService
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.DisableAppsFeatureSettingsSection
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningActivity
+import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningOverlayService
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.websites.Websites
 import timber.log.Timber
@@ -255,6 +256,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onPause(context: Context) {
         waitedForApps.clear()
         LockHeadsUp.cancel()
+        WaitBeforeOpeningOverlayService.stop(context)
         // nothing takes a block screen down while the feature is paused or has nothing left to
         // lock (a brake that ends), and it would stay over an app nothing locks any more
         if (blockScreenOver != null) {
@@ -329,6 +331,10 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     ) {
         // whatever was let through before is no longer what is in front, or is judged again
         LockHeadsUp.cancel()
+        // a wait drawn over the app before must not stay over this one
+        if (!WaitBeforeOpeningOverlayService.isUpOver(packageName)) {
+            WaitBeforeOpeningOverlayService.stop(context)
+        }
         val leaving = leavingWebsite
         leavingWebsite = null
         if (packageName == leaving) {
@@ -336,6 +342,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             return
         }
         val decision = Rules.lockDecision(packageName)
+        if (decision !is Rules.LockDecision.Wait) WaitBeforeOpeningOverlayService.stop(context)
         if (decision !is Rules.LockDecision.Locked && blockScreenOver != null) {
             blockScreenOver = null
             context.stopService(Intent(context, AppDisabledOverlayService::class.java))
@@ -424,6 +431,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         waitedForApps.clear()
         leavingWebsite = null
         LockHeadsUp.cancel()
+        // leaving the phone abandons the wait, the app gets a new one when the screen is back on
+        context?.let(WaitBeforeOpeningOverlayService::stop)
         releaseSuspendedAppsIfEntitled()
     }
 
