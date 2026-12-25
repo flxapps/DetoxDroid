@@ -47,6 +47,7 @@ class NewRuleGroupViewModel @Inject constructor(
         const val KEY_STEP = "step"
         const val KEY_DRAFT = "draft"
         const val KEY_WEBSITE_CHOICES = "websiteChoices"
+        const val KEY_TYPED_WEBSITE = "typedWebsite"
         const val KEY_PENDING_TEMPLATE = "pendingTemplate"
     }
 
@@ -75,6 +76,14 @@ class NewRuleGroupViewModel @Inject constructor(
     private val _websiteChoices = MutableStateFlow<List<String>>(emptyList())
     val websiteChoices: StateFlow<List<String>> = _websiteChoices
 
+    /** What is in the field for a website and not a chip yet. */
+    private val _typedWebsite = MutableStateFlow("")
+    val typedWebsite: StateFlow<String> = _typedWebsite
+
+    /** Whether [typedWebsite] was to be added and names no site. */
+    private val _typedWebsiteInvalid = MutableStateFlow(false)
+    val typedWebsiteInvalid: StateFlow<Boolean> = _typedWebsiteInvalid
+
     /** A template chosen before the apps were in, applied once they are. */
     private var pendingTemplate: GroupTemplate? = null
 
@@ -99,6 +108,7 @@ class NewRuleGroupViewModel @Inject constructor(
         KEY_STEP to _step.value.name,
         KEY_DRAFT to _draft.value,
         KEY_WEBSITE_CHOICES to ArrayList(_websiteChoices.value),
+        KEY_TYPED_WEBSITE to _typedWebsite.value,
         KEY_PENDING_TEMPLATE to pendingTemplate?.name,
     )
 
@@ -107,11 +117,13 @@ class NewRuleGroupViewModel @Inject constructor(
         _step.value = setup.getString(KEY_STEP)?.let(NewGroupStep::valueOf) ?: return
         _draft.value = BundleCompat.getParcelable(setup, KEY_DRAFT, GroupDraft::class.java)
         _websiteChoices.value = setup.getStringArrayList(KEY_WEBSITE_CHOICES).orEmpty()
+        _typedWebsite.value = setup.getString(KEY_TYPED_WEBSITE).orEmpty()
         pendingTemplate = setup.getString(KEY_PENDING_TEMPLATE)?.let(GroupTemplate::valueOf)
     }
 
     /** Starts from [template] and moves on to what counts. */
     fun chooseTemplate(template: GroupTemplate) {
+        typeWebsite("")
         val rows = installed
         if (rows == null) {
             pendingTemplate = template
@@ -161,11 +173,17 @@ class NewRuleGroupViewModel @Inject constructor(
         }
     }
 
-    fun next() {
+    /**
+     * Moves on, with a website that was typed but not added yet taken along.
+     * @return false when what was typed names no site, which keeps the setup where it is
+     */
+    fun next(): Boolean {
+        if (_step.value == NewGroupStep.WHAT && !addTypedWebsite()) return false
         _step.value = when (_step.value) {
             NewGroupStep.TEMPLATE -> NewGroupStep.WHAT
             else -> NewGroupStep.HOW
         }
+        return true
     }
 
     /** @return false when the setup is on its first screen and there is nothing to go back to */
@@ -192,11 +210,23 @@ class NewRuleGroupViewModel @Inject constructor(
         copy(websites = if (entry in websites) websites - entry else websites + entry)
     }
 
-    /** Adds the site the user typed as a chip, selected. False when it names no site. */
-    fun addWebsite(input: String): Boolean {
-        val entry = Websites.siteEntry(input) ?: return false
+    fun typeWebsite(text: String) {
+        _typedWebsite.value = text
+        _typedWebsiteInvalid.value = false
+    }
+
+    /** Adds the site in the field as a chip, selected. False when it names no site. */
+    fun addTypedWebsite(): Boolean {
+        val typed = _typedWebsite.value
+        if (typed.isBlank()) return true
+        val entry = Websites.siteEntry(typed)
+        if (entry == null) {
+            _typedWebsiteInvalid.value = true
+            return false
+        }
         _websiteChoices.update { if (entry in it) it else it + entry }
         edit { copy(websites = websites + entry) }
+        typeWebsite("")
         return true
     }
 
