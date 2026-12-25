@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.data.DataStore
 import com.flx_apps.digitaldetox.data.DataStoreProperty
+import com.flx_apps.digitaldetox.data.loadValue
 import com.flx_apps.digitaldetox.feature_types.Feature
 import com.flx_apps.digitaldetox.feature_types.FeatureTexts
 import com.flx_apps.digitaldetox.feature_types.LockableFeature
@@ -37,6 +39,8 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
     override val iconRes: Int = R.drawable.ic_do_not_disturb
     override val settingsContent: @Composable () -> Unit = { DoNotDisturbFeatureSettingsSection() }
 
+    private val ZenAppliedKey get() = booleanPreferencesKey("${id}_zenApplied")
+
     /**
      * The interruption filter that was active before the feature switched Do Not Disturb on, so
      * [onPause] can restore exactly what the user had (e.g. "alarms only" instead of blindly "all").
@@ -48,9 +52,7 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
     )
 
     /** Whether the feature switched Do Not Disturb on and still owes [filterBeforeZen] back. */
-    private var zenApplied: Boolean by DataStoreProperty(
-        booleanPreferencesKey("${id}_zenApplied"), false
-    )
+    private var zenApplied: Boolean by DataStoreProperty(ZenAppliedKey, false)
 
     /**
      * On start, we save the current interruption filter, unless the feature set it itself, and
@@ -81,6 +83,21 @@ object DoNotDisturbFeature : Feature(), OnAppOpenedSubscriptionFeature, NeedsPer
      * DetoxDroid was not running, so nothing was there to stop it.
      */
     fun restoreIfStopped(context: Context) = onPause(context)
+
+    /**
+     * Takes over a Do Not Disturb the feature switched on in a version that did not write down
+     * that it had. Only to be called when the service was running until the process ended and the
+     * feature is on again: the filter in place is then its own, and [onStart] would take it for
+     * the user's and never switch it off.
+     */
+    fun claimUnrecorded(context: Context) {
+        if (DataStore.loadValue<Boolean>(ZenAppliedKey) != null) return
+        if (notificationManager(context).currentInterruptionFilter !=
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        ) return
+        filterBeforeZen = NotificationManager.INTERRUPTION_FILTER_ALL
+        zenApplied = true
+    }
 
     /**
      * We use [onAppOpened] to enable the zen mode frequently, as the user might have disabled it
