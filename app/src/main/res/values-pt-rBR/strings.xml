@@ -30,7 +30,7 @@
     <string name="reliability_onboarding_message">Alguns celulares fecham apps em segundo plano para economizar bateria, e isso pode desligar o DetoxDroid sem você perceber. Estas configurações opcionais ajudam a manter tudo funcionando.</string>
     <string name="reliability_forceStopped_title">O celular desligou o DetoxDroid</string>
     <string name="reliability_forceStopped_message">O Android desliga o serviço de acessibilidade de um app sempre que o fechamento dele é forçado. Limpar os apps recentes pode causar exatamente isso, e o gerenciador de bateria do celular também. Trave o DetoxDroid nos apps recentes, deixe que ele rode em segundo plano e inicie de novo.</string>
-    <string name="reliability_forceStopped_howTo">Mostrar como</string>
+    <string name="reliability_forceStopped_howTo">Ver como fazer</string>
     <string name="reliability_forceStopped_dismiss">Deixar desligado</string>
     <!-- endregion -->
 
@@ -367,7 +367,7 @@
         <item quantity="many">estão bloqueados</item>
         <item quantity="other">estão bloqueados</item>
     </plurals>
-    <string name="ruleGroups_before_wait">Toda vez que abrir, espera {wait}.</string>
+    <string name="ruleGroups_before_wait">A cada abertura, é preciso esperar {wait}.</string>
     <string name="ruleGroups_before_grayAlways">Cinza o tempo todo.</string>
     <string name="ruleGroups_before_scroll">Após {scroll} de doomscrolling, vem uma pausa.</string>
     <plurals name="ruleGroups_after_lock">
@@ -617,7 +617,7 @@
     <string name="feature_brake_shortcut">Freio</string>
     <string name="feature_brake_autoPull_header">Freio automático</string>
     <string name="feature_brake_autoPull">Puxar por mim</string>
-    <string name="feature_brake_autoPull_description">Se você for pego no doomscrolling %1$d vezes em %2$d min, o freio é puxado por %3$s. Só conta enquanto \"Interromper o doomscrolling\" estiver ligado.</string>
+    <string name="feature_brake_autoPull_description">Se o DetoxDroid flagrar você no doomscrolling %1$d vezes em %2$d min, o freio é puxado por %3$s. Só conta enquanto \"Interromper o doomscrolling\" estiver ligado.</string>
     <string name="feature_brake_autoPull_breaks">Quantos flagras</string>
     <string name="feature_brake_autoPull_breaks_description">Quantas vezes precisa acontecer, somando todos os apps.</string>
     <string name="feature_brake_autoPull_window">Dentro de</string>
@@ -828,7 +828,7 @@
     <string name="widget_today_vsUsual_same">Mais ou menos o normal até agora</string>
     <string name="widget_today_vsUsual_label">vs. normal</string>
     <!-- the difference to a usual day as a number, where a sentence has no room -->
-    <string name="widget_today_off">O DetoxDroid está desligado</string>
+    <string name="widget_today_off">DetoxDroid desligado</string>
     <string name="widget_minimalLauncher_parts_description">Quanto tempo você usou cada app hoje e quais apps seus grupos bloqueiam agora.</string>
     <string name="widget_minimalLauncher_part_timeToday">Tempo hoje</string>
     <string name="widget_minimalLauncher_part_dimBlocked">Esmaecer apps bloqueados</string>
@@ -1094,7 +1094,7 @@
     <string name="about_theme_dark">Escuro</string>
     <string name="about_onboarding">Configurar o DetoxDroid de novo</string>
     <string name="about_onboarding_subtitle">Refaça a apresentação e a configuração inicial</string>
-    <string name="about_onboarding_locked_subtitle">Isso mexeria nos grupos que você bloqueou. Desbloqueie-os antes.</string>
+    <string name="about_onboarding_locked_subtitle">Isso adicionaria um grupo aos que você bloqueou. Desbloqueie-os antes.</string>
     <string name="about_debugLog_subtitle">Registra o que o DetoxDroid faz, para relatar bugs. Fica neste celular e é apagado quando você desliga o log.</string>
     <string name="about_debugLog_open">Abrir o log de depuração</string>
     <string name="about_section_backup">Backup</string>

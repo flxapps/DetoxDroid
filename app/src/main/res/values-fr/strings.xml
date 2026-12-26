@@ -4,7 +4,7 @@
 
     <!-- region App & Services -->
     <string name="app_stringsLanguage">fr</string>
-    <string name="app_quickSettingsTile">Mettre DetoxDroid en pause</string>
+    <string name="app_quickSettingsTile">Pause DetoxDroid</string>
     <string name="app_quickSettingsTile_paused">DetoxDroid est en pause pour %d min.</string>
     <string name="app_quickSettingsTile_noPause">Prochaine pause possible dans %d min.</string>
     <string name="app_brakeTile_until">Jusqu\'à %s</string>
@@ -102,7 +102,7 @@
     <string name="home_batteryOptimization_message">Ton téléphone peut arrêter DetoxDroid en arrière-plan. Autorise-le à tourner sans restriction de batterie pour que tes règles continuent de s\'appliquer.</string>
     <string name="home_batteryOptimization_action">Autoriser</string>
     <string name="home_batteryOptimization_why">Pourquoi\u00A0?</string>
-    <string name="home_batteryOptimization_dismiss">Pas maintenant</string>
+    <string name="home_batteryOptimization_dismiss">Plus tard</string>
 
     <!-- the droid at the bottom of the home screen: it snores at night and catches fast tappers -->
     <string name="home_droid_asleep">Je dors. Tu devrais en faire autant.</string>
@@ -576,8 +576,8 @@
     <string name="feature_pause_fromHardwareButton_appNotRunning">DetoxDroid doit être actif pour attribuer un bouton physique.</string>
     <string name="feature_pause_ways">Comment mettre en pause</string>
     <string name="feature_pause_fromQuickSettings">Réglages rapides</string>
-    <string name="feature_pause_fromQuickSettings_description">Appuie pour ajouter la tuile de pause à tes Réglages rapides.</string>
-    <string name="feature_pause_fromQuickSettings_alreadyAdded">La tuile de pause est déjà dans tes Réglages rapides.</string>
+    <string name="feature_pause_fromQuickSettings_description">Appuie pour ajouter le bloc de pause à tes Réglages rapides.</string>
+    <string name="feature_pause_fromQuickSettings_alreadyAdded">Le bloc de pause est déjà dans tes Réglages rapides.</string>
     <string name="feature_pause_fromNotification">Notification</string>
     <string name="feature_pause_fromNotification_description">La notification de DetoxDroid a un bouton pause.</string>
     <string name="feature_pause_fromNotification_blocked">Autorise les notifications, et celle de DetoxDroid aura un bouton pause.</string>
@@ -608,8 +608,8 @@
     <string name="feature_brake_noPause">Pas de pause tant que le frein est tiré. Il tient jusqu\'à %s.</string>
     <string name="feature_brake_stop_locked">Le frein est tiré jusqu\'à %s. D\'ici là, impossible d\'arrêter DetoxDroid.</string>
     <string name="feature_brake_ways">Comment le tirer</string>
-    <string name="feature_brake_fromQuickSettings_description">Appuie pour ajouter la tuile du frein à tes Réglages rapides. Elle reprend la dernière durée choisie.</string>
-    <string name="feature_brake_fromQuickSettings_alreadyAdded">La tuile du frein est déjà dans tes Réglages rapides.</string>
+    <string name="feature_brake_fromQuickSettings_description">Appuie pour ajouter le bloc du frein à tes Réglages rapides. Il reprend la dernière durée choisie.</string>
+    <string name="feature_brake_fromQuickSettings_alreadyAdded">Le bloc du frein est déjà dans tes Réglages rapides.</string>
     <string name="feature_brake_fromHomeScreen">Écran d\'accueil</string>
     <string name="feature_brake_fromHomeScreen_description">Appuie pour mettre une icône de frein sur ton écran d\'accueil. Un appui long sur l\'icône DetoxDroid propose le même raccourci.</string>
     <string name="feature_brake_fromHomeScreen_unsupported">Ton launcher n\'accepte pas les icônes des applis. Fais plutôt un appui long sur l\'icône DetoxDroid.</string>
