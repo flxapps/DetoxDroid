@@ -11,6 +11,7 @@
 
     <string name="screenshot_3_title">Deixe seu celular menos tentador…</string>
     <string name="screenshot_3_subtitle">Os apps que você escolher perdem a cor. Fica bem mais fácil largar o feed.</string>
+    <string name="screenshot_3_chip">Escala de cinza</string>
 
     <string name="screenshot_4_title">…sem perder os apps de que você precisa.</string>
     <string name="screenshot_4_subtitle">Mapas, câmera e mensageiros continuam coloridos graças às exceções por app.</string>
@@ -26,4 +27,14 @@
 
     <string name="screenshot_8_title">Uma tela inicial mais calma.</string>
     <string name="screenshot_8_subtitle">Troque a grade cheia de ícones por uma lista de apps simples, só texto.</string>
+
+    <string-array name="screenshot_8_apps">
+        <item>Telefone</item>
+        <item>Mensagens</item>
+        <item>Maps</item>
+        <item>Câmera</item>
+        <item>Agenda</item>
+        <item>Notas</item>
+        <item>Configurações</item>
+    </string-array>
 </resources>

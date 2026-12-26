@@ -1,12 +1,16 @@
 package com.flx_apps.digitaldetox.system_integration
 
 /**
- * A window event reduced to the three things that decide which app is in front.
+ * A window event reduced to the things that decide which app is in front.
+ *
+ * [isAppWindow] is false for a window the system lists as anything but an app's (a volume panel,
+ * an overlay, a keyboard), true when it is an app's or its kind could not be read.
  */
 data class WindowSignal(
     val packageName: String,
     val className: String,
     val isFullScreen: Boolean,
+    val isAppWindow: Boolean = true,
 )
 
 /**
@@ -89,11 +93,12 @@ class ForegroundAppMonitor(
      * the app the user is in and leaves it in front, but on the skins where the shade reports
      * itself as a full-screen window it would otherwise become the foreground app and the screen
      * filter would follow it there and stay, because collapsing the shade does not have to emit a
-     * window event for the app underneath.
+     * window event for the app underneath. MIUI draws its volume panel and control center from a
+     * plugin package of its own.
      *
      * More can be added through [ignorePackages].
      */
-    private val ignoredPackages = mutableSetOf("com.android.systemui")
+    private val ignoredPackages = mutableSetOf("com.android.systemui", "miui.systemui.plugin")
 
     /**
      * Packages that host an enabled keyboard. The keyboard opening over an app is no switch, but
@@ -237,6 +242,7 @@ class ForegroundAppMonitor(
 
     private fun isTransient(signal: WindowSignal): Boolean =
         signal.packageName.isEmpty() ||
+                !signal.isAppWindow ||
                 signal.packageName in ignoredPackages ||
                 signal.packageName in keyboardPackages && !signal.isFullScreen ||
                 IGNORED_CLASS_PREFIXES.any { signal.className.startsWith(it) } ||

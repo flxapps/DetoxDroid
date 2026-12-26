@@ -141,7 +141,7 @@ object AppSuspender {
      * phone could undo any suspension. The package manager refuses the launcher and the dialer
      * by itself.
      */
-    private val NEVER_SUSPENDED = setOf(
+    internal val NEVER_SUSPENDED = setOf(
         "com.android.settings",
         "com.android.systemui",
         "com.miui.securitycenter",

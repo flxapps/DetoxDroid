@@ -15,6 +15,7 @@ import com.flx_apps.digitaldetox.BuildConfig
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeatureId
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeatureId
 import com.flx_apps.digitaldetox.features.DisableAppsFeatureId
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeatureId
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeatureId
@@ -41,9 +42,9 @@ import kotlin.system.exitProcess
  * import the old state back over a lock that is in force. A running brake stays out for the same
  * reason, the premium flag because it is bought, and the rest because it describes this phone
  * rather than a choice: what is suspended through Shizuku right now, the clock anchors, the system
- * color settings the grayscale feature owes the user back, today's used-up budgets, the apps and
- * the look picked for a widget id that exists on no other phone. Carried over, each of them is
- * wrong on arrival.
+ * color settings the grayscale feature owes the user back, today's used-up budgets, the apps a
+ * group has seen installed here, the apps and the look picked for a widget id that exists on no
+ * other phone. Carried over, each of them is wrong on arrival.
  */
 object ConfigBackup {
     const val MIME_TYPE = "application/json"
@@ -70,6 +71,7 @@ object ConfigBackup {
     /** Exact preference keys that are neither written nor read back. */
     private val EXCLUDED_KEYS = setOf(
         "premium_unlocked",
+        "premium_unlockedAfterDonating",
         "onboarding_pendingFeatureActivations",
         // agreed to by whoever uses this phone, not by whoever made the file
         "accessibilityService_disclosureAccepted",
@@ -93,10 +95,11 @@ object ConfigBackup {
         "${GrayscaleAppsFeatureId}_defaultDaltonizer",
         "${GrayscaleAppsFeatureId}_extraDimApplied",
         "${GrayscaleAppsFeatureId}_extraDimRefusedOnBuild",
+        "${DoNotDisturbFeatureId}_zen",
     )
 
-    /** Key suffixes of state that belongs to today, see the class docs. */
-    private val EXCLUDED_SUFFIXES = listOf("_usedUpScreenTime", "_budgetWindow")
+    /** Key suffixes of a group's state that belongs to today or to this phone, see the class docs. */
+    private val EXCLUDED_SUFFIXES = listOf("_usedUpScreenTime", "_budgetWindow", "_knownApps")
 
     fun suggestedFileName(): String = "detoxdroid-settings-${LocalDate.now()}.json"
 

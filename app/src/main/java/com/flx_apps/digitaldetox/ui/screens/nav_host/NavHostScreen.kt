@@ -91,7 +91,7 @@ fun NavHostScreen(navViewModel: NavViewModel = viewModel(viewModelStoreOwner = L
 
             is NavigationRoutes.GroupBudget -> GroupBudgetScreen(groupId = route.groupId)
 
-            is NavigationRoutes.NewRuleGroup -> NewRuleGroupScreen()
+            is NavigationRoutes.NewRuleGroup -> NewRuleGroupScreen(forEntry = route.forEntry)
 
             is NavigationRoutes.PermissionsRequired -> PermissionsRequiredScreen(
                 grantPermissionsCommand = route.grantPermissionsCommand

@@ -15,7 +15,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
 import com.flx_apps.digitaldetox.util.RulesClock
-import java.time.Duration
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
@@ -72,7 +71,7 @@ object ServiceReliabilityScheduler {
         val rules = FeaturesProvider.featureList.filterIsInstance<SupportsScheduleFeature>()
             .flatMap { it.scheduleRules } + groups.flatMap { it.scheduleRules }
         val budgetWindows = groups.filter { it.hasBudget }.mapNotNull {
-            BudgetWindow.nextChangeAfter(it.scheduleRules, it.budgetPeriod, now)
+            BudgetWindow.nextChangeAfter(it.scheduleRules, it.budgetPeriod, now, it.budgetHours)
         }
         val next = (listOfNotNull(rules.nextTransitionAfter(now), brakeEnd) + budgetWindows)
             .minOrNull()
@@ -80,8 +79,14 @@ object ServiceReliabilityScheduler {
             workManager.cancelUniqueWork(ScheduleBoundaryWorker.WORK_NAME)
             return
         }
-        val delayMs =
-            Duration.between(now, next).toMillis().coerceAtLeast(0L)
+        // in real time: on the night the clocks change, local times an hour apart can be two
+        // hours or none apart. The brake's end is a span from now already.
+        val untilNextMs = if (next == brakeEnd) {
+            EmergencyBrakeFeature.remainingMs()
+        } else {
+            RulesClock.epochMsOf(next) - RulesClock.nowMs()
+        }
+        val delayMs = untilNextMs.coerceAtLeast(0L)
         val request = OneTimeWorkRequestBuilder<ScheduleBoundaryWorker>().setInitialDelay(
             delayMs, TimeUnit.MILLISECONDS
         ).build()

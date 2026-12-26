@@ -11,10 +11,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -44,12 +46,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,7 +76,7 @@ fun InterventionScreen(
     // the screen is dark whatever the system theme, and hosted by an activity the theme also
     // colors the system bars, which must not come out light on it
     DetoxDroidTheme(darkTheme = true, syncSystemBars = false) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
@@ -80,56 +84,87 @@ fun InterventionScreen(
                         listOf(Color(0xF5141420), Color(0xFB08080D), Color(0xFF000000))
                     )
                 )
-                // the gradient runs behind the system bars, the content stays clear of the status
-                // bar and cutouts; the bottom is left out so the logo still sits on the screen edge
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                    )
-                )
-                .padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.weight(1.2f))
-            BreathingBadge(icon)
-            Text(
-                text = title,
-                style = MaterialTheme.typography.displaySmall,
-                textAlign = TextAlign.Center,
-                color = Color.White,
-                modifier = Modifier.padding(top = 32.dp)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                color = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 16.dp)
-            )
-            contextText?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = Color.White.copy(alpha = 0.75f),
-                    modifier = Modifier
-                        .padding(top = 24.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
-                )
-            }
-            actions()
-            Spacer(modifier = Modifier.weight(1f))
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground_cropped),
-                contentDescription = null,
-                // the drawable carries a 15% transparent safe-zone margin on every side (its
-                // artwork is wrapped in a scale(0.7) group); shifting it down by exactly that
-                // margin puts the droid flush on the bottom screen edge
+            // A landscape phone or a large font leaves no room for the logo, and the way out must
+            // never be the part that gets cut off: the text and the actions scroll when they do
+            // not fit, the logo goes first.
+            val showLogo = maxHeight >= MIN_HEIGHT_WITH_LOGO &&
+                    LocalDensity.current.fontScale < MAX_FONT_SCALE_WITH_LOGO
+            Column(
                 modifier = Modifier
-                    .size(LOGO_SIZE)
-                    .offset(y = LOGO_SIZE * 0.15f)
-            )
+                    .fillMaxSize()
+                    // the gradient runs behind the system bars, the content stays clear of the
+                    // status bar and cutouts; the bottom is left out so the logo still sits on the
+                    // screen edge
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            if (showLogo) {
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            } else {
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal +
+                                        WindowInsetsSides.Bottom
+                            }
+                        )
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    // a little below the middle of the space above the logo
+                    contentAlignment = BiasAlignment(0f, if (showLogo) 0.1f else 0f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 32.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        BreathingBadge(icon)
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.displaySmall,
+                            textAlign = TextAlign.Center,
+                            color = Color.White,
+                            modifier = Modifier.padding(top = 32.dp)
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            color = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                        contextText?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                color = Color.White.copy(alpha = 0.75f),
+                                modifier = Modifier
+                                    .padding(top = 24.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                            )
+                        }
+                        actions()
+                    }
+                }
+                if (showLogo) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground_cropped),
+                        contentDescription = null,
+                        // the drawable carries a 15% transparent safe-zone margin on every side
+                        // (its artwork is wrapped in a scale(0.7) group); shifting it down by
+                        // exactly that margin puts the droid flush on the bottom screen edge
+                        modifier = Modifier
+                            .size(LOGO_SIZE)
+                            .offset(y = LOGO_SIZE * 0.15f)
+                    )
+                }
+            }
         }
     }
 }
@@ -232,3 +267,9 @@ private fun BreathingBadge(icon: Painter) {
 }
 
 private val LOGO_SIZE = 196.dp
+
+/** Below this height the logo would take the room the text and the actions need. */
+private val MIN_HEIGHT_WITH_LOGO = 560.dp
+
+/** Above this font scale, the same. */
+private const val MAX_FONT_SCALE_WITH_LOGO = 1.5f

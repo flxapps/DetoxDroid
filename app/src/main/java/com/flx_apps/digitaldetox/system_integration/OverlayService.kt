@@ -1,12 +1,9 @@
 package com.flx_apps.digitaldetox.system_integration
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -25,6 +22,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.flx_apps.digitaldetox.util.AppLanguage
 import com.flx_apps.digitaldetox.util.ForceStopUtil
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.websites.Websites
@@ -42,6 +40,19 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
          * foreground to the overlay service via an intent.
          */
         const val EXTRA_RUNNING_APP_PACKAGE_NAME: String = "runningAppPackageName"
+
+        /**
+         * Starts the overlay service [intent] names, and says whether the system let it. From
+         * Android 12 on, a service cannot be started while the app counts as in the background,
+         * which the accessibility service does whenever the screen is not fully on, and the
+         * exception would take the whole service down with it.
+         */
+        fun start(context: Context, intent: Intent): Boolean = try {
+            context.startService(intent) != null
+        } catch (e: IllegalStateException) {
+            Timber.w(e, "Could not start %s", intent.component?.shortClassName)
+            false
+        }
     }
 
     private lateinit var savedStateRegistryController: SavedStateRegistryController
@@ -75,6 +86,8 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 
     override fun onCreate() {
         super.onCreate()
+        // the language may have been changed since the process started
+        AppLanguage.apply(this)
 
         // initialize SavedStateRegistry
         savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -161,29 +174,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         return START_NOT_STICKY
     }
 
-    /**
-     * Close the overlay, stop the service and go to the home screen
-     * @param secondsUntilGoToHomeScreen Seconds that have to pass after the overlay closed until
-     * the user is directed to the home screen. This is for cases where we want to allow the user
-     * to finish a task before going to the home screen.
-     */
-    fun closeOverlay(secondsUntilGoToHomeScreen: Long = 0) {
-        val intentToHome = NavigationUtil.homeScreenIntent()
-        if (secondsUntilGoToHomeScreen <= 0) {
-            // go to home screen immediately
-            startActivity(intentToHome)
-        } else {
-            // use the AlarmManager to go to home screen after a certain amount of time
-            val pendingIntentToHome = PendingIntent.getActivity(
-                this,
-                0,
-                intentToHome,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val triggerTime = SystemClock.elapsedRealtime() + secondsUntilGoToHomeScreen * 1000
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.set(AlarmManager.ELAPSED_REALTIME, triggerTime, pendingIntentToHome)
-        }
+    /** Closes the overlay, stops the service and goes to the home screen. */
+    fun closeOverlay() {
+        startActivity(NavigationUtil.homeScreenIntent())
         dismissOverlay()
     }
 
@@ -244,13 +237,8 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 }
 
 /**
- * Workaround:
- * This is just a wrapper for the content that should be displayed in the overlay.
- * If we passed the content directly to the service via the constructor, we occasionally got an
- * error, probably due to bugs in the Jetpack Compose library:
- *
- * > `androidx.compose.runtime.internal.ComposableLambdaImpl cannot be cast to kotlin.jvm.functions.Function0`
- *
- * @see <a href="https://stackoverflow.com/questions/68083934/jetpack-compose-androidx-compose-runtime-internal-composablelambdaimpl-cannot">StackOverflow</a>
+ * Wraps the content an overlay shows, so the composable lambda reaches the service as an object of
+ * its own. A composable lambda passed straight to the service's constructor can fail at runtime
+ * with "ComposableLambdaImpl cannot be cast to kotlin.jvm.functions.Function0".
  */
 class OverlayContent(val content: @Composable () -> Unit)

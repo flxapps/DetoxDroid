@@ -4,13 +4,14 @@
      fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png … 7.png from it. -->
 <resources>
     <string name="screenshot_1_title">Digital Detox als Normalzustand.</string>
-    <string name="screenshot_1_subtitle">DetoxDroid fährt deine Handynutzung leise herunter – ganz unauffällig im Hintergrund.</string>
+    <string name="screenshot_1_subtitle">DetoxDroid fährt deine Handynutzung leise herunter, ganz unauffällig im Hintergrund.</string>
 
     <string name="screenshot_2_title">Deine Regeln, in einem Satz.</string>
     <string name="screenshot_2_subtitle">Wähl Apps und Websites, gib ihnen ein Budget und ein Zeitfenster, und leg fest, was dann passiert: Warten, Grau, Scroll-Pause oder Sperre.</string>
 
-    <string name="screenshot_3_title">Mach dein Handy weniger ablenkend …</string>
+    <string name="screenshot_3_title">Mach dein Handy langweiliger …</string>
     <string name="screenshot_3_subtitle">Den Apps auf deiner Liste geht die Farbe aus. Feeds legt man dann viel leichter weg.</string>
+    <string name="screenshot_3_chip">Graustufen an</string>
 
     <string name="screenshot_4_title">… ohne die Apps zu verlieren, die du brauchst.</string>
     <string name="screenshot_4_subtitle">Karten, Kamera und Messenger bleiben dank App-Ausnahmen in voller Farbe.</string>
@@ -22,8 +23,18 @@
     <string name="screenshot_6_subtitle">Beim Doomscrolling erwischt? DetoxDroid unterbricht sanft und bringt dich wieder raus.</string>
 
     <string name="screenshot_7_title">Erkenne deine Muster.</string>
-    <string name="screenshot_7_subtitle">Finde heraus, wie du deine Zeit wirklich nutzt – Bildschirmzeit, App-Öffnungen, sogar deine Scroll-Distanz.</string>
+    <string name="screenshot_7_subtitle">Finde heraus, wie du deine Zeit wirklich nutzt: Bildschirmzeit, App-Öffnungen, sogar deine Scroll-Strecke.</string>
 
     <string name="screenshot_8_title">Ein ruhigerer Startbildschirm.</string>
     <string name="screenshot_8_subtitle">Tausche das unruhige Icon-Raster gegen eine schlichte Textliste.</string>
+
+    <string-array name="screenshot_8_apps">
+        <item>Telefon</item>
+        <item>Nachrichten</item>
+        <item>Maps</item>
+        <item>Kamera</item>
+        <item>Kalender</item>
+        <item>Notizen</item>
+        <item>Einstellungen</item>
+    </string-array>
 </resources>

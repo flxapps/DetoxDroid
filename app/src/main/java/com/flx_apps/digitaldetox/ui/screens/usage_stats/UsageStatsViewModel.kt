@@ -148,11 +148,12 @@ class UsageStatsViewModel @Inject constructor(
 
     /**
      * Reloads the screen. [force] additionally snapshots today's live counters into Room even if
-     * a snapshot was taken recently (used by pull-to-refresh and the initial load).
+     * a snapshot was taken recently (used by pull-to-refresh and the initial load). [pulled] shows
+     * the pull-to-refresh indicator while it runs.
      */
-    fun refresh(force: Boolean = false) {
+    fun refresh(force: Boolean = false, pulled: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true) }
+            if (pulled) _uiState.update { it.copy(isRefreshing = true) }
             try {
                 withContext(Dispatchers.IO) {
                     maybeSnapshotToday(force)
@@ -160,7 +161,7 @@ class UsageStatsViewModel @Inject constructor(
                     load()
                 }
             } finally {
-                _uiState.update { it.copy(isRefreshing = false) }
+                _uiState.update { it.copy(isRefreshing = false, hasLoaded = true) }
             }
         }
     }

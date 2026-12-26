@@ -42,10 +42,6 @@ object UsageStatsProvider {
             Context.USAGE_STATS_SERVICE
         ) as UsageStatsManager
 
-    /** Today's foreground time per app so far, from the event log, see [foregroundTimeByPackage]. */
-    fun foregroundTimeToday(): Map<String, Long> =
-        foregroundTimeByPackage(LocalDate.now().startOfDayMillis(), System.currentTimeMillis())
-
     /**
      * The foreground time per app between [startMs] and [endMs], added up from the event log. The
      * daily buckets of [queryForPeriod] cannot give this for a part of a day: a bucket begins with

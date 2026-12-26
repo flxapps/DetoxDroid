@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
 import com.flx_apps.digitaldetox.util.formatDistance
+import com.flx_apps.digitaldetox.util.phoneCountry
 import com.flx_apps.digitaldetox.util.scrollComparisonText
 import java.text.NumberFormat
 import java.util.Locale
@@ -71,7 +73,7 @@ fun PerspectiveCardContent(
             range = 0..500 step 5,
             label = { rate ->
                 if (rate == 0) offLabel
-                else context.getString(R.string.usageStats_ratePerHour, formatMoney(rate.toDouble()))
+                else context.getString(R.string.usageStats_ratePerHour, formatMoney(context, rate.toDouble()))
             },
             onValueSelected = onHourlyRateChanged,
             onDismissRequest = { showRatePicker = false }
@@ -117,7 +119,7 @@ fun PerspectiveCardContent(
                 trailingIcon = Icons.Default.Edit
             ) {
                 Text(
-                    text = formatMoney(totalScreenTimeMs / MS_PER_HOUR * hourlyRate),
+                    text = formatMoney(context, totalScreenTimeMs / MS_PER_HOUR * hourlyRate),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -125,7 +127,7 @@ fun PerspectiveCardContent(
                     text = stringResource(
                         R.string.usageStats_timeValue_label,
                         context.getString(
-                            R.string.usageStats_ratePerHour, formatMoney(hourlyRate.toDouble())
+                            R.string.usageStats_ratePerHour, formatMoney(context, hourlyRate.toDouble())
                         )
                     ),
                     style = MaterialTheme.typography.labelSmall,
@@ -216,8 +218,20 @@ fun hasPerspectiveContent(state: UsageStatsUiState): Boolean =
 private const val MIN_ODOMETER_METERS = 1.0
 private const val MS_PER_HOUR = 3_600_000.0
 
-private fun formatMoney(amount: Double): String {
-    return NumberFormat.getCurrencyInstance(Locale.getDefault())
+private fun formatMoney(context: Context, amount: Double): String {
+    return NumberFormat.getCurrencyInstance(moneyLocale(context))
         .apply { maximumFractionDigits = 0 }
         .format(amount)
+}
+
+/**
+ * The locale the hourly rate is written in: the language's, with the country the phone is in
+ * where the language has no region of its own (see [phoneCountry]), which would otherwise write
+ * the generic currency sign.
+ */
+private fun moneyLocale(context: Context): Locale {
+    val locale = Locale.getDefault()
+    if (locale.country.isNotEmpty()) return locale
+    val country = context.phoneCountry() ?: return locale
+    return Locale.Builder().setLocale(locale).setRegion(country).build()
 }

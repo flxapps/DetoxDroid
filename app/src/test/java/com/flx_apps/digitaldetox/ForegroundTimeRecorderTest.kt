@@ -111,6 +111,25 @@ class ForegroundTimeRecorderTest {
     }
 
     @Test
+    fun timeClosedBeforeMidnightIsHandedOverWhenTheDayRollsOver() {
+        // into the app at 23:40, out of it at 23:50, and the next event only at 00:05: the ten
+        // minutes belong to the day that ended, whether or not a snapshot ran before midnight
+        at(0)
+        recorder.onForegroundApp("com.instagram.android", today = day)
+        at(600_000)
+        recorder.closeSession(today = day)
+        at(1_500_000)
+        recorder.onForegroundApp("com.spotify.music", today = nextDay)
+
+        assertEquals(
+            day to mapOf("com.instagram.android" to ForegroundTimeRecorder.AppTime(600_000L, 1)),
+            recorder.takeFinishedDay(today = nextDay)
+        )
+        // handed over once, not on every snapshot of the new day
+        assertNull(recorder.takeFinishedDay(today = nextDay))
+    }
+
+    @Test
     fun aStretchLongerThanAnyRealSessionIsNotCredited() {
         at(0)
         recorder.onForegroundApp("com.instagram.android", today = day)

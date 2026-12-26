@@ -1,0 +1,1316 @@
+<resources>
+    <!-- French translation. Informal "tu" throughout, « » quotes, \u00A0 before : ; ? ! and %.
+         Translate the intent, not the words. -->
+
+    <!-- region App & Services -->
+    <string name="app_stringsLanguage">fr</string>
+    <string name="app_quickSettingsTile">Pause DetoxDroid</string>
+    <plurals name="app_quickSettingsTile_paused">
+        <item quantity="one">DetoxDroid est en pause pour %d minute.</item>
+        <item quantity="many">DetoxDroid est en pause pour %d minutes.</item>
+        <item quantity="other">DetoxDroid est en pause pour %d minutes.</item>
+    </plurals>
+    <plurals name="app_quickSettingsTile_noPause">
+        <item quantity="one">Prochaine pause possible dans %d minute.</item>
+        <item quantity="many">Prochaine pause possible dans %d minutes.</item>
+        <item quantity="other">Prochaine pause possible dans %d minutes.</item>
+    </plurals>
+    <string name="app_brakeTile_until">Jusqu\'à %s</string>
+    <string name="app_shortcut_screenTime">Temps d\'écran</string>
+    <string name="app_shortcut_screenTime_long">Temps d\'écran par appli</string>
+    <string name="app_accessibilityService_name">Service d\'accessibilité DetoxDroid</string>
+    <string name="app_accessibilityService_description">Applique tes règles DetoxDroid en temps réel, selon l\'appli que tu utilises.</string>
+    <string name="app_notification_action_pause">Pause</string>
+    <string name="app_notification_action_resume">Reprendre</string>
+    <string name="app_notification_channelName">Service DetoxDroid</string>
+    <string name="app_notification_channelDescription">Garde DetoxDroid actif en arrière-plan</string>
+    <string name="app_notification_alertChannelName">Alertes DetoxDroid</string>
+    <string name="app_notification_alertChannelDescription">Te prévient quand ton téléphone a arrêté DetoxDroid</string>
+    <string name="app_notification_screenTime">%s de temps d\'écran aujourd\'hui</string>
+    <string name="app_notification_budget">%1$s\u00A0: %2$s</string>
+    <string name="reliability_serviceDown_title">DetoxDroid s\'est arrêté</string>
+    <string name="reliability_serviceDown_message">Ton téléphone a arrêté DetoxDroid en arrière-plan. Appuie pour le relancer.</string>
+    <string name="reliability_keepAlive_title">Garder DetoxDroid actif</string>
+    <string name="reliability_keepAlive_subtitle">Affiche une notification permanente avec ton temps d\'écran du jour. Le système risque moins d\'arrêter DetoxDroid en arrière-plan.</string>
+    <string name="reliability_keepAlive_locked_subtitle">Verrouillé tant que ton mot de passe d\'engagement est actif. Sans la notification, un simple balayage suffirait à fermer DetoxDroid.</string>
+    <string name="reliability_battery_title">Batterie sans restriction</string>
+    <string name="reliability_battery_subtitle">Empêche le système d\'endormir DetoxDroid. Recommandé si ton téléphone ferme vite les applis en arrière-plan.</string>
+    <string name="reliability_onboarding_title">Rester fiable</string>
+    <string name="reliability_onboarding_message">Certains téléphones arrêtent les applis en arrière-plan pour économiser la batterie, et DetoxDroid peut s\'éteindre sans prévenir. Ces réglages facultatifs l\'aident à tenir.</string>
+    <string name="reliability_forceStopped_title">Ton téléphone a désactivé DetoxDroid</string>
+    <string name="reliability_forceStopped_message">Android désactive le service d\'accessibilité d\'une appli dès que son arrêt est forcé, et c\'est ce qui arrive parfois quand tu fermes tes applis récentes ou que le gestionnaire de batterie s\'en mêle. Verrouille DetoxDroid dans tes applis récentes, laisse-le tourner en arrière-plan, puis relance-le.</string>
+    <string name="reliability_forceStopped_howTo">Montre-moi</string>
+    <string name="reliability_forceStopped_dismiss">Laisser désactivé</string>
+    <!-- endregion -->
+
+    <!-- region Common Actions & States -->
+    <string name="action_go">Ouvrir</string>
+    <string name="action_save">Enregistrer</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_back">Retour</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_ok">OK</string>
+    <string name="action_close">Fermer</string>
+    <string name="action_done">Terminé</string>
+    <string name="action_grantPermission">Autoriser</string>
+    <string name="action_openAppInfo">Ouvrir les infos de l\'appli</string>
+    <string name="action_requestPermissions">Il manque des autorisations pour cette fonction.</string>
+    <string name="action_requestOverlayPermission">Il faut l\'autorisation «\u00A0Superposition sur d\'autres applis\u00A0».</string>
+    <string name="action_search">Rechercher</string>
+    <string name="action_search_close">Fermer la recherche</string>
+    <string name="action_filter">Filtrer</string>
+    <string name="state_on">Activé</string>
+    <string name="state_off">Désactivé</string>
+    <!-- endregion -->
+
+    <!-- region Common Formats -->
+    <string name="duration_minutes">%d min</string>
+    <plurals name="duration_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="duration_hours_long">
+        <item quantity="one">%d heure</item>
+        <item quantity="many">%d heures</item>
+        <item quantity="other">%d heures</item>
+    </plurals>
+    <plurals name="duration_minutes_long">
+        <item quantity="one">%d minute</item>
+        <item quantity="many">%d minutes</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="duration_hoursMinutes">%1$d h %2$d min</string>
+    <string name="duration_hours">%d h</string>
+    <string name="duration_hours_short">%dh</string>
+    <string name="duration_minutes_short">%dmin</string>
+    <string name="duration_hoursCompact">%1$dh%2$dmin</string>
+    <string name="duration_hoursMinutes_short">%1$d h %2$d min</string>
+    <string name="duration_minutesSeconds_short">%1$d min %2$d s</string>
+    <string name="duration_seconds_short">%d s</string>
+    <string name="duration_underASecond">&lt;1 s</string>
+    <string name="distance_meters">%d m</string>
+    <string name="distance_kilometers">%.1f km</string>
+    <string name="distance_feet">%,d ft</string>
+    <string name="distance_miles">%.1f mi</string>
+    <!-- endregion -->
+
+    <!-- region Navigation -->
+    <string name="navigation_reportIssue">Signaler un problème</string>
+    <string name="navigation_about">À propos et réglages</string>
+    <string name="navigation_premium">DetoxDroid Premium</string>
+    <!-- endregion -->
+
+    <!-- region Home -->
+    <string name="home_start">Démarrer DetoxDroid</string>
+    <string name="home_stop">Arrêter DetoxDroid</string>
+    <string name="home_state_active">Actif</string>
+    <string name="home_state_paused">En pause jusqu\'à %s</string>
+    <string name="home_state_braking">Frein tiré jusqu\'à %s</string>
+    <string name="home_state_inactive">Arrêté</string>
+    <string name="home_screenTime_today">Temps d\'écran aujourd\'hui</string>
+    <string name="home_screenTime_unavailable">Temps d\'écran indisponible</string>
+    <string name="home_screenTime_allLeftOut">Rien de ce que tu as utilisé aujourd\'hui n\'est compté.</string>
+    <string name="home_screenTime_allLeftOut_action">Choisir ce qui compte</string>
+    <string name="home_uninstall">Désinstaller DetoxDroid</string>
+    <string name="home_uninstall_hint">La désinstallation peut échouer, car DetoxDroid a des autorisations spéciales. Appuie ici pour les retirer d\'abord.</string>
+    <string name="home_uninstall_blocked_hint">Impossible tant que le mot de passe d\'engagement est actif.</string>
+    <string name="home_uninstall_dialog_title">C\'est sûr\u00A0?</string>
+    <string name="home_uninstall_dialog_message">DetoxDroid va renoncer à ses autorisations pour que tu puisses le désinstaller normalement.\n\nSi tu le réinstalles, il faudra les lui accorder à nouveau.</string>
+    <string name="home_finishSetup_title">Termine la configuration</string>
+    <string name="home_finishSetup_message">Un groupe passe des applis en gris, mais il lui manque une autorisation.</string>
+    <string name="home_finishSetup_message_overlay">L\'attente, le verrouillage et les pauses de scroll ont besoin de l\'autorisation «\u00A0Superposition sur d\'autres applis\u00A0».</string>
+    <string name="home_finishSetup_action">Terminer</string>
+    <string name="home_batteryOptimization_title">Garder DetoxDroid actif</string>
+    <string name="home_batteryOptimization_message">Ton téléphone peut arrêter DetoxDroid en arrière-plan. Autorise-le à tourner sans restriction de batterie pour que tes règles continuent de s\'appliquer.</string>
+    <string name="home_batteryOptimization_action">Autoriser</string>
+    <string name="home_batteryOptimization_why">Pourquoi\u00A0?</string>
+    <string name="home_batteryOptimization_dismiss">Plus tard</string>
+
+    <!-- the droid at the bottom of the home screen: it snores at night and catches fast tappers -->
+    <string name="home_droid_asleep">Je dors. Tu devrais en faire autant.</string>
+    <string name="home_droid_caught_message">On dirait que tu n\'arrives plus à lâcher ce logo.</string>
+    <plurals name="home_droid_caught_context">
+        <item quantity="one">Tu as appuyé %1$d fois sur un logo en %2$d seconde.</item>
+        <item quantity="many">Tu as appuyé %1$d fois sur un logo en %2$d secondes.</item>
+        <item quantity="other">Tu as appuyé %1$d fois sur un logo en %2$d secondes.</item>
+    </plurals>
+    <!-- endregion -->
+
+    <!-- region App Lists & Categories -->
+    <!-- shared between the widget configurator and the app exception lists -->
+    <string name="appList_section_selected">Applis sélectionnées</string>
+    <string name="appList_section_available">Applis disponibles</string>
+    <string name="appList_selected_empty">Aucune appli sélectionnée pour l\'instant.</string>
+    <string name="appList_badge_system">Système</string>
+    <string name="appList_filter_launchable">Applis que tu peux ouvrir</string>
+    <string name="appList_filter_background">Applis sans icône</string>
+    <string name="appList_tab_apps">Applis</string>
+    <string name="appList_tab_websites">Sites</string>
+    <string name="appList_browser_websites_all">Actif sur tous les sites ouverts dedans</string>
+    <string name="appList_browser_websites_only">Actif seulement sur les sites sélectionnés</string>
+    <string name="appList_browser_websites_allExcept">Actif sur tous les sites, sauf ceux sélectionnés</string>
+    <string name="appList_browser_websites_unreadable">DetoxDroid ne peut pas lire les sites ouverts dedans</string>
+    <plurals name="websites_coveredBrowsers">
+        <item quantity="one">Déjà actif sur tous les sites dans %s, car le navigateur lui-même est concerné côté Applis.</item>
+        <item quantity="many">Déjà actif sur tous les sites dans %s, car les navigateurs eux-mêmes sont concernés côté Applis.</item>
+        <item quantity="other">Déjà actif sur tous les sites dans %s, car les navigateurs eux-mêmes sont concernés côté Applis.</item>
+    </plurals>
+    <string name="websites_showApps">Voir les applis</string>
+    <string name="appCategories_video">Vidéo</string>
+    <string name="appCategories_music">Musique</string>
+    <string name="appCategories_audio">Audio</string>
+    <string name="appCategories_shopping">Shopping</string>
+    <string name="appCategories_travel">Voyage</string>
+    <string name="appCategories_workout">Sport</string>
+    <string name="appCategories_dating">Rencontres</string>
+    <string name="appCategories_news">Actualités</string>
+    <string name="appCategories_maps">Cartes</string>
+    <string name="appCategories_social">Réseaux sociaux</string>
+    <string name="appCategories_productivity">Productivité</string>
+    <string name="appCategories_games">Jeux</string>
+    <string name="appCategories_image">Photo</string>
+    <string name="appCategories_other">Autres</string>
+    <!-- endregion -->
+
+    <!-- region Websites in app lists -->
+    <string name="websites_add_label">Ajouter un site</string>
+    <string name="websites_add_placeholder">youtube.com ou youtube.com/shorts</string>
+    <string name="websites_add_action">Ajouter</string>
+    <string name="websites_add_invalid">Ça ne ressemble pas à une adresse web.</string>
+    <string name="websites_section_yours">Tes sites</string>
+    <string name="websites_section_yours_empty">Aucun pour l\'instant. Un site compte en entier, sous-domaines compris. Ajoute un chemin, comme youtube.com/shorts, et seule cette partie compte.</string>
+    <string name="websites_section_collections">Listes toutes faites</string>
+    <string name="websites_collection_social">Réseaux sociaux</string>
+    <string name="websites_collection_video">Vidéo et streaming</string>
+    <string name="websites_collection_shopping">Shopping</string>
+    <string name="websites_collection_dating">Rencontres</string>
+    <string name="websites_collection_adult">Sites porno</string>
+    <string name="websites_collection_gambling">Jeux d\'argent</string>
+    <!-- the first few sites of a list, then how many it has on top -->
+    <string name="websites_collection_sample">%1$s et %2$d de plus</string>
+    <string name="websites_collection_size">%1$s sites, %2$s</string>
+    <string name="websites_source_stevenBlack">d\'après les listes hosts de StevenBlack</string>
+    <string name="websites_source_ut1">d\'après les listes noires UT1 de l\'Université Toulouse Capitole</string>
+    <string name="websites_source_stevenBlackAndUt1">d\'après les listes hosts de StevenBlack et les listes noires UT1</string>
+    <!-- %s is one browser or several, like "Chrome and Firefox" -->
+    <string name="websites_browsers_readable">Fonctionne dans %s.</string>
+    <string name="websites_browsers_unreadable">DetoxDroid ne peut pas lire %s, les sites y passent donc inaperçus. Ajoute plutôt le navigateur lui-même comme appli.</string>
+    <string name="websites_browsers_none">DetoxDroid ne peut lire aucun de tes navigateurs. Chrome, Firefox, Samsung Internet, Brave, Edge et la plupart de leurs dérivés fonctionnent.</string>
+    <string name="websites_inAppBrowsers">Les liens qui s\'ouvrent à l\'intérieur d\'une autre appli, par exemple dans le navigateur d\'Instagram, ne sont pas pris en compte.</string>
+    <!-- endregion -->
+
+    <!-- region Shared Feature Settings -->
+    <string name="feature_settings_exceptions">Applis et sites</string>
+    <plurals name="feature_settings_exceptions_notListed">
+        <item quantity="one">Actif dans toutes les applis, sauf %d sélectionnée.</item>
+        <item quantity="many">Actif dans toutes les applis, sauf %d sélectionnées.</item>
+        <item quantity="other">Actif dans toutes les applis, sauf %d sélectionnées.</item>
+    </plurals>
+    <plurals name="feature_settings_exceptions_onlyListed">
+        <item quantity="one">Actif seulement dans %d appli sélectionnée.</item>
+        <item quantity="many">Actif seulement dans %d applis sélectionnées.</item>
+        <item quantity="other">Actif seulement dans %d applis sélectionnées.</item>
+    </plurals>
+    <string name="feature_settings_exceptions_allApps">Actif dans toutes les applis.</string>
+    <string name="feature_settings_exceptions_empty">Aucune appli trouvée.</string>
+    <string name="feature_settings_exceptions_filterByAppType">Filtrer par type d\'appli</string>
+    <string name="feature_settings_exceptions_filterByCategory">Filtrer par catégorie</string>
+    <string name="feature_settings_exceptions_listType">S\'applique à</string>
+    <string name="feature_settings_exceptions_listType_notList">Toutes les applis sauf la sélection</string>
+    <string name="feature_settings_exceptions_listType_onlyList">Seulement les applis sélectionnées</string>
+    <string name="feature_settings_exceptions_copyFrom">Copier depuis…</string>
+    <string name="feature_settings_exceptions_copyFrom_dialogTitle">Copier la sélection de</string>
+    <string name="feature_settings_exceptions_copyFrom_dialogHint">Remplace cette liste par les applis et les sites d\'un autre groupe. La sélection actuelle disparaît.</string>
+    <plurals name="feature_settings_exceptions_copyFrom_appCount">
+        <item quantity="one">%d appli</item>
+        <item quantity="many">%d applis</item>
+        <item quantity="other">%d applis</item>
+    </plurals>
+    <string name="feature_settings_exceptions_switchListType_title">Garder les applis sélectionnées\u00A0?</string>
+    <plurals name="feature_settings_exceptions_switchListType_toNotList">
+        <item quantity="one">Pour l\'instant, seule ton appli sélectionnée est concernée. Après le changement, ce serait la seule à ne pas l\'être.</item>
+        <item quantity="many">Pour l\'instant, seules tes %d applis sélectionnées sont concernées. Après le changement, ce seraient les seules à ne pas l\'être.</item>
+        <item quantity="other">Pour l\'instant, seules tes %d applis sélectionnées sont concernées. Après le changement, ce seraient les seules à ne pas l\'être.</item>
+    </plurals>
+    <plurals name="feature_settings_exceptions_switchListType_toOnlyList">
+        <item quantity="one">Pour l\'instant, ton appli sélectionnée est épargnée. Après le changement, ce serait la seule concernée.</item>
+        <item quantity="many">Pour l\'instant, tes %d applis sélectionnées sont épargnées. Après le changement, ce seraient les seules concernées.</item>
+        <item quantity="other">Pour l\'instant, tes %d applis sélectionnées sont épargnées. Après le changement, ce seraient les seules concernées.</item>
+    </plurals>
+    <string name="feature_settings_exceptions_switchListType_keep">Garder la sélection</string>
+    <string name="feature_settings_exceptions_switchListType_clear">Vider d\'abord la liste</string>
+    <string name="feature_settings_exceptions_notListed_websites">Actif sur tous les sites, sauf ta sélection (%s).</string>
+    <string name="feature_settings_exceptions_onlyListed_websites">Actif seulement sur les sites sélectionnés (%s).</string>
+    <string name="feature_settings_exceptions_noWebsites">Aucun site sélectionné.</string>
+    <plurals name="websites_count_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="many">%d sites</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <plurals name="websites_count_collections">
+        <item quantity="one">%d liste</item>
+        <item quantity="many">%d listes</item>
+        <item quantity="other">%d listes</item>
+    </plurals>
+    <string name="feature_settings_exceptions_allWebsites">Actif sur tous les sites.</string>
+    <string name="feature_settings_exceptions_listType_notList_websites">Tous les sites sauf la sélection</string>
+    <string name="feature_settings_exceptions_listType_onlyList_websites">Seulement les sites sélectionnés</string>
+    <string name="feature_settings_exceptions_copyFrom_appAndWebsiteCount">%1$s, %2$s</string>
+    <string name="feature_settings_exceptions_switchListType_title_websites">Garder les sites sélectionnés\u00A0?</string>
+    <string name="feature_settings_exceptions_switchListType_toNotList_websites">Pour l\'instant, seuls les sites que tu as sélectionnés (%s) sont concernés. Après le changement, ce seraient les seuls à ne pas l\'être.</string>
+    <string name="feature_settings_exceptions_switchListType_toOnlyList_websites">Pour l\'instant, les sites que tu as sélectionnés (%s) sont épargnés. Après le changement, ce seraient les seuls concernés.</string>
+    <string name="feature_settings_advanced">Avancé</string>
+
+    <string name="feature_settings_schedule">Horaires</string>
+    <string name="feature_settings_schedule_hint">%d créneaux</string>
+    <string name="feature_settings_schedule_hint_activeAllTheTime">Actif en permanence</string>
+    <string name="feature_settings_schedule_description">Ajoute un créneau pour limiter cette fonction à certains jours et à certaines heures.</string>
+    <string name="feature_settings_schedule_everyDay">Tous les jours</string>
+    <string name="feature_settings_schedule_allDay">toute la journée</string>
+    <string name="feature_settings_schedule_nextDay">le lendemain</string>
+    <string name="feature_settings_schedule_weekdays">Jours</string>
+    <string name="feature_settings_schedule_add">Ajouter un créneau</string>
+    <string name="feature_settings_schedule_newRule">Nouveau créneau</string>
+    <string name="feature_settings_schedule_editRule">Modifier le créneau</string>
+    <string name="feature_settings_schedule_start">Début</string>
+    <string name="feature_settings_schedule_end">Fin</string>
+    <string name="feature_settings_schedule_status_activeUntil">Actif, jusqu\'à %s</string>
+    <string name="feature_settings_schedule_status_inactiveUntil">Inactif, jusqu\'à %s</string>
+    <!-- endregion -->
+
+    <!-- region Rule groups -->
+    <string name="ruleGroups_title">Tes groupes</string>
+    <string name="ruleGroups_new">Nouveau groupe</string>
+    <string name="ruleGroups_unnamed">Groupe</string>
+    <string name="ruleGroups_quotedName">«\u00A0%s\u00A0»</string>
+    <string name="ruleGroups_name">Nom</string>
+    <string name="ruleGroups_menu">Plus d\'options</string>
+    <string name="ruleGroups_rename">Renommer</string>
+    <string name="ruleGroups_delete">Supprimer le groupe</string>
+    <string name="ruleGroups_delete_title">Supprimer «\u00A0%s\u00A0»\u00A0?</string>
+    <string name="ruleGroups_delete_message">Ses applis, ses sites, ses horaires et son budget partent avec. Les applis elles-mêmes ne bougent pas.</string>
+    <string name="ruleGroups_empty_title">Aucun groupe pour l\'instant</string>
+    <string name="ruleGroups_empty_message">Un groupe, c\'est une poignée d\'applis et de sites\u00A0: quand ils comptent, combien de temps ils ont, et ce qui se passe une fois ce temps épuisé. Une attente, du gris, une pause de scroll, un verrouillage.</string>
+    <!-- names of the groups made from the rules of earlier versions -->
+    <string name="ruleGroups_migrated_gray">Gris</string>
+    <string name="ruleGroups_migrated_locked">Applis bloquées</string>
+    <string name="ruleGroups_migrated_scrollBreaks">Pauses de scroll</string>
+    <string name="ruleGroups_onboarding_name">Applis qui distraient</string>
+    <string name="ruleGroups_feature_unused">Dans aucun groupe</string>
+    <plurals name="ruleGroups_feature_usedBy">
+        <item quantity="one">Dans %d groupe</item>
+        <item quantity="many">Dans %d groupes</item>
+        <item quantity="other">Dans %d groupes</item>
+    </plurals>
+    <string name="home_section_more">Plus</string>
+    <string name="home_finishSetup_message_grayEffects">Un groupe passe des applis en gris, mais tous les effets de gris sont désactivés.</string>
+    <string name="usageStats_inGroups">Dans ces groupes</string>
+    <string name="usageStats_noGroups">Aucun groupe pour l\'instant.</string>
+
+    <!-- the card on the home screen -->
+    <string name="ruleGroups_card_usedOf">%1$s sur %2$s</string>
+    <string name="ruleGroups_card_allExcept">Tout sauf</string>
+    <string name="ruleGroups_status_offUntil">Inactif jusqu\'à %s</string>
+    <string name="ruleGroups_status_usedUp">Épuisé</string>
+    <string name="ruleGroups_status_locked">Verrouillé</string>
+    <string name="ruleGroups_status_lockedUntil">Verrouillé jusqu\'à %s</string>
+    <string name="ruleGroups_status_gray">Gris</string>
+    <string name="ruleGroups_status_wait">Attente %s</string>
+    <string name="ruleGroups_status_scrollBreaks">Pauses de scroll</string>
+    <string name="ruleGroups_status_noSteps">Aucune action</string>
+
+    <!-- what a group covers, as the subject of its sentence -->
+    <string name="ruleGroups_scope_nothingYet">aucune appli ni aucun site</string>
+    <string name="ruleGroups_scope_allApps">Toutes les applis</string>
+    <string name="ruleGroups_scope_everything">Toutes les applis et tous les sites</string>
+    <string name="ruleGroups_scope_allWebsites">Tous les sites</string>
+    <string name="ruleGroups_scope_allExcept">Toutes les applis sauf %s</string>
+    <string name="ruleGroups_scope_andAllWebsites">%s et tous les sites</string>
+    <plurals name="ruleGroups_scope_andMore">
+        <item quantity="one">%1$s et %2$d de plus</item>
+        <item quantity="many">%1$s et %2$d de plus</item>
+        <item quantity="other">%1$s et %2$d de plus</item>
+    </plurals>
+    <plurals name="ruleGroups_scope_moreApps">
+        <item quantity="one">%1$s et %2$d autre appli</item>
+        <item quantity="many">%1$s et %2$d autres applis</item>
+        <item quantity="other">%1$s et %2$d autres applis</item>
+    </plurals>
+    <string name="ruleGroups_scope_plusWebsites">%1$s, plus %2$s</string>
+    <string name="ruleGroups_budget_perDay">%s par jour</string>
+    <plurals name="ruleGroups_budget_perHours">
+        <item quantity="one">%1$s par heure</item>
+        <item quantity="many">%1$s toutes les %2$d heures</item>
+        <item quantity="other">%1$s toutes les %2$d heures</item>
+    </plurals>
+    <string name="ruleGroups_schedule_always">Toujours</string>
+    <string name="ruleGroups_schedule_everyDay">tous les jours</string>
+    <string name="ruleGroups_schedule_weekdays">en semaine</string>
+    <string name="ruleGroups_schedule_weekends">le week-end</string>
+    <string name="ruleGroups_schedule_onDays">%s</string>
+    <string name="ruleGroups_schedule_window">%1$s de %2$s à %3$s</string>
+    <string name="ruleGroups_schedule_windowShort">%1$s, %2$s à %3$s</string>
+    <plurals name="ruleGroups_schedule_windows">
+        <item quantity="one">sur %d créneau</item>
+        <item quantity="many">sur %d créneaux</item>
+        <item quantity="other">sur %d créneaux</item>
+    </plurals>
+    <plurals name="ruleGroups_schedule_windowsShort">
+        <item quantity="one">%d créneau</item>
+        <item quantity="many">%d créneaux</item>
+        <item quantity="other">%d créneaux</item>
+    </plurals>
+    <plurals name="ruleGroups_schedule_moreWindows">
+        <item quantity="one">et %d de plus</item>
+        <item quantity="many">et %d de plus</item>
+        <item quantity="other">et %d de plus</item>
+    </plurals>
+
+    <!-- The rule as one sentence. {scope}, {budget}, {schedule} and {steps} are filled in; keep
+         them where the language wants them. The quantity is how many things the group names. -->
+    <plurals name="ruleGroups_sentence_budget">
+        <item quantity="one">{scope} a droit à {budget}{schedule}.</item>
+        <item quantity="many">{scope} ont droit à {budget}{schedule}.</item>
+        <item quantity="other">{scope} ont droit à {budget}{schedule}.</item>
+    </plurals>
+    <plurals name="ruleGroups_sentence_noBudget">
+        <item quantity="one">{scope} {steps}{schedule}.</item>
+        <item quantity="many">{scope} {steps}{schedule}.</item>
+        <item quantity="other">{scope} {steps}{schedule}.</item>
+    </plurals>
+    <string name="ruleGroups_sentence_scheduleJoin">", %s"</string>
+    <string name="ruleGroups_sentence_empty">Ce groupe ne contient encore {scope}.</string>
+    <plurals name="ruleGroups_steps_nothingYet">
+        <item quantity="one">n\'a pas encore d\'action</item>
+        <item quantity="many">n\'ont pas encore d\'action</item>
+        <item quantity="other">n\'ont pas encore d\'action</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_wait">
+        <item quantity="one">attend {wait} avant de s\'ouvrir</item>
+        <item quantity="many">attendent {wait} avant de s\'ouvrir</item>
+        <item quantity="other">attendent {wait} avant de s\'ouvrir</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_gray">
+        <item quantity="one">est en gris</item>
+        <item quantity="many">sont en gris</item>
+        <item quantity="other">sont en gris</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_scroll">
+        <item quantity="one">a droit à une pause après {scroll} de scroll</item>
+        <item quantity="many">ont droit à une pause après {scroll} de scroll</item>
+        <item quantity="other">ont droit à une pause après {scroll} de scroll</item>
+    </plurals>
+    <plurals name="ruleGroups_steps_lock">
+        <item quantity="one">ne s\'ouvre pas</item>
+        <item quantity="many">ne s\'ouvrent pas</item>
+        <item quantity="other">ne s\'ouvrent pas</item>
+    </plurals>
+    <string name="ruleGroups_before_wait">À chaque ouverture, il faut d\'abord attendre {wait}.</string>
+    <string name="ruleGroups_before_grayAlways">En gris tout le temps.</string>
+    <string name="ruleGroups_before_scroll">Après {scroll} de doomscrolling, c\'est la pause.</string>
+    <plurals name="ruleGroups_after_lock">
+        <item quantity="one">Ensuite, c\'est verrouillé.</item>
+        <item quantity="many">Ensuite, c\'est verrouillé.</item>
+        <item quantity="other">Ensuite, c\'est verrouillé.</item>
+    </plurals>
+    <plurals name="ruleGroups_after_gray">
+        <item quantity="one">Ensuite, ça passe en gris.</item>
+        <item quantity="many">Ensuite, ça passe en gris.</item>
+        <item quantity="other">Ensuite, ça passe en gris.</item>
+    </plurals>
+    <plurals name="ruleGroups_after_grayFrom">
+        <item quantity="one">À partir de {gray}, ça passe en gris.</item>
+        <item quantity="many">À partir de {gray}, ça passe en gris.</item>
+        <item quantity="other">À partir de {gray}, ça passe en gris.</item>
+    </plurals>
+    <plurals name="ruleGroups_after_grayFromThenLock">
+        <item quantity="one">À partir de {gray}, ça passe en gris, et ensuite, c\'est verrouillé.</item>
+        <item quantity="many">À partir de {gray}, ça passe en gris, et ensuite, c\'est verrouillé.</item>
+        <item quantity="other">À partir de {gray}, ça passe en gris, et ensuite, c\'est verrouillé.</item>
+    </plurals>
+    <string name="ruleGroups_after_nothing">Ensuite, {steps}.</string>
+    <string name="ruleGroups_steps_nothingHappens">il ne se passe encore rien</string>
+    <!-- the second paragraph of a group without a budget; {budget} is the way to add one -->
+    <string name="ruleGroups_noBudget_value">Pas de budget de temps</string>
+    <string name="ruleGroups_noBudget_withSteps">{budget}, ça s\'applique donc dès la première minute.</string>
+    <string name="ruleGroups_noBudget">{budget}.</string>
+    <string name="ruleGroups_overlap">Le groupe «\u00A0%1$s\u00A0» couvre aussi %2$s.</string>
+    <!-- the quantity is how many steps wait for the same permission -->
+    <plurals name="ruleGroups_permission_steps">
+        <item quantity="one">%s ne peut encore rien faire.</item>
+        <item quantity="many">%s ne peuvent encore rien faire.</item>
+        <item quantity="other">%s ne peuvent encore rien faire.</item>
+    </plurals>
+    <!-- steps the lock never lets run; the quantity is how many -->
+    <string name="ruleGroups_idle_noBudget_title">Verrouillé dès la première minute</string>
+    <plurals name="ruleGroups_idle_noBudget_message">
+        <item quantity="one">%s ne sert donc jamais. Avec un budget de temps, le verrouillage n\'arriverait qu\'une fois ce budget épuisé.</item>
+        <item quantity="many">%s ne servent donc jamais. Avec un budget de temps, le verrouillage n\'arriverait qu\'une fois ce budget épuisé.</item>
+        <item quantity="other">%s ne servent donc jamais. Avec un budget de temps, le verrouillage n\'arriverait qu\'une fois ce budget épuisé.</item>
+    </plurals>
+    <string name="ruleGroups_idle_setBudget">Fixer un budget</string>
+    <string name="ruleGroups_idle_grayAtLock_title">Le gris commence en même temps que le verrouillage</string>
+    <string name="ruleGroups_idle_grayAtLock_message">Tu ne le verras donc jamais. Choisis un moment plus tôt.</string>
+    <string name="ruleGroups_idle_grayAtLock_action">Plus tôt</string>
+    <string name="ruleGroups_hint_tapToChange">Appuie sur une partie soulignée pour la modifier.</string>
+    <string name="ruleGroups_hint_pastMidnight">Appuie sur une partie soulignée pour la modifier. Le créneau dépasse minuit, et le budget de %s suit\u00A0: il compte tant que le créneau est ouvert et ne repart pas de zéro à minuit.</string>
+
+    <!-- today's use against the budget -->
+    <string name="ruleGroups_today">Aujourd\'hui</string>
+    <string name="ruleGroups_thisHour">Cette heure-ci</string>
+    <string name="ruleGroups_since">Depuis %s</string>
+    <string name="ruleGroups_today_left">de reste</string>
+    <string name="ruleGroups_today_groupOff">Le groupe est inactif</string>
+    <string name="ruleGroups_today_freshBudget">Le budget repart de zéro à l\'ouverture du créneau.</string>
+    <string name="ruleGroups_today_grayFrom">Gris dès %s</string>
+    <string name="ruleGroups_today_grayAt">Gris après %s</string>
+    <string name="ruleGroups_today_lockedAt">Verrouillé après %s</string>
+
+    <!-- the steps, in the order they take hold -->
+    <string name="ruleGroups_steps_title">Ce qui se passe</string>
+    <string name="ruleGroups_step_wait">Attendre avant d\'ouvrir</string>
+    <string name="ruleGroups_step_wait_on">%s à chaque ouverture</string>
+    <string name="ruleGroups_step_wait_off">Un instant pour changer d\'avis</string>
+    <string name="ruleGroups_step_gray">Passer en gris</string>
+    <string name="ruleGroups_step_gray_on">À partir de %s</string>
+    <string name="ruleGroups_step_gray_always">Tout le temps</string>
+    <string name="ruleGroups_step_gray_off">Retire la couleur, et presque toute l\'envie avec</string>
+    <string name="ruleGroups_step_gray_from">Gris à partir de</string>
+    <string name="ruleGroups_step_gray_fromStart">La première minute</string>
+    <string name="ruleGroups_step_gray_fromMinutes">%d min</string>
+    <string name="ruleGroups_step_scrollBreak">Stopper le doomscrolling</string>
+    <string name="ruleGroups_step_scrollBreak_on">Après %s de scroll</string>
+    <string name="ruleGroups_step_scrollBreak_off">Un écran de pause quand le fil n\'en finit pas</string>
+    <string name="ruleGroups_step_lock">Verrouiller</string>
+    <string name="ruleGroups_step_lock_on">Après %s, jusqu\'au prochain créneau</string>
+    <string name="ruleGroups_step_lock_on_day">Après %s, pour le reste de la journée</string>
+    <plurals name="ruleGroups_step_lock_on_hours">
+        <item quantity="one">Après %1$s, jusqu\'à la prochaine heure pile</item>
+        <item quantity="many">Après %1$s, jusqu\'à la fin des %2$d heures</item>
+        <item quantity="other">Après %1$s, jusqu\'à la fin des %2$d heures</item>
+    </plurals>
+    <string name="ruleGroups_step_lock_always">Tout le temps</string>
+    <string name="ruleGroups_step_lock_off">Les met hors de portée</string>
+    <string name="ruleGroups_step_onlySelectedApps">Seulement pour un groupe d\'applis sélectionnées</string>
+    <string name="ruleGroups_step_tune">Fonctionnement</string>
+    <string name="ruleGroups_steps_featureSettings">Réglages des fonctions</string>
+    <string name="ruleGroups_steps_featureSettings_subtitle">Aspect du gris, mode de verrouillage, pauses de scroll. Pareil pour tous les groupes.</string>
+    <string name="ruleGroups_steps_featureSettings_description">Des réglages valables sur tout le téléphone, les mêmes pour tous les groupes.</string>
+    <string name="ruleGroups_steps_featureSettings_lock">Bloquer avec un écran, suspendre ou désactiver</string>
+    <string name="ruleGroups_steps_featureSettings_gray">Vrais niveaux de gris ou filtre d\'écran, et à quelle intensité</string>
+    <string name="ruleGroups_steps_featureSettings_scroll">Avec quelle facilité une pause se déclenche, et combien de temps elle dure</string>
+    <string name="ruleGroups_when_title">Quand c\'est actif</string>
+
+    <!-- the budget screen -->
+    <string name="ruleGroups_budget_title">Combien</string>
+    <string name="ruleGroups_budget_use">Choisir %s</string>
+    <string name="ruleGroups_budget_noLimit">Pas de limite</string>
+    <string name="ruleGroups_budget_less">Moins</string>
+    <string name="ruleGroups_budget_more">Plus</string>
+    <string name="ruleGroups_budget_period_day">par jour</string>
+    <string name="ruleGroups_budget_period_hour">par heure</string>
+    <plurals name="ruleGroups_budget_everyHours">
+        <item quantity="one">toutes les heures</item>
+        <item quantity="many">toutes les %d heures</item>
+        <item quantity="other">toutes les %d heures</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint">
+        <item quantity="one">Repart de zéro à chaque heure pile, même si tu es dans une appli.</item>
+        <item quantity="many">Repart de zéro toutes les %d heures, à compter de minuit, même si tu es dans une appli.</item>
+        <item quantity="other">Repart de zéro toutes les %d heures, à compter de minuit, même si tu es dans une appli.</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint_scheduled">
+        <item quantity="one">Repart de zéro à chaque heure pile, même si tu es dans une appli.</item>
+        <item quantity="many">Repart de zéro toutes les %d heures, à compter de l\'ouverture du créneau, même si tu es dans une appli.</item>
+        <item quantity="other">Repart de zéro toutes les %d heures, à compter de l\'ouverture du créneau, même si tu es dans une appli.</item>
+    </plurals>
+    <string name="ruleGroups_budget_perDay_pastMidnight_hint">Le créneau dépasse minuit, et le budget aussi\u00A0: il compte tant que le créneau est ouvert et ne repart pas de zéro à minuit.</string>
+    <string name="ruleGroups_budget_lastDays">7 derniers jours dans ce groupe</string>
+    <string name="ruleGroups_budget_lastDays_average">%s par jour</string>
+    <string name="ruleGroups_budget_lastDays_empty">Rien de compté pour ces applis sur les 7 derniers jours.</string>
+    <string name="ruleGroups_budget_compare_less">%1$s, c\'est %2$s de moins qu\'une journée moyenne de la semaine dernière.</string>
+    <string name="ruleGroups_budget_compare_more">%1$s, c\'est %2$s de plus qu\'une journée moyenne de la semaine dernière.</string>
+    <string name="ruleGroups_budget_compare_same">C\'est pile une journée moyenne de la semaine dernière.</string>
+    <string name="ruleGroups_budget_compare_everyDayOver">Tu l\'as dépassé tous les jours.</string>
+    <string name="ruleGroups_budget_compare_noDayOver">Tu ne l\'as dépassé aucun jour.</string>
+    <plurals name="ruleGroups_budget_compare_daysOver">
+        <item quantity="one">Tu l\'as dépassé %1$d jour sur %2$d.</item>
+        <item quantity="many">Tu l\'as dépassé %1$d jours sur %2$d.</item>
+        <item quantity="other">Tu l\'as dépassé %1$d jours sur %2$d.</item>
+    </plurals>
+
+    <!-- the setup of a new group -->
+    <string name="ruleGroups_setup_what">Ce qui compte</string>
+    <string name="ruleGroups_setup_how">Niveau de rigueur</string>
+    <string name="ruleGroups_setup_create">Créer le groupe</string>
+    <string name="ruleGroups_template_intro">Prends le modèle le plus proche de ce que tu veux. Tout peut se changer après.</string>
+    <string name="ruleGroups_templates_what">Là où tu perds ton temps</string>
+    <string name="ruleGroups_templates_when">À certaines heures</string>
+    <string name="ruleGroups_templates_phone">Tout le téléphone</string>
+    <string name="ruleGroups_template_feeds">Réseaux sociaux</string>
+    <string name="ruleGroups_template_feeds_description">Instagram, Reddit, X, TikTok, les applis d\'actu et compagnie ont 30 minutes par jour, puis passent en gris et se verrouillent. Le scroll a ses pauses.</string>
+    <string name="ruleGroups_template_videosAndGames">Vidéos et jeux</string>
+    <string name="ruleGroups_template_videosAndGames_description">Netflix, YouTube, Twitch et tous les jeux ont une heure par jour, les 15 dernières minutes en gris, puis c\'est verrouillé.</string>
+    <string name="ruleGroups_template_shopping">Shopping</string>
+    <string name="ruleGroups_template_shopping_description">Chaque boutique attend 10 secondes avant de s\'ouvrir et a 30 minutes par jour.</string>
+    <string name="ruleGroups_template_gamblingAndPorn">Jeux d\'argent et porno</string>
+    <string name="ruleGroups_template_gamblingAndPorn_description">Les applis de paris, les sites de jeux d\'argent et les sites porno restent verrouillés, dans tous les navigateurs.</string>
+    <string name="ruleGroups_template_nightsOff">Nuits tranquilles</string>
+    <string name="ruleGroups_template_nightsOff_description">Les réseaux sociaux, les vidéos et les jeux sont verrouillés de %1$s à %2$s, tous les jours.</string>
+    <string name="ruleGroups_template_workHours">Heures de travail</string>
+    <string name="ruleGroups_template_workHours_description">Les réseaux sociaux, les vidéos, les jeux, l\'actu et les boutiques sont verrouillés en semaine de %1$s à %2$s.</string>
+    <string name="ruleGroups_template_grayEssentials">Gris, sauf l\'essentiel</string>
+    <string name="ruleGroups_template_grayEssentials_description">Toutes les applis et tous les sites passent en gris, sauf le téléphone, l\'appareil photo, les cartes, l\'horloge, l\'agenda et tes messageries.</string>
+    <string name="ruleGroups_template_empty">Partir de zéro</string>
+    <string name="ruleGroups_template_empty_description">Rien de sélectionné, rien de réglé.</string>
+    <string name="ruleGroups_setup_what_these">Ces applis comptent. La liste commence par les suspects habituels\u00A0; décoche celles qui n\'en sont pas.</string>
+    <string name="ruleGroups_setup_what_except">Tout compte, sauf ce que tu coches ici. Coche ce qui doit rester tel quel.</string>
+    <string name="ruleGroups_setup_what_hint">Les sites fonctionnent dans Chrome, Firefox et la plupart de leurs dérivés. Tu pourras ajouter d\'autres applis et sites sur l\'écran du groupe.</string>
+    <string name="ruleGroups_setup_budget_description">Le temps accordé aux applis et aux sites du groupe, tous ensemble.</string>
+    <string name="ruleGroups_setup_schedule_hint">Les jours et les heures exacts se règlent sur l\'écran du groupe.</string>
+    <string name="ruleGroups_schedulePreset_always">Toujours</string>
+    <string name="ruleGroups_schedulePreset_weekdays">En semaine, %1$s à %2$s</string>
+    <string name="ruleGroups_schedulePreset_workHours">En semaine, %1$s à %2$s</string>
+    <string name="ruleGroups_schedulePreset_evenings">Le soir, %1$s à %2$s</string>
+    <string name="ruleGroups_schedulePreset_nights">La nuit, %1$s à %2$s</string>
+    <string name="ruleGroups_schedulePreset_mornings">Le matin, jusqu\'à %2$s</string>
+    <string name="ruleGroups_schedulePreset_weekends">Le week-end</string>
+    <!-- endregion -->
+
+    <!-- region Rule groups: copies and apps installed later -->
+    <string name="ruleGroups_duplicate">Dupliquer</string>
+    <!-- a group of selected apps that takes in the apps installed after it was set up -->
+    <string name="ruleGroups_newApps">Ajouter les applis installées plus tard</string>
+    <string name="ruleGroups_newApps_description">Chaque appli que tu installes à partir de maintenant rejoint ce groupe. Un deuxième navigateur ne contourne donc plus rien. Les launchers, les claviers et les applis de téléphone ou de SMS restent en dehors.</string>
+    <string name="ruleGroups_newApps_note">Les nouvelles applis que tu installes rejoignent ce groupe.</string>
+    <!-- shown right after an install: %1$s is the app, %2$s the group -->
+    <string name="ruleGroups_newApps_added">%1$s rejoint «\u00A0%2$s\u00A0»</string>
+    <plurals name="ruleGroups_newApps_addedToGroups">
+        <item quantity="one">%1$s rejoint %2$d groupe</item>
+        <item quantity="many">%1$s rejoint %2$d groupes</item>
+        <item quantity="other">%1$s rejoint %2$d groupes</item>
+    </plurals>
+    <!-- endregion -->
+
+    <!-- region Feature: Do Not Disturb -->
+    <string name="feature_doNotDisturb">Mode «\u00A0Ne pas déranger\u00A0»</string>
+    <string name="feature_doNotDisturb_subtitle">Le calme par défaut</string>
+    <string name="feature_doNotDisturb_description">Active automatiquement «\u00A0Ne pas déranger\u00A0» tant que DetoxDroid tourne. Les exceptions se règlent dans les paramètres du système.</string>
+    <string name="feature_doNotDisturb_systemSettings">Paramètres du système</string>
+    <string name="feature_doNotDisturb_systemSettings_description">Ouvre les paramètres d\'Android pour affiner «\u00A0Ne pas déranger\u00A0».</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Grayscale -->
+    <string name="feature_grayscale">Passer en gris</string>
+    <string name="feature_grayscale_subtitle">À quoi ressemble le gris</string>
+    <string name="feature_grayscale_description">Retire la couleur de ce qu\'un groupe passe en gris, et l\'envie avec. Les applis, les horaires et la durée d\'utilisation se règlent dans le groupe.</string>
+    <string name="feature_grayscale_extraDim">Luminosité ultra-réduite</string>
+    <string name="feature_grayscale_extraDim_description">Plus sombre que ce que permet le curseur de luminosité, tant qu\'une appli concernée est ouverte. Appui long pour régler à quel point.</string>
+    <string name="feature_grayscale_extraDim_refused">Ton téléphone ne laisse aucune appli activer la luminosité ultra-réduite, même avec l\'autorisation qu\'a DetoxDroid. Ça marche via Shizuku, tant qu\'il est actif et que DetoxDroid peut l\'utiliser.</string>
+    <string name="feature_grayscale_ignoreNonFullScreen">Ignorer les pop-ups et les panneaux</string>
+    <string name="feature_grayscale_ignoreNonFullScreen_description">Le volume ou la barre d\'état ne font plus aller et venir la couleur.</string>
+    <string name="feature_grayscale_noEffects">Active d\'abord les niveaux de gris, la luminosité ultra-réduite ou le filtre d\'écran.</string>
+    <string name="feature_grayscale_noEffects_noPermission">Active d\'abord le filtre d\'écran, ou configure les vrais niveaux de gris.</string>
+    <string name="feature_grayscale_systemGrayscale">Niveaux de gris</string>
+    <string name="feature_grayscale_systemGrayscale_description">Le filtre de couleur du système, tant qu\'une appli concernée est ouverte. Ne consomme pas de batterie.</string>
+    <string name="feature_grayscale_screenFilter">Filtre d\'écran</string>
+    <string name="feature_grayscale_screenFilter_description">Délave les couleurs et floute, sans configuration. Les vrais niveaux de gris demandent un ordinateur ou Shizuku, une seule fois.</string>
+    <string name="feature_grayscale_screenFilter_description_granted">En plus des vrais niveaux de gris, pour quand le gris seul est trop facile à ignorer.</string>
+    <string name="feature_grayscale_screenFilter_description_noBlur">Délave les couleurs, sans configuration. Les vrais niveaux de gris demandent un ordinateur ou Shizuku, une seule fois.</string>
+    <string name="feature_grayscale_screenFilter_intensity">Intensité du filtre</string>
+    <string name="feature_grayscale_screenFilter_intensity_description">Jusqu\'où il va. Trop fort, et le texte devient difficile à lire.</string>
+    <string name="feature_grayscale_screenFilter_effects">Ce que fait le filtre</string>
+    <string name="feature_grayscale_screenFilter_effects_description">Le voile affaiblit la couleur et le contraste. Le flou demande Android 12 et s\'interrompt avec l\'économiseur de batterie.</string>
+    <string name="feature_grayscale_screenFilter_effects_noBlur">Ce téléphone ne peut pas flouter les autres applis, le filtre s\'en tient donc au voile.</string>
+    <string name="feature_grayscale_screenFilter_effects_shade">Voile</string>
+    <string name="feature_grayscale_screenFilter_effects_blur">Flou</string>
+    <string name="feature_grayscale_screenFilter_effects_both">Les deux</string>
+    <string name="feature_grayscale_screenFilter_percent">%d\u00A0%%</string>
+    <string name="feature_grayscale_screenFilter_summary_shade">Voile, %d\u00A0%%</string>
+    <string name="feature_grayscale_screenFilter_summary_blur">Flou, %d\u00A0%%</string>
+    <string name="feature_grayscale_screenFilter_summary_both">Voile et flou, %d\u00A0%%</string>
+    <string name="feature_grayscale_preview_normal">Normal</string>
+    <string name="feature_grayscale_preview_gray">En gris</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Pause -->
+    <string name="feature_pause">Bouton pause</string>
+    <string name="feature_pause_subtitle">Les pauses que tu choisis vraiment</string>
+    <string name="feature_pause_description">Met DetoxDroid en pause quelques minutes, pour quand tu as vraiment besoin de ton téléphone.</string>
+    <string name="feature_pause_duration">Durée de la pause</string>
+    <string name="feature_pause_duration_description">À la fin de la pause, DetoxDroid reprend tout seul.</string>
+    <string name="feature_pause_minimumTimeBetween">Délai minimum entre deux pauses</string>
+    <string name="feature_pause_minimumTimeBetween_description">Pour que la pause ne devienne pas une habitude, mine de rien.</string>
+    <string name="feature_pause_fromAssistant">Assistant</string>
+    <string name="feature_pause_fromAssistant_description">Choisis DetoxDroid comme assistant par défaut pour lancer une pause. (L\'assistant s\'ouvre souvent par un appui long sur le bouton d\'accueil.)</string>
+    <string name="feature_pause_fromHardwareButton">Bouton physique</string>
+    <string name="feature_pause_fromHardwareButton_description">Choisis un bouton à maintenir 2 secondes pour mettre DetoxDroid en pause.</string>
+    <string name="feature_pause_fromHardwareButton_press">Appuie sur un bouton de ton téléphone</string>
+    <string name="feature_pause_fromHardwareButton_noButtonPressed">Aucun bouton pressé pour l\'instant</string>
+    <string name="feature_pause_fromHardwareButton_selected">Bouton choisi\u00A0: %s</string>
+    <string name="feature_pause_fromHardwareButton_appNotRunning">DetoxDroid doit être actif pour attribuer un bouton physique.</string>
+    <string name="feature_pause_ways">Comment mettre en pause</string>
+    <string name="feature_pause_fromQuickSettings">Réglages rapides</string>
+    <string name="feature_pause_fromQuickSettings_description">Appuie pour ajouter le bloc de pause à tes Réglages rapides.</string>
+    <string name="feature_pause_fromQuickSettings_alreadyAdded">Le bloc de pause est déjà dans tes Réglages rapides.</string>
+    <string name="feature_pause_fromNotification">Notification</string>
+    <string name="feature_pause_fromNotification_description">La notification de DetoxDroid a un bouton pause.</string>
+    <string name="feature_pause_fromNotification_blocked">Autorise les notifications, et celle de DetoxDroid aura un bouton pause.</string>
+    <string name="feature_pause_affectedFeatures">Fonctions concernées</string>
+    <string name="feature_pause_affectedFeatures_all">Toutes les fonctions</string>
+    <string name="feature_pause_affectedFeatures_count">%1$d fonctions sur %2$d</string>
+    <string name="feature_pause_affectedFeatures_dialogHint">Choisis les fonctions qu\'une pause désactive. Celles que tu ne coches pas continuent pendant la pause.</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Emergency Brake -->
+    <string name="feature_brake">Frein d\'urgence</string>
+    <string name="feature_brake_subtitle">Strict là où tu veux, tout de suite</string>
+    <string name="feature_brake_description">Pour le moment où tu sens que tu dérapes. Pendant la durée choisie, chaque groupe fait ce que tu décides plus bas, verrouillé, gris ou comme d\'habitude, peu importe ses horaires et son budget. Les applis hors groupe passent en gris, et la pause est impossible.</string>
+    <string name="feature_brake_status_off">Choisis une durée, puis tire.</string>
+    <string name="feature_brake_status_notActivated">Active d\'abord le frein tout en haut.</string>
+    <string name="feature_brake_status_notRunning">DetoxDroid est arrêté, il n\'y a donc rien à freiner.</string>
+    <string name="feature_brake_status_on">Le frein est tiré jusqu\'à %s. D\'ici là, les réglages sont verrouillés.</string>
+    <string name="feature_brake_status_ending">Tu as demandé à l\'arrêter. Le frein se relâche à %s.</string>
+    <string name="feature_brake_duration">Combien de temps</string>
+    <string name="feature_brake_duration_other">Autre…</string>
+    <string name="feature_brake_pull">Tirer le frein</string>
+    <string name="feature_brake_extendBy">Prolonger de %s</string>
+    <string name="feature_brake_undo">Annuler</string>
+    <string name="feature_brake_endEarly">Arrêter plus tôt</string>
+    <string name="feature_brake_endEarly_message">Le frein se relâche %d minutes après ta demande, et reste tiré d\'ici là. Tu peux encore changer d\'avis entre-temps.</string>
+    <string name="feature_brake_endEarly_confirm">Lancer l\'attente</string>
+    <string name="feature_brake_keepOn">Le garder tiré</string>
+    <string name="feature_brake_noPause">Pas de pause tant que le frein est tiré. Il tient jusqu\'à %s.</string>
+    <string name="feature_brake_stop_locked">Le frein est tiré jusqu\'à %s. D\'ici là, impossible d\'arrêter DetoxDroid.</string>
+    <string name="feature_brake_ways">Comment le tirer</string>
+    <string name="feature_brake_fromQuickSettings_description">Appuie pour ajouter le bloc du frein à tes Réglages rapides. Il reprend la dernière durée choisie.</string>
+    <string name="feature_brake_fromQuickSettings_alreadyAdded">Le bloc du frein est déjà dans tes Réglages rapides.</string>
+    <string name="feature_brake_fromHomeScreen">Écran d\'accueil</string>
+    <string name="feature_brake_fromHomeScreen_description">Appuie pour mettre une icône de frein sur ton écran d\'accueil. Un appui long sur l\'icône DetoxDroid propose le même raccourci.</string>
+    <string name="feature_brake_fromHomeScreen_unsupported">Ton launcher n\'accepte pas les icônes des applis. Fais plutôt un appui long sur l\'icône DetoxDroid.</string>
+    <string name="feature_brake_shortcut">Frein</string>
+    <string name="feature_brake_autoPull_header">Déclenchement automatique</string>
+    <string name="feature_brake_autoPull">Le tirer à ma place</string>
+    <string name="feature_brake_autoPull_description">Si tu te fais prendre %1$d fois à doomscroller en %2$d min, le frein se déclenche pour %3$s. Ne compte que si «\u00A0Stopper le doomscrolling\u00A0» est actif.</string>
+    <string name="feature_brake_autoPull_breaks">Nombre de fois</string>
+    <string name="feature_brake_autoPull_breaks_description">Combien de fois il faut, toutes applis confondues.</string>
+    <string name="feature_brake_autoPull_window">En l\'espace de</string>
+    <string name="feature_brake_autoPull_window_description">Au-delà, les fois ne s\'additionnent plus.</string>
+    <string name="feature_brake_autoPull_duration">Durée du frein</string>
+    <string name="feature_brake_autoPull_duration_description">Un frein qui s\'est déclenché tout seul ne s\'annule pas, il peut seulement être arrêté plus tôt.</string>
+    <string name="feature_brake_during_header">Quand le frein est tiré</string>
+    <string name="feature_brake_mode_lock">Verrouillé</string>
+    <string name="feature_brake_mode_lock_description">Bloqué tant que le frein est tiré, peu importe ce qui reste du budget.</string>
+    <string name="feature_brake_mode_gray">Gris</string>
+    <string name="feature_brake_mode_gray_description">En gris tout de suite, peu importe les horaires. Le doomscrolling est coupé plus tôt, et l\'appli reste fermée jusqu\'à la fin du frein.</string>
+    <string name="feature_brake_mode_asUsual">Comme d\'habitude</string>
+    <string name="feature_brake_mode_asUsual_description">Suit ses propres horaires et son budget, comme s\'il n\'y avait pas de frein.</string>
+    <string name="feature_brake_others">Applis hors groupe</string>
+    <string name="feature_brake_others_description">L\'écran d\'accueil et toutes les applis qu\'aucun groupe ne couvre.</string>
+    <string name="feature_brake_others_gray_description">En gris, avec un léger flou au maximum, pour que les cartes et ta banque restent lisibles.</string>
+    <string name="feature_brake_others_asUsual_description">Elles restent comme elles sont.</string>
+    <string name="feature_brake_others_list">Lesquelles passent en gris</string>
+    <string name="feature_brake_others_list_all">Toutes. Retire ta messagerie pour qu\'elle garde ses couleurs.</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Break Doom Scrolling -->
+    <string name="feature_doomScrolling">Stopper le doomscrolling</string>
+    <string name="feature_doomScrolling_subtitle">Sensibilité et temps de repos</string>
+    <string name="feature_doomScrolling_description">Expérimental. Repère les longs scrolls rapides dans les applis d\'un groupe et propose une porte de sortie. Les applis et le délai se règlent dans le groupe.</string>
+    <string name="feature_doomScrolling_timeUntilWarning">Délai avant l\'alerte</string>
+    <string name="feature_doomScrolling_cooldownTime">Temps de repos</string>
+    <string name="feature_doomScrolling_cooldownTime_description">Combien de temps l\'appli, ou juste le fil en cause, reste fermée après une pause.</string>
+    <string name="feature_doomScrolling_sensitivity">Sensibilité</string>
+    <string name="feature_doomScrolling_sensitivity_description">À quelle vitesse tu dois scroller avant une pause. Les fils d\'actu sans fin sont repérés dans tous les cas.</string>
+    <string name="feature_doomScrolling_sensitivity_relaxed">Souple</string>
+    <string name="feature_doomScrolling_sensitivity_balanced">Équilibrée</string>
+    <string name="feature_doomScrolling_sensitivity_strict">Stricte</string>
+    <string name="feature_doomScrolling_sensitivity_screensPerMinute">À partir d\'environ %d écrans par minute</string>
+
+    <!-- overlay shown when a doomscrolling session is detected -->
+    <string name="feature_doomScrolling_warning_title">Réveille-toi\u00A0!</string>
+    <string name="feature_doomScrolling_warning_message">On dirait que le doomscrolling ne te lâche plus.</string>
+    <string name="feature_doomScrolling_warning_exit">Sors-moi de là</string>
+    <string name="feature_doomScrolling_warning_finishFirst">Je finis ça et je sors</string>
+    <string name="feature_doomScrolling_warning_pullBrake">Tirer le frein pour %s</string>
+    <plurals name="feature_doomScrolling_warning_context_intensity">
+        <item quantity="one">Tu as fait défiler environ %1$d écrans en une minute.</item>
+        <item quantity="many">Tu as fait défiler environ %1$d écrans ces %2$d dernières minutes.</item>
+        <item quantity="other">Tu as fait défiler environ %1$d écrans ces %2$d dernières minutes.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_endless">
+        <item quantity="one">Ce fil se recharge sans fin. Ça fait %1$d minute que tu y es.</item>
+        <item quantity="many">Ce fil se recharge sans fin. Ça fait %1$d minutes que tu y es.</item>
+        <item quantity="other">Ce fil se recharge sans fin. Ça fait %1$d minutes que tu y es.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_shortVideos">
+        <item quantity="one">Tu as enchaîné %1$d vidéos courtes en une minute.</item>
+        <item quantity="many">Tu as enchaîné %1$d vidéos courtes ces %2$d dernières minutes.</item>
+        <item quantity="other">Tu as enchaîné %1$d vidéos courtes ces %2$d dernières minutes.</item>
+    </plurals>
+    <string name="feature_doomScrolling_warning_context_probation">Te revoilà juste après une pause. Cette fois, c\'est toute l\'appli qui fait une pause.</string>
+    <string name="feature_doomScrolling_warning_context_brakePulled">Ça fait %1$d fois en peu de temps. Le frein est tiré jusqu\'à %2$s.</string>
+    <string name="feature_doomScrolling_warning_context_braking">Le frein est tiré, cette appli est donc fermée jusqu\'à %s.</string>
+    <string name="feature_doomScrolling_guideOut_title">Chose promise, chose due</string>
+    <string name="feature_doomScrolling_guideOut_message">J\'espère que ça en valait la peine. Retour à l\'écran d\'accueil.</string>
+    <string name="feature_doomScrolling_cooldown_title">Encore un peu de repos</string>
+    <string name="feature_doomScrolling_cooldown_message">Rien ne va s\'envoler ici. Profite de quelques minutes rien qu\'à toi.</string>
+    <string name="feature_doomScrolling_cooldown_context_app">%1$s revient dans %2$d min.</string>
+    <string name="feature_doomScrolling_cooldown_context_surface">Ce fil sur %1$s revient dans %2$d min.</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Disable Apps -->
+    <string name="feature_disableApps">Attente et verrouillage</string>
+    <string name="feature_disableApps_subtitle">Comment les applis verrouillées sont tenues à distance</string>
+    <string name="feature_disableApps_description">Ce qu\'un verrouillage fait à une appli quand il s\'applique. Les applis, les horaires et la durée se règlent dans le groupe. L\'attente n\'a besoin de rien ici.</string>
+    <string name="feature_disableApps_operationMode">Effet du verrouillage</string>
+    <string name="feature_disableApps_operationMode_block">Bloquer</string>
+    <string name="feature_disableApps_operationMode_block_description">Un écran par-dessus l\'appli, avec un bouton pour revenir</string>
+    <string name="feature_disableApps_operationMode_suspend">Suspendre</string>
+    <string name="feature_disableApps_operationMode_suspend_needsShizuku">Pour suspendre des applis, Shizuku doit être actif.</string>
+    <string name="feature_disableApps_operationMode_suspend_description">Grisée dans le launcher, ne se lance pas</string>
+    <string name="feature_disableApps_operationMode_suspend_requirement">Nécessite Shizuku</string>
+    <string name="feature_disableApps_operationMode_deactivate">Désactiver</string>
+    <string name="feature_disableApps_operationMode_deactivate_description">Disparaît du launcher, notifications comprises</string>
+    <string name="feature_disableApps_operationMode_deactivate_requirement">Nécessite d\'être propriétaire de l\'appareil, ce que la plupart des téléphones ne permettent pas</string>
+    <string name="feature_disableApps_overlay_title">Temps écoulé\u00A0!</string>
+    <string name="feature_disableApps_overlay_title_notNow">Pas maintenant</string>
+    <string name="feature_disableApps_overlay_usedUp">Tu as épuisé ton temps pour «\u00A0%1$s\u00A0».</string>
+    <string name="feature_disableApps_overlay_locked">Le groupe «\u00A0%1$s\u00A0» est verrouillé pour le moment.</string>
+    <string name="feature_disableApps_overlay_brake">Le frein est tiré, le groupe «\u00A0%1$s\u00A0» est donc verrouillé.</string>
+    <string name="feature_disableApps_overlay_until">Déverrouillage à %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Déverrouillage à minuit.</string>
+    <string name="feature_disableApps_overlay_untilTomorrow">Déverrouillage demain à %1$s.</string>
+    <string name="feature_disableApps_overlay_untilDay">Déverrouillage %1$s à %2$s.</string>
+    <string name="feature_disableApps_overlay_midnight">minuit</string>
+    <string name="feature_disableApps_overlay_lockedApp">Cette appli est verrouillée pour le moment.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">Ce site est verrouillé pour le moment.</string>
+    <string name="feature_disableApps_overlay_goBack">Revenir</string>
+
+    <!-- a line over the app in front, ahead of its lock -->
+    <string name="feature_disableApps_headsUp">Prévenir avant un verrouillage</string>
+    <string name="feature_disableApps_headsUp_description">Un petit mot 5 minutes et 1 minute avant que l\'appli ou le site ouvert se verrouille, pour ne pas te couper en plein message.</string>
+    <!-- %1$s is the app or website, %2$s the time left, like "5 min" -->
+    <string name="feature_disableApps_headsUp_toast">%1$s se verrouille dans %2$s</string>
+
+    <!-- screen that holds an app back before it opens -->
+    <string name="feature_disableApps_wait_title">Une petite seconde</string>
+    <string name="feature_disableApps_wait_message">%1$s s\'ouvre dans un instant. Largement le temps de changer d\'avis.</string>
+    <string name="feature_disableApps_wait_leave">Laisse tomber</string>
+    <string name="feature_disableApps_wait_open">Ouvrir %1$s</string>
+    <!-- endregion -->
+
+    <!-- region Feature: Commitment Password -->
+    <string name="feature_commitmentPassword">Mot de passe d\'engagement</string>
+    <string name="feature_commitmentPassword_subtitle">Verrouille les réglages avec une phrase secrète</string>
+    <string name="feature_commitmentPassword_description">Protège les réglages de DetoxDroid que tu choisis avec une phrase secrète, pour ne pas les changer sur un coup de tête. Nécessite l\'administration de l\'appareil.</string>
+    <string name="feature_commitmentPassword_requiresDeviceAdmin_message">Accorde l\'administration de l\'appareil pour activer le mot de passe d\'engagement.</string>
+    <string name="feature_commitmentPassword_walkthrough_title">Avant de l\'activer</string>
+    <string name="feature_commitmentPassword_walkthrough_lock">Verrouille les réglages que tu choisis</string>
+    <string name="feature_commitmentPassword_walkthrough_passphrase">Il faut ta phrase secrète pour les changer</string>
+    <string name="feature_commitmentPassword_walkthrough_stop">Tant qu\'ils sont verrouillés, impossible d\'arrêter DetoxDroid</string>
+    <string name="feature_commitmentPassword_walkthrough_attempts">3 erreurs bloquent la saisie pendant 5 minutes</string>
+    <string name="feature_commitmentPassword_walkthrough_recovery">Oubliée\u00A0? La récupération prend %s</string>
+    <string name="feature_commitmentPassword_walkthrough_next">Tu reçois ta phrase secrète à l\'étape suivante. Garde-la en lieu sûr.</string>
+    <string name="feature_commitmentPassword_walkthrough_proceed">J\'ai compris</string>
+    <string name="feature_commitmentPassword_generated_title">Ta phrase secrète</string>
+    <string name="feature_commitmentPassword_generated_message">Enregistre cette phrase secrète maintenant. Il te la faut pour changer les réglages protégés.</string>
+    <string name="feature_commitmentPassword_generated_hint">Note-la ou range-la en lieu sûr avant de continuer.</string>
+    <string name="feature_commitmentPassword_generated_copied">Phrase secrète copiée</string>
+    <string name="feature_commitmentPassword_generated_confirm">J\'ai enregistré la phrase secrète</string>
+    <string name="feature_commitmentPassword_copy">Copier la phrase secrète</string>
+    <string name="feature_commitmentPassword_unlock">Déverrouiller les réglages</string>
+    <string name="feature_commitmentPassword_unlock_description">Saisis ta phrase secrète pour déverrouiller les réglages pendant cette session.</string>
+    <string name="feature_commitmentPassword_enter">Saisis la phrase secrète</string>
+    <string name="feature_commitmentPassword_verify">Vérifier</string>
+    <string name="feature_commitmentPassword_incorrect">Mauvaise phrase secrète</string>
+    <plurals name="feature_commitmentPassword_attemptsRemaining">
+        <item quantity="one">%d essai restant</item>
+        <item quantity="many">%d essais restants</item>
+        <item quantity="other">%d essais restants</item>
+    </plurals>
+    <string name="feature_commitmentPassword_show">Afficher la phrase secrète</string>
+    <string name="feature_commitmentPassword_hide">Masquer la phrase secrète</string>
+    <string name="feature_commitmentPassword_lockedOut">Trop d\'essais ratés. Réessaie dans %s.</string>
+    <string name="feature_commitmentPassword_forgot">Phrase secrète oubliée\u00A0?</string>
+    <string name="feature_commitmentPassword_recovery_title">Récupération de la phrase secrète</string>
+    <string name="feature_commitmentPassword_recovery_message">Si tu as oublié ta phrase secrète, lance la récupération. Elle prend %s, puis tu pourras réinitialiser la phrase secrète.\n\nD\'ici là, les réglages restent verrouillés.</string>
+    <string name="feature_commitmentPassword_recovery_initiate">Lancer la récupération</string>
+    <string name="feature_commitmentPassword_recovery_inProgress">Récupération en cours</string>
+    <string name="feature_commitmentPassword_recovery_timeRemaining">Temps restant\u00A0: %s</string>
+    <string name="feature_commitmentPassword_recovery_ready">Récupération prête</string>
+    <string name="feature_commitmentPassword_recovery_ready_message">L\'attente est finie. Réinitialise ta phrase secrète dans les 24 heures, sinon la récupération recommence.</string>
+    <string name="feature_commitmentPassword_recovery_channelName">Récupération du mot de passe</string>
+    <string name="feature_commitmentPassword_recovery_channelDescription">Notifications sur la récupération du mot de passe d\'engagement</string>
+    <string name="feature_commitmentPassword_recovery_cancel">Annuler la récupération</string>
+    <string name="feature_commitmentPassword_recovery_complete">Réinitialiser la phrase secrète</string>
+    <string name="feature_commitmentPassword_recoveryDays">Délai de récupération</string>
+    <string name="feature_commitmentPassword_recoveryDays_description">Combien de temps il faut pour réinitialiser une phrase secrète oubliée. Tant que tes réglages sont verrouillés, tu peux seulement l\'allonger.</string>
+    <string name="feature_commitmentPassword_disable_title">Désactiver la protection\u00A0?</string>
+    <string name="feature_commitmentPassword_disable_enterPassword">Saisis ta phrase secrète pour désactiver le mot de passe d\'engagement.</string>
+    <string name="feature_commitmentPassword_disable">Désactiver la protection</string>
+    <string name="feature_commitmentPassword_banner_locked">Les réglages sont verrouillés. Saisis ta phrase secrète pour les modifier.</string>
+    <string name="feature_commitmentPassword_banner_unlocked">Réglages déverrouillés pour cette session.</string>
+    <string name="feature_commitmentPassword_lockAgain">Reverrouiller</string>
+    <string name="feature_commitmentPassword_lockedBadge">Verrouillé par ton mot de passe d\'engagement</string>
+    <string name="feature_commitmentPassword_selectFeatures">Quoi verrouiller</string>
+    <string name="feature_commitmentPassword_selectAll">Tout</string>
+    <string name="feature_commitmentPassword_selectNone">Rien</string>
+    <string name="feature_commitmentPassword_featuresSelected">%1$d sur %2$d</string>
+    <string name="feature_commitmentPassword_deviceOwner_hint_title">Facultatif\u00A0: renforcer avec le mode propriétaire de l\'appareil</string>
+    <string name="feature_commitmentPassword_deviceOwner_hint_subtitle">Le mot de passe d\'engagement se contente de l\'administration de l\'appareil. En tant que propriétaire de l\'appareil, DetoxDroid empêche aussi sa désinstallation. Appuie pour voir la commande ADB.</string>
+    <string name="feature_commitmentPassword_stop_locked">L\'arrêt est verrouillé par le mot de passe d\'engagement. Déverrouille d\'abord les réglages.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_title">Verrouillé pour l\'instant</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_uninstall">Impossible de désinstaller DetoxDroid tant que tes réglages sont verrouillés.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_deviceAdmin">Impossible de retirer à DetoxDroid l\'administration de l\'appareil tant que tes réglages sont verrouillés.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_accessibility">Impossible de désactiver le service d\'accessibilité de DetoxDroid tant que tes réglages sont verrouillés.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_message_appSettings">Impossible de retirer ses autorisations à DetoxDroid tant que tes réglages sont verrouillés.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_reassurance">Te revoilà sur ton écran d\'accueil, et ta protection est toujours active.</string>
+    <string name="feature_commitmentPassword_tamper_overlay_action_backHome">Retour à l\'accueil</string>
+    <string name="feature_commitmentPassword_tamper_iconDescription">Icône d\'alerte de sécurité</string>
+    <!-- endregion -->
+
+    <!-- region Device Admin & Accessibility Warnings -->
+    <string name="deviceAdminRevoked_title">L\'administration de l\'appareil a été désactivée</string>
+    <string name="deviceAdminRevoked_message">Le mot de passe d\'engagement était actif quand l\'administration de l\'appareil a été retirée. La protection est affaiblie, et DetoxDroid peut être désinstallé ou contourné.</string>
+    <string name="deviceAdminRevoked_prompt">Pour continuer, recopie exactement cette phrase\u00A0:</string>
+    <string name="deviceAdminRevoked_requiredPhrase">Je prends une décision sur un coup de tête et je vais le regretter</string>
+    <string name="deviceAdminRevoked_inputLabel">Recopie la phrase</string>
+    <string name="deviceAdminRevoked_continue">J\'ai compris, continuer</string>
+    <string name="deviceAdminRevoked_reenable_explanation">Avec l\'administration de l\'appareil, ton engagement est plus difficile à contourner. Réactive-la pour retrouver toute la protection.</string>
+    <string name="deviceAdminRevoked_disableRequestedWarning">Le mot de passe d\'engagement est actif. Sans l\'administration de l\'appareil, DetoxDroid est plus facile à désinstaller et à contourner.</string>
+    <string name="accessibilityDisabledWarning_title">Le service d\'accessibilité a été désactivé</string>
+    <string name="accessibilityDisabledWarning_message">Le service d\'accessibilité de DetoxDroid a été désactivé alors que le mot de passe d\'engagement est actif. Réactive-le pour que ton engagement continue de s\'appliquer.</string>
+    <!-- endregion -->
+
+    <!-- region Minimal Launcher Widget -->
+    <string name="widget_minimalLauncher_name">Widget launcher DetoxDroid</string>
+    <string name="widget_minimalLauncher_description">Widget launcher en texte seul pour les applis de ton choix.</string>
+    <string name="widget_minimalLauncher_preview_phone">Téléphone</string>
+    <string name="widget_minimalLauncher_preview_messages">Messages</string>
+    <string name="widget_minimalLauncher_preview_camera">Appareil photo</string>
+    <string name="widget_minimalLauncher_empty">Appuie ici pour choisir des applis</string>
+    <string name="widget_minimalLauncher_configure_title">Configurer le widget launcher</string>
+    <string name="widget_minimalLauncher_available_emptyFiltered">Aucune appli ne correspond à tes filtres.</string>
+    <string name="widget_minimalLauncher_search_clear">Effacer la recherche</string>
+    <string name="widget_minimalLauncher_filter_category_empty">Aucune catégorie disponible</string>
+    <string name="widget_minimalLauncher_label_display">Nom affiché</string>
+    <string name="widget_minimalLauncher_label_display_hint">Laisse vide pour garder le nom d\'origine de l\'appli.</string>
+    <string name="widget_minimalLauncher_label_original">Nom d\'origine\u00A0: %1$s</string>
+    <string name="widget_minimalLauncher_label_edit">Modifier le nom</string>
+    <string name="widget_minimalLauncher_reorder_drag">Faire glisser pour réorganiser</string>
+    <string name="widget_style_title">Personnaliser le widget</string>
+    <string name="widget_style_theme_description">Avec Système, il devient sombre en même temps que ton téléphone.</string>
+    <string name="widget_style_background">Arrière-plan</string>
+    <string name="widget_style_background_description">Au minimum, il ne reste que le texte sur ton fond d\'écran.</string>
+    <string name="widget_style_background_percent">%d\u00A0%%</string>
+    <string name="widget_style_summary">%1$s, arrière-plan %2$s</string>
+    <string name="widget_today_name">Temps d\'écran</string>
+    <string name="widget_today_description">Temps d\'écran, déverrouillages et distance scrollée du jour. Agrandis-le, et il ajoute tes applis les plus utilisées et ce qui reste de tes budgets.</string>
+    <string name="widget_today_screenTime">temps d\'écran</string>
+    <string name="widget_today_scrolled">de scroll</string>
+    <string name="widget_today_noApps">Aucune appli utilisée aujourd\'hui</string>
+    <string name="widget_today_allLeftOut">Aucune appli du jour n\'est comptée</string>
+    <string name="widget_parts_title">Afficher</string>
+    <string name="widget_today_parts_description">À côté de ton temps d\'écran, dès que le widget est assez grand.</string>
+    <string name="widget_today_part_unlocks">Déverrouillages</string>
+    <string name="widget_today_part_scrolled">Distance scrollée</string>
+    <string name="widget_today_part_vsUsual">Comparaison avec une journée normale</string>
+    <string name="widget_today_part_apps">Applis les plus utilisées</string>
+    <string name="widget_today_part_budgets">Budgets</string>
+    <string name="widget_today_part_scrollComparison">Distance en perspective</string>
+    <string name="widget_today_vsUsual_less">%s de moins que d\'habitude à cette heure</string>
+    <string name="widget_today_vsUsual_more">%s de plus que d\'habitude à cette heure</string>
+    <string name="widget_today_vsUsual_same">À peu près comme d\'habitude à cette heure</string>
+    <string name="widget_today_vsUsual_label">vs d\'habitude</string>
+    <!-- the difference to a usual day as a number, where a sentence has no room -->
+    <string name="widget_today_off">DetoxDroid est arrêté</string>
+    <string name="widget_minimalLauncher_parts_description">Combien de temps tu as utilisé chaque appli aujourd\'hui, et lesquelles tes groupes verrouillent en ce moment.</string>
+    <string name="widget_minimalLauncher_part_timeToday">Temps du jour</string>
+    <string name="widget_minimalLauncher_part_dimBlocked">Griser les applis bloquées</string>
+    <string name="widget_today_preview_screenTime">2 h 6 min</string>
+    <string name="today_budget_left">encore %s</string>
+    <string name="today_budget_usedUp">épuisé</string>
+    <!-- endregion -->
+
+    <!-- region Usage Stats -->
+    <string name="usageStats_more">Voir plus</string>
+    <string name="usageStats_title">Utilisation des applis</string>
+    <string name="usageStats_usageAccessRequired">DetoxDroid a besoin de l\'accès aux données d\'utilisation pour afficher ton temps d\'écran.</string>
+    <string name="usageStats_usageAccess_restrictedSettingsHint">Si l\'interrupteur est grisé, c\'est qu\'Android le bloque parce que DetoxDroid ne vient pas d\'une boutique d\'applis. Ouvre les infos de l\'appli, appuie sur le menu à trois points et choisis d\'abord «\u00A0Autoriser les paramètres restreints\u00A0».</string>
+    <string name="usageStats_timeframe_today">Aujourd\'hui</string>
+    <string name="usageStats_timeframe_last7Days">7 jours</string>
+    <string name="usageStats_timeframe_last30Days">30 jours</string>
+    <string name="usageStats_timeframe_last90Days">90 jours</string>
+    <string name="usageStats_timeframe_custom">Perso</string>
+    <string name="usageStats_timeframe_custom_title">Choisir une période</string>
+    <string name="usageStats_timeframe_custom_start">Date de début</string>
+    <string name="usageStats_timeframe_custom_end">Date de fin</string>
+    <string name="usageStats_timeframe_custom_apply">Appliquer</string>
+    <string name="usageStats_timeframe_custom_inputFormat">jj/mm/aaaa</string>
+    <string name="usageStats_timeframe_custom_switchToCalendar">Choisir dans le calendrier</string>
+    <string name="usageStats_timeframe_custom_switchToInput">Saisir les dates</string>
+    <string name="usageStats_selfMeasured">Ton téléphone ne laisse pas DetoxDroid lire le temps d\'écran du système. Ces chiffres sont donc les siens\u00A0: seulement ce qu\'il a vu pendant qu\'il était actif.</string>
+    <string name="usageStats_improvesOverTime">Plus DetoxDroid tourne longtemps, plus les stats sont précises. Il n\'y a de données de scroll que quand il est actif.</string>
+    <string name="usageStats_dailyAverage">Moy. par jour\u00A0: %s</string>
+    <string name="usageStats_dailyAverage_short">moy. par jour</string>
+    <string name="usageStats_vsYesterday">vs hier</string>
+    <string name="usageStats_vsPreviousPeriod">vs période précédente</string>
+    <string name="usageStats_timeOfDay">Ouvertures par heure</string>
+    <string name="usageStats_byDay">Par jour</string>
+    <string name="usageStats_weekdayAverages">Moyennes par jour de la semaine</string>
+    <string name="usageStats_detoxImpact">Effet de la détox</string>
+    <string name="usageStats_grayscaleTime">En niveaux de gris</string>
+    <string name="usageStats_colorRemaining">Encore en couleur</string>
+    <string name="usageStats_scrollBreaks">Pauses de scroll</string>
+    <string name="usageStats_blocks">Blocages</string>
+    <plurals name="usageStats_launches">
+        <item quantity="one">%d ouverture</item>
+        <item quantity="many">%d ouvertures</item>
+        <item quantity="other">%d ouvertures</item>
+    </plurals>
+    <string name="usageStats_opens_short">ouvertures</string>
+    <string name="usageStats_sessions_short">sessions</string>
+    <string name="usageStats_avgSession">session moy.</string>
+    <string name="usageStats_unlocks_short">déverrouillages</string>
+    <string name="usageStats_appDetails">Détails</string>
+    <string name="usageStats_quickActions">Actions rapides</string>
+    <string name="usageStats_lockedByBrake">Rien à gérer tant que le frein est tiré, jusqu\'à %s</string>
+    <string name="usageStats_lockedByPassword">Rien à gérer tant que ton mot de passe d\'engagement verrouille ces réglages</string>
+    <string name="usageStats_noData">Aucune donnée pour cette période</string>
+    <string name="usageStats_screenTime">Temps d\'écran</string>
+    <string name="usageStats_trend7d">Tendance sur 7 jours</string>
+    <string name="usageStats_screenUnlocks">Déverrouillages</string>
+    <string name="usageStats_appCategories">Catégories d\'applis</string>
+    <string name="usageStats_scrollIntensity">Intensité du scroll</string>
+    <string name="usageStats_scrollIntensity_subtitle">Combine la quantité et la vitesse de scroll</string>
+    <string name="usageStats_scrollIntensity_score">intensité du scroll</string>
+    <plurals name="usageStats_scrollIntensity_detail">
+        <item quantity="one">%1$d scroll · %2$.1f/min</item>
+        <item quantity="many">%1$d scrolls · %2$.1f/min</item>
+        <item quantity="other">%1$d scrolls · %2$.1f/min</item>
+    </plurals>
+    <string name="usageStats_exclusions_title">Hors décompte</string>
+    <string name="usageStats_exclusions_description">Le temps d\'écran compte combien de temps une appli était affichée, pas ce que tu en faisais. Une appli de suivi du sommeil qui tourne toute la nuit ressemble à un fil scrollé toute la nuit. Retire ces applis du décompte ici.</string>
+    <string name="usageStats_exclusions_categories">Catégories entières</string>
+    <string name="usageStats_exclusions_leftOut">Ne comptent pas en ce moment</string>
+    <string name="usageStats_exclusions_counted">Comptent en ce moment</string>
+    <string name="usageStats_showMore">Afficher plus</string>
+    <string name="usageStats_showLess">Afficher moins</string>
+    <string name="usageStats_sort">Trier</string>
+    <string name="usageStats_sort_screenTime">Par temps d\'écran</string>
+    <string name="usageStats_sort_opens">Par ouvertures</string>
+    <string name="usageStats_sort_scrollIntensity">Par intensité du scroll</string>
+    <string name="usageStats_websites_title">Temps sur les sites</string>
+    <string name="usageStats_websites_optIn">DetoxDroid peut compter combien de temps tu passes sur chaque site dans %s. Il ne retient que le site, jamais la page, et rien ne quitte ton téléphone.</string>
+    <string name="usageStats_websites_optIn_action">Compter le temps sur les sites</string>
+    <string name="usageStats_websites_empty">Rien de compté pour l\'instant. Le temps sur les sites compte à partir du moment où tu as activé cette option.</string>
+    <string name="usageStats_websites_partOf">Déjà inclus dans le temps d\'écran de tes navigateurs.</string>
+    <string name="usageStats_websites_turnOff">Désactiver</string>
+    <string name="usageStats_websites_turnOff_title">Ne plus compter les sites\u00A0?</string>
+    <string name="usageStats_websites_turnOff_message">Ce qui a été compté jusqu\'ici sera aussi supprimé.</string>
+    <plurals name="usageStats_visits">
+        <item quantity="one">%d visite</item>
+        <item quantity="many">%d visites</item>
+        <item quantity="other">%d visites</item>
+    </plurals>
+    <string name="usageStats_visits_short">visites</string>
+    <string name="usageStats_avgVisit">visite moy.</string>
+    <string name="usageStats_sort_visits">Par visites</string>
+    <string name="usageStats_perspective">En perspective</string>
+    <string name="usageStats_perspective_subtitle">Les mêmes chiffres, en concret</string>
+    <string name="usageStats_perspective_footer">Sans jugement. Le temps se ressent juste mieux comme ça.</string>
+    <string name="usageStats_odometer_label">de contenu scrollé</string>
+    <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
+    <plurals name="usageStats_odometer_floors">
+        <item quantity="one">≈ %1$d étage de scroll</item>
+        <item quantity="many">≈ %1$d étages de scroll</item>
+        <item quantity="other">≈ %1$d étages de scroll</item>
+    </plurals>
+    <string name="usageStats_timeValue_setup">Combien vaut une heure de ton temps\u00A0?</string>
+    <string name="usageStats_timeValue_hint">Appuie pour voir ce que vaut ton temps d\'écran</string>
+    <string name="usageStats_timeValue_label">ton temps d\'écran, compté à %1$s</string>
+    <string name="usageStats_timeValue_off">désactivé</string>
+    <string name="usageStats_ratePerHour">%1$s/h</string>
+
+    <!-- landmarks used by the "In perspective" scroll-distance comparisons -->
+    <string name="landmark_statueOfLiberty">la statue de la Liberté</string>
+    <string name="landmark_eiffelTower">la tour Eiffel</string>
+    <string name="landmark_empireState">l\'Empire State Building</string>
+    <string name="landmark_burjKhalifa">le Burj Khalifa</string>
+    <string name="landmark_mountEverest">l\'Everest</string>
+    <string name="landmark_marathon">un marathon</string>
+
+    <plurals name="chart_tooltip_opens">
+        <item quantity="one">%1$s · %2$d ouverture</item>
+        <item quantity="many">%1$s · %2$d ouvertures</item>
+        <item quantity="other">%1$s · %2$d ouvertures</item>
+    </plurals>
+    <plurals name="chart_tooltip_unlocks">
+        <item quantity="one">%1$s · %2$d déverrouillage</item>
+        <item quantity="many">%1$s · %2$d déverrouillages</item>
+        <item quantity="other">%1$s · %2$d déverrouillages</item>
+    </plurals>
+    <string name="chart_spokenEntry">%1$s\u00A0: %2$s</string>
+    <string name="chart_percent">%1$s %2$d\u00A0%%</string>
+    <!-- endregion -->
+
+    <!-- region Onboarding -->
+    <string name="onboarding_action_getStarted">C\'est parti</string>
+    <string name="onboarding_action_next">Continuer</string>
+    <string name="onboarding_action_skipSetup">Passer la configuration</string>
+    <string name="onboarding_skipSetup_dialog_title">Passer la configuration\u00A0?</string>
+    <string name="onboarding_skipSetup_dialog_message">Rien ne sera configuré. Tu pourras régler chaque fonction plus tard sur son propre écran, ou relancer cette configuration depuis l\'écran À propos.</string>
+    <string name="onboarding_skipSetup_dialog_confirm">Passer</string>
+    <string name="onboarding_progress_stepOf">Étape %1$d sur %2$d</string>
+    <string name="onboarding_welcome_title">Reprends la main sur ton attention</string>
+    <string name="onboarding_welcome_message">DetoxDroid t\'aide à casser les automatismes\u00A0: il peut passer en gris les applis qui te distraient, interrompre le scroll infini et bloquer des applis une fois ton budget du jour épuisé. Les étapes suivantes l\'adaptent à ta vraie façon d\'utiliser ton téléphone.</string>
+    <string name="onboarding_welcome_privacy">Tout reste sur ton appareil. DetoxDroid est open source, sans pub, et ne collecte rien.</string>
+    <string name="onboarding_usageAccess_title">Regarde où passe ton temps</string>
+    <string name="onboarding_usageAccess_message">Pour te suggérer quelles applis calmer, et un budget par jour que tu tiendras peut-être vraiment, DetoxDroid a besoin de l\'«\u00A0Accès aux données d\'utilisation\u00A0». Il alimente aussi tes statistiques. Les données ne quittent jamais ton téléphone.</string>
+    <string name="onboarding_usageAccess_grant">Autoriser l\'accès</string>
+    <string name="onboarding_usageAccess_granted">Accordé. On peut maintenant te suggérer des applis précises.</string>
+    <string name="onboarding_usageAccess_skipHint">Tu peux passer cette étape. Dans ce cas, on se base sur les catégories d\'applis.</string>
+    <string name="onboarding_apps_title">Les applis qui te distraient</string>
+    <string name="onboarding_apps_message">D\'après ton utilisation et les catégories d\'applis, voici sans doute tes plus gros gouffres à temps. Change la sélection si on se trompe. Les étapes suivantes portent sur ce qui reste sélectionné.</string>
+    <string name="onboarding_apps_loading">Analyse de ton utilisation…</string>
+    <string name="onboarding_apps_empty">Aucune appli adaptée trouvée sur cet appareil. Tu pourras toujours choisir des applis pour chaque fonction plus tard.</string>
+    <string name="onboarding_apps_avgUsage">%s / jour</string>
+    <plurals name="onboarding_apps_selectedCount">
+        <item quantity="one">%d appli sélectionnée</item>
+        <item quantity="many">%d applis sélectionnées</item>
+        <item quantity="other">%d applis sélectionnées</item>
+    </plurals>
+    <string name="onboarding_preset_title">Quel niveau de rigueur\u00A0?</string>
+    <string name="onboarding_preset_message">Choisis un point de départ. Chaque détail peut se changer plus tard.</string>
+    <string name="onboarding_preset_gentle">Doux</string>
+    <string name="onboarding_preset_gentle_description">Interrompt le scroll infini dans les applis sélectionnées avec un écran de pause.</string>
+    <string name="onboarding_preset_balanced">Équilibré</string>
+    <string name="onboarding_preset_balanced_badge">Recommandé</string>
+    <string name="onboarding_preset_balanced_description">Doux, plus les niveaux de gris pour les applis sélectionnées une fois le budget du jour épuisé. Sans couleurs, elles attirent beaucoup moins.</string>
+    <string name="onboarding_preset_strict">Strict</string>
+    <string name="onboarding_preset_strict_description">Équilibré, plus un vrai blocage une fois le budget du jour dépensé. Les niveaux de gris te préviennent peu avant.</string>
+    <string name="onboarding_preset_budget">Budget par jour</string>
+    <string name="onboarding_preset_budget_description">Le temps que tu t\'accordes chaque jour dans les applis sélectionnées avant que DetoxDroid s\'en mêle.</string>
+    <string name="onboarding_preset_budget_suggested">Suggéré d\'après tes 7 derniers jours</string>
+    <string name="onboarding_permissions_title">Quelques autorisations</string>
+    <string name="onboarding_permissions_message">Ta configuration a besoin des autorisations ci-dessous. Accorde celles que tu veux. Le reste peut attendre, tu le retrouveras sur l\'écran de chaque fonction.</string>
+    <string name="onboarding_permissions_overlay">Superposition sur d\'autres applis</string>
+    <string name="onboarding_permissions_overlay_description">Nécessaire pour afficher les écrans de pause et bloquer des applis.</string>
+    <string name="onboarding_permissions_notifications">Notifications</string>
+    <string name="onboarding_permissions_notifications_description">État et rappels tant qu\'une fonction de détox est active.</string>
+    <string name="onboarding_permissions_secureSettings">Autorisation pour les niveaux de gris</string>
+    <string name="onboarding_permissions_secureSettings_description">Une autorisation spéciale qui laisse DetoxDroid piloter les filtres de couleur du système.</string>
+    <string name="onboarding_permissions_secureSettings_oneTap">Appuie pour l\'accorder. Shizuku ou un accès root a été détecté sur ton appareil.</string>
+    <string name="onboarding_permissions_secureSettings_later">Appuie pour une configuration guidée. Ou laisse, on te le rappellera sur l\'écran d\'accueil de l\'appli.</string>
+    <string name="onboarding_permissions_accessibility">Service d\'accessibilité</string>
+    <string name="onboarding_permissions_accessibility_description">Le moteur de DetoxDroid\u00A0: le service d\'accessibilité détecte quelle appli est au premier plan et applique tes règles. Aucune donnée ne quitte ton appareil.</string>
+    <string name="onboarding_permissions_accessibility_auto">Appuie pour l\'activer automatiquement.</string>
+    <string name="onboarding_permissions_accessibility_manual">Appuie pour ouvrir les paramètres d\'accessibilité et y activer DetoxDroid.</string>
+    <string name="onboarding_permissions_state_granted">Accordé</string>
+    <string name="onboarding_done_title">C\'est tout bon</string>
+    <string name="onboarding_done_message">DetoxDroid est configuré. Tes choix forment un groupe sur l\'écran d\'accueil de l\'appli. Applis, horaires, budget et actions s\'y modifient quand tu veux.</string>
+    <plurals name="onboarding_done_summary_scrollBreaks">
+        <item quantity="one">Pauses de scroll dans %d appli</item>
+        <item quantity="many">Pauses de scroll dans %d applis</item>
+        <item quantity="other">Pauses de scroll dans %d applis</item>
+    </plurals>
+    <string name="onboarding_done_summary_scrollBreaksPending">Les pauses de scroll sont prêtes, il leur manque juste l\'autorisation «\u00A0Superposition sur d\'autres applis\u00A0».</string>
+    <string name="onboarding_done_summary_grayscale">Niveaux de gris après %s d\'utilisation par jour</string>
+    <string name="onboarding_done_summary_grayscaleFilter">Les applis qui te distraient deviennent ternes et floues après %s d\'utilisation par jour. Les vrais niveaux de gris demandent une configuration, une seule fois.</string>
+    <string name="onboarding_done_summary_blocking">Applis bloquées après %s d\'utilisation par jour</string>
+    <string name="onboarding_done_summary_blockingPending">Le blocage des applis est prêt, il lui manque juste l\'autorisation «\u00A0Superposition sur d\'autres applis\u00A0».</string>
+    <string name="onboarding_done_summary_accessibilityPending">Le service d\'accessibilité de DetoxDroid n\'est pas encore activé. Tu peux le lancer depuis l\'écran d\'accueil de l\'appli.</string>
+    <string name="onboarding_done_summary_nothing">Aucune appli sélectionnée, donc rien n\'a été configuré. Découvre les fonctions depuis l\'écran d\'accueil de l\'appli.</string>
+    <string name="onboarding_done_summary_rerunHint">En terminant, tu ajoutes un nouveau groupe à côté de ceux que tu as déjà.</string>
+    <string name="onboarding_done_summary_permissionsHint">Accorde les autorisations manquantes pour les activer. Plus tard, ça marche aussi\u00A0: on te le rappellera sur l\'écran d\'accueil de l\'appli.</string>
+    <!-- endregion -->
+
+    <!-- region Shizuku Setup Wizard -->
+    <string name="shizukuSetup_title">Configurer les niveaux de gris</string>
+    <string name="shizukuSetup_intro">Les niveaux de gris demandent une autorisation spéciale, une seule fois. Sans ordinateur, le plus simple est Shizuku, un utilitaire gratuit. Compte environ cinq minutes. L\'autorisation survit aux redémarrages.</string>
+    <string name="shizukuSetup_rooted">Ton appareil semble rooté. Tu peux te passer de Shizuku et accorder l\'autorisation directement.</string>
+    <string name="shizukuSetup_step1_title">Installer Shizuku</string>
+    <string name="shizukuSetup_step1_description">Télécharge l\'appli gratuite Shizuku sur Google Play.</string>
+    <string name="shizukuSetup_step1_go">Ouvrir le Play Store</string>
+    <string name="shizukuSetup_step2_title">Démarrer le service Shizuku</string>
+    <string name="shizukuSetup_step2_description">Ouvre Shizuku et suis «\u00A0Démarrer par débogage sans fil\u00A0». Si les options pour les développeurs ne sont pas encore activées\u00A0: dans les paramètres du téléphone, cherche «\u00A0Numéro de build\u00A0» (en général sous À propos du téléphone) et appuie dessus sept fois, puis active «\u00A0Débogage sans fil\u00A0» dans les options pour les développeurs. Shizuku te guide pour l\'association.</string>
+    <string name="shizukuSetup_step2_openShizuku">Ouvrir Shizuku</string>
+    <string name="shizukuSetup_step2_openDeveloperSettings">Options développeurs</string>
+    <string name="shizukuSetup_step2_rebootHint">Après chaque redémarrage, il faut relancer Shizuku. L\'autorisation qu\'il a accordée, elle, reste.</string>
+    <string name="shizukuSetup_step3_title">Autoriser DetoxDroid à utiliser Shizuku</string>
+    <string name="shizukuSetup_step3_description">Shizuku te demandera de confirmer dans une fenêtre.</string>
+    <string name="shizukuSetup_step3_go">Demander l\'accès</string>
+    <string name="shizukuSetup_step4_title">Accorder l\'autorisation pour les niveaux de gris</string>
+    <string name="shizukuSetup_step4_description">Un appui, et DetoxDroid s\'accorde l\'autorisation du filtre de couleur via Shizuku.</string>
+    <string name="shizukuSetup_completed_title">Terminé\u00A0!</string>
+    <string name="shizukuSetup_completed_message">L\'autorisation est accordée et les niveaux de gris sont prêts. S\'ils attendaient depuis ta configuration, ils sont maintenant actifs.</string>
+    <!-- The same wizard opened for the suspend lock mode, which needs Shizuku itself rather than a permission -->
+    <string name="shizukuSetup_suspend_title">Configurer Shizuku</string>
+    <string name="shizukuSetup_suspend_intro">Suspendre des applis passe par Shizuku, un utilitaire gratuit. La configuration prend environ cinq minutes. Le hic\u00A0: Shizuku doit être actif pour qu\'un verrouillage suspende une appli, et il s\'arrête à chaque redémarrage.</string>
+    <string name="shizukuSetup_suspend_step2_rebootHint">Après chaque redémarrage, il faut relancer Shizuku. D\'ici là, les applis verrouillées passent derrière l\'écran de blocage.</string>
+    <string name="shizukuSetup_suspend_completed_message">Shizuku est actif et DetoxDroid peut l\'utiliser. Reviens en arrière et choisis Suspendre.</string>
+    <!-- endregion -->
+
+    <!-- region Elevated Permissions -->
+    <string name="noPermissions_title">Autorisations requises</string>
+    <string name="noPermissions_message">Pour utiliser cette fonction, accorde les autorisations spéciales depuis un ordinateur avec ADB\u00A0:</string>
+    <string name="noPermissions_command">adb shell \"%s\"</string>
+    <string name="noPermissions_visitGitHub">Les étapes sont expliquées sur <annotation type="GITHUB">GitHub</annotation>.</string>
+    <string name="noPermissions_rooted">Ton appareil semble rooté. Tu peux essayer d\'accorder les autorisations via root.</string>
+    <string name="noPermissions_rooted_go">Accorder via root</string>
+    <string name="noPermissions_shizuku">Shizuku est disponible. Tu peux essayer d\'accorder les autorisations avec.</string>
+    <string name="noPermissions_shizuku_go">Accorder via Shizuku</string>
+    <string name="noPermissions_shizukuWizard">Pas d\'ordinateur sous la main\u00A0? Configure Shizuku directement sur ce téléphone, pas à pas.</string>
+    <string name="noPermissions_shizukuWizard_go">Configuration guidée</string>
+    <!-- endregion -->
+
+    <!-- region Premium -->
+    <string name="premium_tile_subtitle">Soutiens le projet et débloque des extras pour les plus assidus</string>
+    <!-- Sheet headline adapts to what opened it -->
+    <string name="premium_sheet_title_generic">Soutenir DetoxDroid</string>
+    <string name="premium_sheet_title_nudge">DetoxDroid te rend bien service\u00A0?</string>
+    <string name="premium_sheet_title_locked">Débloque %1$s</string>
+    <string name="premium_sheet_subtitle">Gratuit, open source, sans pub. Tenu par une seule personne.</string>
+    <!-- Personal impact card ("reciprocity beats feature lists") -->
+    <string name="premium_impact_title">Ta détox jusqu\'ici</string>
+    <string name="premium_impact_interventions">DetoxDroid est intervenu</string>
+    <string name="premium_impact_grayscale">en niveaux de gris</string>
+    <string name="premium_impact_days">jours de stats</string>
+    <string name="premium_impact_count">%d×</string>
+    <string name="premium_extras_title">Moins cher qu\'un café, une seule fois</string>
+    <string name="premium_extras_body">Les extras pour les plus assidus se débloquent avec un petit don, une seule fois. Si c\'est serré en ce moment, prends-les gratuitement ci-dessous. Sans rancune.</string>
+    <string name="premium_unlocked_title">Premium débloqué</string>
+    <string name="premium_unlocked_subtitle">Merci de soutenir DetoxDroid 💚</string>
+    <string name="premium_unlocked_body">Tous les extras sont activés. Si DetoxDroid continue de mériter sa place sur ton téléphone, la cagnotte est juste en dessous.</string>
+    <string name="premium_unlocked_donatedBody">Tous les extras sont activés. Si DetoxDroid reste sur ton téléphone, c\'est un petit montant chaque mois qui m\'aide le plus, parce qu\'il me permet de prévoir les prochaines versions. Liberapay est fait pour ça, et sur Ko-fi tu peux cocher l\'option mensuelle.</string>
+    <string name="premium_action_donatedUnlock">J\'ai déjà donné</string>
+    <string name="premium_action_freeUnlock">Débloquer sans donner</string>
+    <string name="premium_action_relock">Réinitialiser</string>
+    <string name="premium_locked_footer">Le verrou n\'est qu\'un petit coup de coude. Sans pistage, sans obligation.</string>
+    <string name="premium_feature_usageHistory">un historique plus long</string>
+    <string name="premium_chip_lockedLabel">Premium</string>
+    <!-- endregion -->
+
+    <!-- region About -->
+    <string name="about_summary">Fais de la détox numérique ton mode par défaut.</string>
+    <string name="about_tile_subtitle">Réglages, infos sur le projet et la cagnotte.</string>
+    <string name="about_section_settings">Réglages</string>
+    <string name="about_language">Langue</string>
+    <string name="about_theme">Thème</string>
+    <string name="about_theme_system">Système</string>
+    <string name="about_theme_light">Clair</string>
+    <string name="about_theme_dark">Sombre</string>
+    <string name="about_onboarding">Reconfigurer DetoxDroid</string>
+    <string name="about_onboarding_subtitle">Refaire la visite de bienvenue et choisir un préréglage</string>
+    <string name="about_onboarding_locked_subtitle">Ça ajouterait un groupe à ceux que tu as verrouillés. Déverrouille-les d\'abord.</string>
+    <string name="about_debugLog_subtitle">Enregistre ce que fait DetoxDroid, pour les rapports de bug. Reste sur ce téléphone et disparaît quand tu le désactives.</string>
+    <string name="about_debugLog_open">Ouvrir le journal de débogage</string>
+    <string name="about_section_backup">Sauvegarde</string>
+    <string name="about_backup_export">Enregistrer les réglages dans un fichier</string>
+    <string name="about_backup_export_subtitle">Tout ce que tu as configuré, dans un fichier à garder. L\'historique du temps d\'écran n\'y est pas.</string>
+    <string name="about_backup_export_saved">Enregistré sous %s</string>
+    <string name="about_backup_export_failed">Impossible d\'écrire le fichier.</string>
+    <string name="about_backup_restore">Restaurer les réglages depuis un fichier</string>
+    <string name="about_backup_restore_subtitle">Montre d\'abord ce que contient le fichier, puis redémarre DetoxDroid.</string>
+    <string name="about_backup_restore_locked_subtitle">Verrouillé tant que ton mot de passe d\'engagement est actif.</string>
+    <string name="settings_lockedByBrake_subtitle">Verrouillé tant que le frein est tiré.</string>
+    <string name="about_backup_restore_failed">Ce fichier ne contient pas de réglages DetoxDroid.</string>
+    <string name="about_backup_restore_readFailed">Impossible de lire ce fichier.</string>
+    <string name="about_backup_restore_nothingApplies">Rien dans ce fichier ne s\'applique à cette version de DetoxDroid.</string>
+    <string name="about_backup_preview_title">Restaurer ces réglages\u00A0?</string>
+    <string name="about_backup_preview_saved">Enregistré le %1$s avec DetoxDroid %2$s</string>
+    <string name="about_backup_preview_savedUnknownVersion">Enregistré le %s</string>
+    <string name="about_backup_preview_newerVersion">Écrit par une version plus récente de DetoxDroid. Ce que ta version ne connaît pas est ignoré.</string>
+    <plurals name="about_backup_preview_apps">
+        <item quantity="one">%d appli</item>
+        <item quantity="many">%d applis</item>
+        <item quantity="other">%d applis</item>
+    </plurals>
+    <plurals name="about_backup_preview_websites">
+        <item quantity="one">%d site</item>
+        <item quantity="many">%d sites</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <plurals name="about_backup_preview_otherSettings">
+        <item quantity="one">%d autre réglage</item>
+        <item quantity="many">%d autres réglages</item>
+        <item quantity="other">%d autres réglages</item>
+    </plurals>
+    <plurals name="about_backup_preview_changes">
+        <item quantity="one">%d réglage diffère de tes réglages actuels.</item>
+        <item quantity="many">%d réglages diffèrent de tes réglages actuels.</item>
+        <item quantity="other">%d réglages diffèrent de tes réglages actuels.</item>
+    </plurals>
+    <string name="about_backup_preview_noChanges">Rien ne diffère de tes réglages actuels.</string>
+    <string name="about_backup_preview_excluded">Pas dans le fichier\u00A0: ton mot de passe d\'engagement, un frein en cours, l\'historique du temps d\'écran.</string>
+    <string name="about_backup_preview_confirm">Restaurer et redémarrer</string>
+    <string name="about_section_support">Soutenir le projet</string>
+    <string name="about_coffee">Offre-moi un café</string>
+    <string name="about_coffee_subtitle">Chaque café aide DetoxDroid à s\'améliorer.</string>
+    <string name="about_patron">Deviens mécène</string>
+    <string name="about_patron_subtitle">Un petit montant chaque mois aide plus qu\'un don unique.</string>
+    <string name="about_bitcoin">Envoyer des bitcoins</string>
+    <string name="about_bitcoin_subtitle">Directement dans mon portefeuille. Avec les frais de réseau, c\'est surtout intéressant pour les gros montants\u00A0;)</string>
+    <string name="about_bitcoin_message">Envoie le montant que tu veux à cette adresse depuis ton portefeuille Bitcoin.</string>
+    <string name="about_bitcoin_copy">Copier l\'adresse</string>
+    <string name="about_bitcoin_copied">Adresse copiée</string>
+    <string name="about_bitcoin_openWallet">Ouvrir le portefeuille</string>
+    <string name="about_bitcoin_noWallet">Il n\'y a pas de portefeuille Bitcoin sur ce téléphone. Copie plutôt l\'adresse.</string>
+    <string name="about_section_project">Projet et contact</string>
+    <string name="about_version">Version %1$s</string>
+    <!-- toasts while the version line is tapped, like the build number in Android's settings -->
+    <plurals name="about_version_tapsLeft">
+        <item quantity="one">Plus que %d appui et tu pourras poser ton téléphone.</item>
+        <item quantity="many">Plus que %d appuis et tu pourras poser ton téléphone.</item>
+        <item quantity="other">Plus que %d appuis et tu pourras poser ton téléphone.</item>
+    </plurals>
+    <string name="about_version_putItDown">Maintenant, pose-le.</string>
+    <string name="about_website">Site web</string>
+    <!-- the page exists per language, so the address is translated rather than fixed -->
+    <string name="about_website_link">https://detoxdroid.com/</string>
+    <string name="about_website_subtitle">detoxdroid.com. Bascule l\'interrupteur là-bas, et la page passe en gris.</string>
+    <string name="about_contact">M\'écrire</string>
+    <string name="about_contact_subtitle">Demandes de fonctions et idées bienvenues. Je lis tout, mais je ne réponds pas toujours.</string>
+    <string name="about_github">Contribuer sur GitHub</string>
+    <!-- endregion -->
+
+    <!-- region Debug Log -->
+    <string name="debugLog_title">Journal de débogage</string>
+    <plurals name="debugLog_entries">
+        <item quantity="one">%1$s entrée</item>
+        <item quantity="many">%1$s entrées</item>
+        <item quantity="other">%1$s entrées</item>
+    </plurals>
+    <plurals name="debugLog_entriesShown">
+        <item quantity="one">%1$s entrée sur %2$s</item>
+        <item quantity="many">%1$s entrées sur %2$s</item>
+        <item quantity="other">%1$s entrées sur %2$s</item>
+    </plurals>
+    <string name="debugLog_level_all">Tout</string>
+    <string name="debugLog_level_info">Infos</string>
+    <string name="debugLog_level_warnings">Avertissements</string>
+    <string name="debugLog_level_errors">Erreurs</string>
+    <string name="debugLog_tag_remove">Afficher tous les tags</string>
+    <string name="debugLog_share">Partager le journal</string>
+    <string name="debugLog_clear">Vider le journal</string>
+    <string name="debugLog_clear_title">Vider le journal de débogage\u00A0?</string>
+    <string name="debugLog_clear_message">Tout ce qui a été enregistré jusqu\'ici est supprimé. De nouvelles entrées arrivent tant que le journal est activé.</string>
+    <string name="debugLog_clear_confirm">Vider</string>
+    <string name="debugLog_empty_title">Rien d\'enregistré pour l\'instant</string>
+    <string name="debugLog_empty_message">Les entrées apparaissent ici dès que DetoxDroid fait quelque chose.</string>
+    <string name="debugLog_noMatch_title">Aucune entrée ne correspond</string>
+    <string name="debugLog_noMatch_reset">Effacer les filtres</string>
+    <string name="debugLog_run_current">Actif depuis %1$s</string>
+    <string name="debugLog_run_past">%1$s à %2$s</string>
+    <plurals name="debugLog_moreLines">
+        <item quantity="one">%1$d ligne de plus</item>
+        <item quantity="many">%1$d lignes de plus</item>
+        <item quantity="other">%1$d lignes de plus</item>
+    </plurals>
+    <string name="debugLog_copied">Entrée copiée</string>
+    <string name="debugLog_newest">Aller aux entrées les plus récentes</string>
+    <string name="debugLog_hint">Appuie sur une entrée pour la déplier, fais un appui long pour la copier, et appuie sur son tag pour ne voir que ce tag.</string>
+    <!-- endregion -->
+</resources>

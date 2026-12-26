@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -32,17 +33,33 @@ import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.CardOption
 import com.flx_apps.digitaldetox.ui.widgets.OptionCards
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
+import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
+import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 import com.flx_apps.digitaldetox.util.observeAsState
 
 /**
- * The settings of the lock: what it does to an app once it takes hold. Which apps, when and for
- * how long is set on the groups, and the wait has nothing to set here.
+ * The settings of the lock: what it does to an app once it takes hold, and whether it says so
+ * before it does. Which apps, when and for how long is set on the groups, and the wait has
+ * nothing to set here.
  */
 @Composable
 fun DisableAppsFeatureSettingsSection() {
     SectionHeader(title = stringResource(id = R.string.feature_disableApps_operationMode))
     Spacer(modifier = Modifier.height(8.dp))
     OperationModeCards()
+    SettingsGroup { WarnBeforeLockTile() }
+}
+
+/** Whether a lock is announced a few minutes before it takes hold on what is in front. */
+@Composable
+fun WarnBeforeLockTile(viewModel: DisableAppsFeatureSettingsViewModel = viewModel()) {
+    SimpleListTile(
+        titleText = stringResource(id = R.string.feature_disableApps_headsUp),
+        subtitleText = stringResource(id = R.string.feature_disableApps_headsUp_description),
+        checked = viewModel.warnsBeforeLock.collectAsState().value,
+        onCheckedChange = viewModel::setWarnsBeforeLock,
+        leadingIcon = Icons.Default.HourglassBottom
+    )
 }
 
 /**

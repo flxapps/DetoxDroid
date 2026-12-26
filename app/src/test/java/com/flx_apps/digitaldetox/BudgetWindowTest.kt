@@ -53,6 +53,21 @@ class BudgetWindowTest {
     }
 
     @Test
+    fun `windows of a few hours are counted from when the night window opened`() {
+        // 22:00, 01:00, 04:00; counted from midnight it would be 00:00 to 03:00
+        val nights = setOf(FeatureScheduleRule(emptyList(), LocalTime.of(22, 0), LocalTime.of(7, 0)))
+        val tuesdayHalfPastTwo = LocalDateTime.of(2026, 10, 20, 2, 30)
+        assertEquals(
+            LocalDateTime.of(2026, 10, 20, 1, 0),
+            BudgetWindow.startOf(nights, BudgetPeriod.HOUR, tuesdayHalfPastTwo, hours = 3)
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 10, 20, 4, 0),
+            BudgetWindow.nextChangeAfter(nights, BudgetPeriod.HOUR, tuesdayHalfPastTwo, hours = 3)
+        )
+    }
+
+    @Test
     fun `a stretch longer than a day starts over a day after it began, not at a midnight`() {
         // Friday 22:00 to Monday 07:00 without a break
         val nightsAndWeekends = setOf(

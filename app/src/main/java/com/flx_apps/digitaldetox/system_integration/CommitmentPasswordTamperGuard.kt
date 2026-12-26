@@ -221,12 +221,11 @@ internal class CommitmentPasswordTamperGuard(
     }
 
     private fun showTamperWarning(attemptType: CommitmentPasswordTamperType) {
-        if (Settings.canDrawOverlays(service)) {
-            service.startService(
+        if (Settings.canDrawOverlays(service) && OverlayService.start(
+                service,
                 CommitmentPasswordTamperWarningOverlayService.createStartIntent(service, attemptType)
             )
-            return
-        }
+        ) return
         Toast.makeText(service, service.getString(attemptType.messageRes), Toast.LENGTH_LONG).show()
     }
 

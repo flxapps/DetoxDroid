@@ -27,6 +27,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +56,7 @@ import com.flx_apps.digitaldetox.premium.PremiumManager
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.premium.PremiumSheetTrigger
 import com.flx_apps.digitaldetox.premium.PremiumSupport
+import com.flx_apps.digitaldetox.premium.monthlyFirst
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
 
@@ -161,6 +163,9 @@ private fun PremiumUnlockedContent(
     onDone: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    // after "Already donated" the monthly link is the point of this screen, everywhere else Done is
+    val askForMonthly = PremiumManager.unlockedAfterDonating &&
+        PremiumSupport.supportLinks.any { it.monthly }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -185,19 +190,27 @@ private fun PremiumUnlockedContent(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            // the Google Play flavor overrides this string's value (src/googlePlay/res)
-            text = stringResource(R.string.premium_unlocked_body),
+            // the Google Play flavor overrides premium_unlocked_body's value (src/googlePlay/res)
+            text = stringResource(
+                if (askForMonthly) R.string.premium_unlocked_donatedBody
+                else R.string.premium_unlocked_body
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(20.dp))
-        // renders nothing on Google Play (no external payment links there); Done is the action
-        // that matters here, so the tip links stay in the background
-        SupportButtons(uriHandler, highlightFirst = false)
+        // renders nothing on Google Play (no external payment links there)
+        SupportButtons(uriHandler, highlightFirst = askForMonthly, monthlyFirst = askForMonthly)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_done))
+        if (askForMonthly) {
+            OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_done))
+            }
+        } else {
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_done))
+            }
         }
         if (PremiumSupport.allowsFreeUnlock) {
             // resetting a *paid* entitlement makes no sense, so this is FOSS-only
@@ -353,12 +366,17 @@ private fun ExtrasCard() {
 
 /**
  * The external support links, one button each, and the Bitcoin address where the build offers
- * one. With [highlightFirst], the first link (the one-time tip) is the filled button the sheet
- * leads to.
+ * one. With [highlightFirst], the first link is the filled button the sheet leads to: the one-time
+ * tip, or with [monthlyFirst] the monthly one.
  */
 @Composable
-internal fun SupportButtons(uriHandler: UriHandler, highlightFirst: Boolean = true) {
-    PremiumSupport.supportLinks.forEachIndexed { index, link ->
+internal fun SupportButtons(
+    uriHandler: UriHandler,
+    highlightFirst: Boolean = true,
+    monthlyFirst: Boolean = false,
+) {
+    val links = PremiumSupport.supportLinks.let { if (monthlyFirst) it.monthlyFirst() else it }
+    links.forEachIndexed { index, link ->
         val url = stringResource(link.urlRes)
         val content: @Composable () -> Unit = {
             Icon(link.icon, contentDescription = null, modifier = Modifier.size(18.dp))

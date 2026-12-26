@@ -12,6 +12,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
@@ -20,6 +21,7 @@ import com.flx_apps.digitaldetox.premium.PremiumSupport
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
+import com.flx_apps.digitaldetox.util.AppLanguage
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.DebugLogTree
 import com.flx_apps.digitaldetox.util.TrustedClock
@@ -63,6 +65,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         appContext = this
+        AppLanguage.apply(this)
 
         // release builds keep warnings and errors in logcat and drop the verbose event chatter (the
         // accessibility service logs on every scroll/window event otherwise)
@@ -109,7 +112,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // the rules the features used to carry become groups, before anything reads either
         RuleGroupsMigration.runIfNeeded(this)
         ServiceReliabilityScheduler.schedule(this)
-        restoreDisplayFiltersIfStopped()
+        restoreSystemStateIfStopped()
         UsageStatsTracker.init(this)
         AppearanceSettings.preload()
         // Flavor seam: no-op in FOSS; the Google Play flavor connects Play Billing and restores
@@ -120,6 +123,12 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // follow what they show for as long as the process lives.
         MinimalLauncherWidgetProvider.start(this)
         ScreenTimeSurfaces.start(this)
+    }
+
+    /** A new configuration of the phone's comes with the phone's language, see [AppLanguage]. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        AppLanguage.apply(this)
+        super.onConfigurationChanged(newConfig)
     }
 
     private fun isMainProcess(): Boolean {
@@ -145,17 +154,19 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
     }
 
     /**
-     * Hands the system's display settings back when DetoxDroid is not running. Force-stopping an app
+     * Hands the system's display settings and Do Not Disturb back when DetoxDroid is not running. Force-stopping an app
      * disables its accessibility service and puts the package in the stopped state, where it
      * receives no broadcasts at all: neither BOOT_COMPLETED nor the watchdog reaches it, not even
      * across a reboot. Opening the app is the only thing left that runs our code, and a user whose
      * screen is stuck gray and dimmed is going to open the app that did it.
      */
-    private fun restoreDisplayFiltersIfStopped() {
+    private fun restoreSystemStateIfStopped() {
         if (AccessibilityServiceController.isEnabledInSettings(this)) return
         Thread {
             runCatching { GrayscaleAppsFeature.restoreSystemFilters(this) }
                 .onFailure { Timber.w(it, "Could not restore the display filters on start") }
+            runCatching { DoNotDisturbFeature.restoreIfStopped(this) }
+                .onFailure { Timber.w(it, "Could not switch Do Not Disturb off on start") }
             // the same goes for suspended apps, where Shizuku is running to hand them back
             runCatching { DisableAppsFeature.releaseSuspendedAppsIfEntitled() }
                 .onFailure { Timber.w(it, "Could not release the suspended apps on start") }

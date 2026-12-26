@@ -7,10 +7,21 @@
     <!-- region App & Services -->
     <!-- not named "app_name": that resource name is already taken by a library -->
     <string name="app_displayName" translatable="false">DetoxDroid</string>
+    <!-- The language of this file as a language tag, not a word to translate: a translation sets
+         its own ("de"). Lists and day names inside the strings are written in it. -->
+    <string name="app_stringsLanguage">en</string>
     <string name="app_quickSettingsTile">Pause DetoxDroid</string>
-    <string name="app_quickSettingsTile_paused">DetoxDroid has been paused for %d minutes.</string>
-    <string name="app_quickSettingsTile_noPause">Take another pause in %d minutes.</string>
+    <plurals name="app_quickSettingsTile_paused">
+        <item quantity="one">DetoxDroid has been paused for %d minute.</item>
+        <item quantity="other">DetoxDroid has been paused for %d minutes.</item>
+    </plurals>
+    <plurals name="app_quickSettingsTile_noPause">
+        <item quantity="one">Take another pause in %d minute.</item>
+        <item quantity="other">Take another pause in %d minutes.</item>
+    </plurals>
     <string name="app_brakeTile_until">Until %s</string>
+    <string name="app_shortcut_screenTime">Screen time</string>
+    <string name="app_shortcut_screenTime_long">Screen time and app usage</string>
     <string name="app_accessibilityService_name">DetoxDroid Accessibility Service</string>
     <string name="app_accessibilityService_description">Applies your DetoxDroid rules in real time based on the app you are using.</string>
     <string name="app_notification_action_pause">Pause</string>
@@ -62,6 +73,14 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <plurals name="duration_hours_long">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="duration_minutes_long">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="duration_hoursMinutes">%1$d h %2$d min</string>
     <string name="duration_hours">%d h</string>
     <string name="duration_hours_short">%dh</string>
@@ -70,8 +89,11 @@
     <string name="duration_hoursMinutes_short">%1$dh %2$dm</string>
     <string name="duration_minutesSeconds_short">%1$dm %2$ds</string>
     <string name="duration_seconds_short">%ds</string>
+    <string name="duration_underASecond">&lt;1s</string>
     <string name="distance_meters">%d m</string>
     <string name="distance_kilometers">%.1f km</string>
+    <string name="distance_feet">%,d ft</string>
+    <string name="distance_miles">%.1f mi</string>
     <!-- endregion -->
 
     <!-- region Navigation -->
@@ -198,10 +220,19 @@
     <string name="feature_settings_exceptions_copyFrom">Copy from…</string>
     <string name="feature_settings_exceptions_copyFrom_dialogTitle">Copy selection from</string>
     <string name="feature_settings_exceptions_copyFrom_dialogHint">Copies another group\'s apps and websites over this list. The current selection is gone.</string>
-    <string name="feature_settings_exceptions_copyFrom_appCount">%d apps</string>
+    <plurals name="feature_settings_exceptions_copyFrom_appCount">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
     <string name="feature_settings_exceptions_switchListType_title">Keep the selected apps?</string>
-    <string name="feature_settings_exceptions_switchListType_toNotList">Right now this only applies to your %d selected apps. After the switch, they would be the only apps it skips.</string>
-    <string name="feature_settings_exceptions_switchListType_toOnlyList">Right now your %d selected apps are the ones it skips. After the switch, they would be the only apps it applies to.</string>
+    <plurals name="feature_settings_exceptions_switchListType_toNotList">
+        <item quantity="one">Right now this only applies to your selected app. After the switch, it would be the only app it skips.</item>
+        <item quantity="other">Right now this only applies to your %d selected apps. After the switch, they would be the only apps it skips.</item>
+    </plurals>
+    <plurals name="feature_settings_exceptions_switchListType_toOnlyList">
+        <item quantity="one">Right now your selected app is the one it skips. After the switch, it would be the only app it applies to.</item>
+        <item quantity="other">Right now your %d selected apps are the ones it skips. After the switch, they would be the only apps it applies to.</item>
+    </plurals>
     <string name="feature_settings_exceptions_switchListType_keep">Keep them selected</string>
     <string name="feature_settings_exceptions_switchListType_clear">Clear the list first</string>
     <string name="feature_settings_exceptions_notListed_websites">Active on all websites except selected ones (%s).</string>
@@ -218,7 +249,7 @@
     <string name="feature_settings_exceptions_allWebsites">Active on all websites.</string>
     <string name="feature_settings_exceptions_listType_notList_websites">All websites except selected</string>
     <string name="feature_settings_exceptions_listType_onlyList_websites">Only selected websites</string>
-    <string name="feature_settings_exceptions_copyFrom_appAndWebsiteCount">%1$d apps, %2$d websites</string>
+    <string name="feature_settings_exceptions_copyFrom_appAndWebsiteCount">%1$s, %2$s</string>
     <string name="feature_settings_exceptions_switchListType_title_websites">Keep the selected websites?</string>
     <string name="feature_settings_exceptions_switchListType_toNotList_websites">Right now this only applies to the websites you selected (%s). After the switch, they would be the only websites it skips.</string>
     <string name="feature_settings_exceptions_switchListType_toOnlyList_websites">Right now the websites you selected (%s) are the ones it skips. After the switch, they would be the only websites it applies to.</string>
@@ -267,7 +298,7 @@
     <string name="home_section_more">More</string>
     <string name="home_finishSetup_message_grayEffects">A group turns apps gray, but every gray effect is switched off.</string>
     <string name="usageStats_inGroups">In these groups</string>
-    <string name="usageStats_noGroups">No groups yet. Make one on the home screen.</string>
+    <string name="usageStats_noGroups">No groups yet.</string>
 
     <!-- the card on the home screen -->
     <string name="ruleGroups_card_usedOf">%1$s of %2$s</string>
@@ -275,6 +306,7 @@
     <string name="ruleGroups_status_offUntil">Off until %s</string>
     <string name="ruleGroups_status_usedUp">Used up</string>
     <string name="ruleGroups_status_locked">Locked</string>
+    <string name="ruleGroups_status_lockedUntil">Locked until %s</string>
     <string name="ruleGroups_status_gray">Gray</string>
     <string name="ruleGroups_status_wait">Wait %s</string>
     <string name="ruleGroups_status_scrollBreaks">Scroll breaks</string>
@@ -297,7 +329,10 @@
     </plurals>
     <string name="ruleGroups_scope_plusWebsites">%1$s, plus %2$s</string>
     <string name="ruleGroups_budget_perDay">%s per day</string>
-    <string name="ruleGroups_budget_perHour">%s per hour</string>
+    <plurals name="ruleGroups_budget_perHours">
+        <item quantity="one">%1$s per hour</item>
+        <item quantity="other">%1$s every %2$d hours</item>
+    </plurals>
     <string name="ruleGroups_schedule_always">Always</string>
     <string name="ruleGroups_schedule_everyDay">every day</string>
     <string name="ruleGroups_schedule_weekdays">on weekdays</string>
@@ -397,6 +432,7 @@
     <!-- today's use against the budget -->
     <string name="ruleGroups_today">Today</string>
     <string name="ruleGroups_thisHour">This hour</string>
+    <string name="ruleGroups_since">Since %s</string>
     <string name="ruleGroups_today_left">left</string>
     <string name="ruleGroups_today_groupOff">The group is off</string>
     <string name="ruleGroups_today_freshBudget">The budget starts fresh when the window opens.</string>
@@ -422,7 +458,10 @@
     <string name="ruleGroups_step_lock">Lock</string>
     <string name="ruleGroups_step_lock_on">At %s, until the next window</string>
     <string name="ruleGroups_step_lock_on_day">At %s, for the rest of the day</string>
-    <string name="ruleGroups_step_lock_on_hour">At %s, until the next full hour</string>
+    <plurals name="ruleGroups_step_lock_on_hours">
+        <item quantity="one">At %1$s, until the next full hour</item>
+        <item quantity="other">At %1$s, until the %2$d hours are up</item>
+    </plurals>
     <string name="ruleGroups_step_lock_always">The whole time</string>
     <string name="ruleGroups_step_lock_off">Keeps them out of reach</string>
     <string name="ruleGroups_step_onlySelectedApps">Only for a group of selected apps</string>
@@ -443,7 +482,18 @@
     <string name="ruleGroups_budget_more">More</string>
     <string name="ruleGroups_budget_period_day">per day</string>
     <string name="ruleGroups_budget_period_hour">per hour</string>
-    <string name="ruleGroups_budget_perHour_hint">Starts over at every full hour, even while you are in an app.</string>
+    <plurals name="ruleGroups_budget_everyHours">
+        <item quantity="one">every hour</item>
+        <item quantity="other">every %d hours</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint">
+        <item quantity="one">Starts over at every full hour, even while you are in an app.</item>
+        <item quantity="other">Starts over every %d hours, counted from midnight, even while you are in an app.</item>
+    </plurals>
+    <plurals name="ruleGroups_budget_perHours_hint_scheduled">
+        <item quantity="one">Starts over at every full hour, even while you are in an app.</item>
+        <item quantity="other">Starts over every %d hours, counted from when the window opens, even while you are in an app.</item>
+    </plurals>
     <string name="ruleGroups_budget_perDay_pastMidnight_hint">The window runs past midnight, and so does the budget: it counts while the window is open and does not start over at midnight.</string>
     <string name="ruleGroups_budget_lastDays">Last 7 days in this group</string>
     <string name="ruleGroups_budget_lastDays_average">%s a day</string>
@@ -488,12 +538,26 @@
     <string name="ruleGroups_setup_budget_description">How long the group\'s apps and websites get, together.</string>
     <string name="ruleGroups_setup_schedule_hint">Exact days and times can be set on the group\'s screen.</string>
     <string name="ruleGroups_schedulePreset_always">Always</string>
-    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, 10:00 to 22:00</string>
-    <string name="ruleGroups_schedulePreset_workHours">Weekdays, 09:00 to 17:00</string>
-    <string name="ruleGroups_schedulePreset_evenings">Evenings, 18:00 to 23:00</string>
-    <string name="ruleGroups_schedulePreset_nights">Nights, 22:00 to 07:00</string>
-    <string name="ruleGroups_schedulePreset_mornings">Mornings, until 09:00</string>
+    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_workHours">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_evenings">Evenings, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_nights">Nights, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_mornings">Mornings, until %2$s</string>
     <string name="ruleGroups_schedulePreset_weekends">Weekends</string>
+    <!-- endregion -->
+
+    <!-- region Rule groups: copies and apps installed later -->
+    <string name="ruleGroups_duplicate">Duplicate</string>
+    <!-- a group of selected apps that takes in the apps installed after it was set up -->
+    <string name="ruleGroups_newApps">Add apps you install later</string>
+    <string name="ruleGroups_newApps_description">Every app you install from now on joins this group, so a second browser is no way around it. Launchers, keyboards and phone or SMS apps stay out.</string>
+    <string name="ruleGroups_newApps_note">New apps you install join this group.</string>
+    <!-- shown right after an install: %1$s is the app, %2$s the group -->
+    <string name="ruleGroups_newApps_added">%1$s added to \"%2$s\"</string>
+    <plurals name="ruleGroups_newApps_addedToGroups">
+        <item quantity="one">%1$s added to %2$d group</item>
+        <item quantity="other">%1$s added to %2$d groups</item>
+    </plurals>
     <!-- endregion -->
 
     <!-- region Feature: Do Not Disturb -->
@@ -510,7 +574,7 @@
     <string name="feature_grayscale_description">Takes the color out of what a group turns gray, and the pull with it. Which apps, when and after how much use is set on the group.</string>
     <string name="feature_grayscale_extraDim">Extra dim</string>
     <string name="feature_grayscale_extraDim_description">Darker than the brightness slider goes, while a covered app is open. Long-press to set how dark.</string>
-    <string name="feature_grayscale_extraDim_refused">Your phone doesn\'t let apps switch extra dim, not even with the permission DetoxDroid has.</string>
+    <string name="feature_grayscale_extraDim_refused">Your phone doesn\'t let apps switch extra dim, not even with the permission DetoxDroid has. It works through Shizuku, while Shizuku runs and DetoxDroid is allowed to use it.</string>
     <string name="feature_grayscale_ignoreNonFullScreen">Ignore pop-ups and panels</string>
     <string name="feature_grayscale_ignoreNonFullScreen_description">The volume panel or the status bar no longer flip the color back and forth.</string>
     <string name="feature_grayscale_noEffects">Switch on grayscale, extra dim or the screen filter first.</string>
@@ -520,10 +584,12 @@
     <string name="feature_grayscale_screenFilter">Screen filter</string>
     <string name="feature_grayscale_screenFilter_description">Washes the color out and blurs, no setup needed. Real grayscale takes a computer or Shizuku, once.</string>
     <string name="feature_grayscale_screenFilter_description_granted">On top of the real grayscale, for when gray alone is too easy to ignore.</string>
+    <string name="feature_grayscale_screenFilter_description_noBlur">Washes the color out, no setup needed. Real grayscale takes a computer or Shizuku, once.</string>
     <string name="feature_grayscale_screenFilter_intensity">Filter strength</string>
     <string name="feature_grayscale_screenFilter_intensity_description">How far it goes. Too strong, and text gets hard to read.</string>
     <string name="feature_grayscale_screenFilter_effects">What the filter does</string>
     <string name="feature_grayscale_screenFilter_effects_description">Shade drains color and contrast. Blur needs Android 12 and pauses in battery saver.</string>
+    <string name="feature_grayscale_screenFilter_effects_noBlur">This phone can\'t blur other apps, so the filter sticks to the shade.</string>
     <string name="feature_grayscale_screenFilter_effects_shade">Shade</string>
     <string name="feature_grayscale_screenFilter_effects_blur">Blur</string>
     <string name="feature_grayscale_screenFilter_effects_both">Both</string>
@@ -593,7 +659,7 @@
     <string name="feature_brake_shortcut">Brake</string>
     <string name="feature_brake_autoPull_header">Pulling itself</string>
     <string name="feature_brake_autoPull">Pull it for me</string>
-    <string name="feature_brake_autoPull_description">Caught doomscrolling %1$d times within %2$d min, and the brake goes on for %3$s. Only counts while Break \"Doom Scrolling\" is on.</string>
+    <string name="feature_brake_autoPull_description">Caught doomscrolling %1$d times within %2$d min, and the brake goes on for %3$s. Only counts while \"Break doomscrolling\" is on.</string>
     <string name="feature_brake_autoPull_breaks">Times caught</string>
     <string name="feature_brake_autoPull_breaks_description">How often it takes, counted across all apps.</string>
     <string name="feature_brake_autoPull_window">Within</string>
@@ -616,7 +682,7 @@
     <!-- endregion -->
 
     <!-- region Feature: Break Doom Scrolling -->
-    <string name="feature_doomScrolling">Break \"Doom Scrolling\"</string>
+    <string name="feature_doomScrolling">Break doomscrolling</string>
     <string name="feature_doomScrolling_subtitle">Sensitivity and cooldown</string>
     <string name="feature_doomScrolling_description">Experimental. Spots long, fast scrolling in the apps a group covers and offers a way out. Which apps and after how long is set on the group.</string>
     <string name="feature_doomScrolling_timeUntilWarning">Time until warning</string>
@@ -635,9 +701,18 @@
     <string name="feature_doomScrolling_warning_exit">Get me out of here</string>
     <string name="feature_doomScrolling_warning_finishFirst">I\'ll finish this one, then leave</string>
     <string name="feature_doomScrolling_warning_pullBrake">Pull the brake for %s</string>
-    <string name="feature_doomScrolling_warning_context_intensity">You\'ve flicked through about %1$d screens in the last %2$d minutes.</string>
-    <string name="feature_doomScrolling_warning_context_endless">This feed just keeps loading more. You\'ve been at it for %1$d minutes.</string>
-    <string name="feature_doomScrolling_warning_context_shortVideos">You\'ve swiped past %1$d short videos in the last %2$d minutes.</string>
+    <plurals name="feature_doomScrolling_warning_context_intensity">
+        <item quantity="one">You\'ve flicked through about %1$d screens in the last minute.</item>
+        <item quantity="other">You\'ve flicked through about %1$d screens in the last %2$d minutes.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_endless">
+        <item quantity="one">This feed just keeps loading more. You\'ve been at it for %1$d minute.</item>
+        <item quantity="other">This feed just keeps loading more. You\'ve been at it for %1$d minutes.</item>
+    </plurals>
+    <plurals name="feature_doomScrolling_warning_context_shortVideos">
+        <item quantity="one">You\'ve swiped past %1$d short videos in the last minute.</item>
+        <item quantity="other">You\'ve swiped past %1$d short videos in the last %2$d minutes.</item>
+    </plurals>
     <string name="feature_doomScrolling_warning_context_probation">Back at it right after a break. This time the whole app pauses.</string>
     <string name="feature_doomScrolling_warning_context_brakePulled">That was number %1$d in a short time. The brake is on until %2$s.</string>
     <string name="feature_doomScrolling_warning_context_braking">The brake is on, so this app is away until %s.</string>
@@ -664,10 +739,25 @@
     <string name="feature_disableApps_operationMode_deactivate_description">Gone from the launcher, notifications too</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Needs device owner, which most phones can\'t give</string>
     <string name="feature_disableApps_overlay_title">Time\'s up!</string>
-    <string name="feature_disableApps_overlay_message">You have used up your daily screen time for this app.</string>
-    <string name="feature_disableApps_overlay_message2">Take a break and come back tomorrow.</string>
-    <string name="feature_disableApps_overlay_message_website">You have used up your daily screen time for this website.</string>
+    <string name="feature_disableApps_overlay_title_notNow">Not now</string>
+    <string name="feature_disableApps_overlay_usedUp">You\'ve used up your time for \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_locked">\"%1$s\" is locked right now.</string>
+    <string name="feature_disableApps_overlay_brake">The brake has locked \"%1$s\".</string>
+    <string name="feature_disableApps_overlay_until">Unlocks at %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Unlocks at midnight.</string>
+    <string name="feature_disableApps_overlay_untilTomorrow">Unlocks tomorrow at %1$s.</string>
+    <string name="feature_disableApps_overlay_untilDay">Unlocks on %1$s at %2$s.</string>
+    <!-- the tail of "locked until %1$s" on a group's card -->
+    <string name="feature_disableApps_overlay_midnight">midnight</string>
+    <string name="feature_disableApps_overlay_lockedApp">This app is locked right now.</string>
+    <string name="feature_disableApps_overlay_lockedWebsite">This website is locked right now.</string>
     <string name="feature_disableApps_overlay_goBack">Go back</string>
+
+    <!-- a line over the app in front, ahead of its lock -->
+    <string name="feature_disableApps_headsUp">Warn before a lock</string>
+    <string name="feature_disableApps_headsUp_description">A short note 5 minutes and 1 minute before the app or website you have open locks, so the lock doesn\'t catch you mid-message.</string>
+    <!-- %1$s is the app or website, %2$s the time left, like "5 min" -->
+    <string name="feature_disableApps_headsUp_toast">%1$s locks in %2$s</string>
 
     <!-- screen that holds an app back before it opens -->
     <string name="feature_disableApps_wait_title">Hold on a second</string>
@@ -761,6 +851,9 @@
     <!-- region Minimal Launcher Widget -->
     <string name="widget_minimalLauncher_name">DetoxDroid Launcher Widget</string>
     <string name="widget_minimalLauncher_description">Text-only launcher widget for selected apps.</string>
+    <string name="widget_minimalLauncher_preview_phone">Phone</string>
+    <string name="widget_minimalLauncher_preview_messages">Messages</string>
+    <string name="widget_minimalLauncher_preview_camera">Camera</string>
     <string name="widget_minimalLauncher_empty">Tap here to select apps</string>
     <string name="widget_minimalLauncher_configure_title">Configure launcher widget</string>
     <string name="widget_minimalLauncher_available_emptyFiltered">No apps match your filters.</string>
@@ -814,7 +907,7 @@
     <string name="usageStats_more">More</string>
     <string name="usageStats_title">App usage</string>
     <string name="usageStats_usageAccessRequired">DetoxDroid needs usage access to show your screen time.</string>
-    <string name="usageStats_usageAccess_restrictedSettingsHint">If the switch is greyed out, Android is holding it back because DetoxDroid was not installed from an app store. Open the app info, tap the three-dot menu and choose \"Allow restricted settings\" first.</string>
+    <string name="usageStats_usageAccess_restrictedSettingsHint">If the switch is grayed out, Android is holding it back because DetoxDroid was not installed from an app store. Open the app info, tap the three-dot menu and choose \"Allow restricted settings\" first.</string>
     <string name="usageStats_timeframe_today">Today</string>
     <string name="usageStats_timeframe_last7Days">7 days</string>
     <string name="usageStats_timeframe_last30Days">30 days</string>
@@ -824,7 +917,9 @@
     <string name="usageStats_timeframe_custom_start">Start date</string>
     <string name="usageStats_timeframe_custom_end">End date</string>
     <string name="usageStats_timeframe_custom_apply">Apply</string>
-    <string name="usageStats_timeframe_custom_inputFormat">d/M/yyyy</string>
+    <!-- the placeholders for day, month and year, always in this order and with slashes: the app
+         puts them in the order the phone's region writes a date -->
+    <string name="usageStats_timeframe_custom_inputFormat">dd/mm/yyyy</string>
     <string name="usageStats_timeframe_custom_switchToCalendar">Switch to calendar selection</string>
     <string name="usageStats_timeframe_custom_switchToInput">Switch to text input</string>
     <string name="usageStats_selfMeasured">Your phone will not let DetoxDroid read the system\'s screen time, so these numbers are its own: only what it saw while it was running.</string>
@@ -841,22 +936,18 @@
     <string name="usageStats_colorRemaining">Color left</string>
     <string name="usageStats_scrollBreaks">Scroll breaks</string>
     <string name="usageStats_blocks">Blocked</string>
-    <string name="usageStats_launches">%d opens</string>
+    <plurals name="usageStats_launches">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d opens</item>
+    </plurals>
     <string name="usageStats_opens_short">opens</string>
     <string name="usageStats_sessions_short">sessions</string>
     <string name="usageStats_avgSession">avg session</string>
     <string name="usageStats_unlocks_short">unlocks</string>
     <string name="usageStats_appDetails">Details</string>
     <string name="usageStats_quickActions">Quick actions</string>
-    <string name="usageStats_noActiveFeatures">Nothing to manage, no feature is active</string>
     <string name="usageStats_lockedByBrake">Nothing to manage while the brake is on, until %s</string>
     <string name="usageStats_lockedByPassword">Nothing to manage while your commitment password locks these settings</string>
-    <string name="usageStats_addGrayscale">Add to grayscale</string>
-    <string name="usageStats_removeGrayscale">Remove from grayscale</string>
-    <string name="usageStats_addScrollGuard">Add scroll guard</string>
-    <string name="usageStats_removeScrollGuard">Remove scroll guard</string>
-    <string name="usageStats_disableApp">Disable app</string>
-    <string name="usageStats_enableApp">Enable app</string>
     <string name="usageStats_noData">No data for this period</string>
     <string name="usageStats_screenTime">Screen time</string>
     <string name="usageStats_trend7d">7-day trend</string>
@@ -865,8 +956,10 @@
     <string name="usageStats_scrollIntensity">Scroll intensity</string>
     <string name="usageStats_scrollIntensity_subtitle">Combines scroll volume with scroll speed</string>
     <string name="usageStats_scrollIntensity_score">scroll intensity</string>
-    <string name="usageStats_scrollIntensity_detail">%1$d scrolls · %2$.1f/min</string>
-    <string name="usageStats_scrollIntensity_info">Combines total scroll count with the rate per minute (using a sqrt weighting) so brief bursts cannot outrank sustained doomscrolling. Higher = more doomscrolling.</string>
+    <plurals name="usageStats_scrollIntensity_detail">
+        <item quantity="one">%1$d scroll · %2$.1f/min</item>
+        <item quantity="other">%1$d scrolls · %2$.1f/min</item>
+    </plurals>
     <string name="usageStats_exclusions_title">Left out of the numbers</string>
     <string name="usageStats_exclusions_description">Screen time counts how long an app was on screen, not what you were doing with it. A sleep tracker running all night looks the same as a feed you scrolled all night. Leave those out here.</string>
     <string name="usageStats_exclusions_categories">Whole categories</string>
@@ -893,14 +986,15 @@
     <string name="usageStats_visits_short">visits</string>
     <string name="usageStats_avgVisit">avg visit</string>
     <string name="usageStats_sort_visits">By visits</string>
-    <string name="usageStats_blockSite">Block site</string>
-    <string name="usageStats_unblockSite">Unblock site</string>
     <string name="usageStats_perspective">In perspective</string>
     <string name="usageStats_perspective_subtitle">The same numbers, made tangible</string>
-    <string name="usageStats_perspective_footer">No judgement. Time is just easier to feel this way.</string>
+    <string name="usageStats_perspective_footer">No judgment. Time is just easier to feel this way.</string>
     <string name="usageStats_odometer_label">of content scrolled past</string>
     <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
-    <string name="usageStats_odometer_floors">≈ %1$d floors of scrolling</string>
+    <plurals name="usageStats_odometer_floors">
+        <item quantity="one">≈ %1$d floor of scrolling</item>
+        <item quantity="other">≈ %1$d floors of scrolling</item>
+    </plurals>
     <string name="usageStats_timeValue_setup">What\'s an hour of your time worth?</string>
     <string name="usageStats_timeValue_hint">Tap to see what your screen time is worth</string>
     <string name="usageStats_timeValue_label">your screen time, valued at %1$s</string>
@@ -915,8 +1009,15 @@
     <string name="landmark_mountEverest">Mount Everest</string>
     <string name="landmark_marathon">a marathon</string>
 
-    <string name="chart_tooltip_opens">%1$02d:00 · %2$d opens</string>
-    <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d unlocks</string>
+    <plurals name="chart_tooltip_opens">
+        <item quantity="one">%1$s · %2$d open</item>
+        <item quantity="other">%1$s · %2$d opens</item>
+    </plurals>
+    <plurals name="chart_tooltip_unlocks">
+        <item quantity="one">%1$s · %2$d unlock</item>
+        <item quantity="other">%1$s · %2$d unlocks</item>
+    </plurals>
+    <string name="chart_spokenEntry">%1$s: %2$s</string>
     <string name="chart_percent">%1$s %2$d%%</string>
     <!-- endregion -->
 
@@ -1048,6 +1149,7 @@
     <string name="premium_unlocked_title">Premium unlocked</string>
     <string name="premium_unlocked_subtitle">Thank you for supporting DetoxDroid 💚</string>
     <string name="premium_unlocked_body">All extras are on. If DetoxDroid keeps earning its place on your phone, the tip jar is right below.</string>
+    <string name="premium_unlocked_donatedBody">All extras are on. If DetoxDroid stays on your phone, a small amount every month helps me most, because that\'s what I can plan the next releases with. Liberapay is made for that, and on Ko-fi you can tick monthly.</string>
     <string name="premium_action_donatedUnlock">Already donated</string>
     <string name="premium_action_freeUnlock">Unlock without donating</string>
     <string name="premium_action_relock">Reset</string>
@@ -1060,6 +1162,7 @@
     <string name="about_summary">Make digital detox your default.</string>
     <string name="about_tile_subtitle">Settings, project info and the tip jar.</string>
     <string name="about_section_settings">Settings</string>
+    <string name="about_language">Language</string>
     <string name="about_theme">Theme</string>
     <string name="about_theme_system">System</string>
     <string name="about_theme_light">Light</string>
@@ -1109,7 +1212,7 @@
     <string name="about_coffee_link" translatable="false">https://ko-fi.com/flxapps</string>
     <string name="about_coffee_subtitle">Every coffee helps keep DetoxDroid improving.</string>
     <string name="about_patron">Become a patron</string>
-    <string name="about_patron_link" translatable="false">https://liberapay.com/DetoxDroid/donate</string>
+    <string name="about_patron_link" translatable="false">https://liberapay.com/DetoxDroid/donate?period=monthly</string>
     <string name="about_patron_subtitle">A small monthly amount helps more than a one-off.</string>
     <string name="about_bitcoin">Send Bitcoin</string>
     <string name="about_bitcoin_subtitle">Straight to my wallet. The network fee makes it better for bigger amounts ;)</string>

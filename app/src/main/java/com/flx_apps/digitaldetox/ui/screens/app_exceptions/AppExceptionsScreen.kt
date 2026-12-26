@@ -12,17 +12,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,9 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
@@ -62,6 +68,7 @@ import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListSectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionListItem
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionTopBar
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 
 /**
  * This screen allows the user to manage the apps and websites of a group (or of a feature that
@@ -77,7 +84,9 @@ fun ManageAppExceptionsScreen(
     featureId: String,
     appExceptionsViewModel: AppExceptionsViewModel = AppExceptionsViewModel.withFeatureId(featureId),
 ) {
-    var showSearchBar by remember { mutableStateOf(false) }
+    // saved with the screen, as the query in the view model is: a rotation must not hide the bar
+    // and leave the list filtered with nothing saying why
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
     PasswordLockGate(featureId = featureId, showBanner = false) {
         val settingsLocked = LocalSettingsLocked.current
@@ -159,7 +168,7 @@ fun InstalledAppsList(
     var advancedExpanded by rememberSaveable { mutableStateOf(advancedListed) }
     // a collection in the list is never out of sight, also when "Copy from…" brought it in
     LaunchedEffect(advancedListed) { if (advancedListed) advancedExpanded = true }
-    LazyColumn {
+    LazyColumn(contentPadding = PaddingValues(horizontal = readableSidePadding())) {
         // the switch sits on the screen's background, so the list scrolling under it as it sticks
         // does not show through
         stickyHeader(key = "listTab") {
@@ -304,7 +313,7 @@ private fun CopyExceptionsFromButton(
         enabled = !settingsLocked,
         modifier = Modifier
             .padding(end = 8.dp)
-            .height(32.dp),
+            .heightIn(min = 32.dp),
         contentPadding = PaddingValues(horizontal = 12.dp)
     ) {
         Icon(
@@ -345,16 +354,22 @@ private fun CopyExceptionsFromButton(
                         ) {
                             Text(text = source.title)
                             Text(
-                                text = if (source.websiteCount > 0) {
-                                    stringResource(
-                                        id = R.string.feature_settings_exceptions_copyFrom_appAndWebsiteCount,
-                                        source.appCount, source.websiteCount
-                                    )
-                                } else {
-                                    stringResource(
-                                        id = R.string.feature_settings_exceptions_copyFrom_appCount,
-                                        source.appCount
-                                    )
+                                text = pluralStringResource(
+                                    id = R.plurals.feature_settings_exceptions_copyFrom_appCount,
+                                    count = source.appCount, source.appCount
+                                ).let { apps ->
+                                    if (source.websiteCount > 0) {
+                                        stringResource(
+                                            id = R.string.feature_settings_exceptions_copyFrom_appAndWebsiteCount,
+                                            apps,
+                                            pluralStringResource(
+                                                id = R.plurals.websites_count_sites,
+                                                count = source.websiteCount, source.websiteCount
+                                            )
+                                        )
+                                    } else {
+                                        apps
+                                    }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -391,16 +406,72 @@ private fun AppsListTypeCard(
         ).filterValues { it in allowed },
         selected = listType,
         selectedCount = count,
-        switchArg = count,
         summary = appsSummary(listType, count),
         switchTexts = SwitchListTypeTexts(
             title = R.string.feature_settings_exceptions_switchListType_title,
-            toNotList = R.string.feature_settings_exceptions_switchListType_toNotList,
-            toOnlyList = R.string.feature_settings_exceptions_switchListType_toOnlyList,
+            toNotList = pluralStringResource(
+                R.plurals.feature_settings_exceptions_switchListType_toNotList, count, count
+            ),
+            toOnlyList = pluralStringResource(
+                R.plurals.feature_settings_exceptions_switchListType_toOnlyList, count, count
+            ),
         ),
         settingsLocked = settingsLocked,
         onSelect = viewModel::setExceptionListType,
-    )
+    ) {
+        // under "all apps except" a new app is covered anyway
+        if (viewModel.canAddNewApps && listType == AppExceptionListType.ONLY_LIST) {
+            NewAppsCheckbox(
+                checked = viewModel.addsNewApps.collectAsState().value,
+                enabled = !settingsLocked,
+                onCheckedChange = viewModel::setAddsNewApps
+            )
+        }
+    }
+}
+
+/**
+ * Whether apps that are installed later join the list by themselves. To a screen reader the row
+ * is the one checkbox, with both texts as its label.
+ */
+@Composable
+private fun NewAppsCheckbox(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            )
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = R.string.ruleGroups_newApps),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = stringResource(id = R.string.ruleGroups_newApps_description),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            // the row fades while it can't be used, so the box keeps its colors
+            colors = CheckboxDefaults.colors(
+                disabledCheckedColor = MaterialTheme.colorScheme.primary,
+                disabledUncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
+    }
 }
 
 /**
@@ -427,13 +498,18 @@ private fun WebsitesListTypeCard(
         ).filterValues { it in viewModel.allowedWebsiteListTypes },
         selected = listType,
         selectedCount = count,
-        switchArg = websiteCountPhrase(sites = count - collections, collections = collections),
         summary = websitesSummary(listType, sites = count - collections, collections = collections),
-        switchTexts = SwitchListTypeTexts(
-            title = R.string.feature_settings_exceptions_switchListType_title_websites,
-            toNotList = R.string.feature_settings_exceptions_switchListType_toNotList_websites,
-            toOnlyList = R.string.feature_settings_exceptions_switchListType_toOnlyList_websites,
-        ),
+        switchTexts = websiteCountPhrase(sites = count - collections, collections = collections).let {
+            SwitchListTypeTexts(
+                title = R.string.feature_settings_exceptions_switchListType_title_websites,
+                toNotList = stringResource(
+                    R.string.feature_settings_exceptions_switchListType_toNotList_websites, it
+                ),
+                toOnlyList = stringResource(
+                    R.string.feature_settings_exceptions_switchListType_toOnlyList_websites, it
+                ),
+            )
+        },
         settingsLocked = settingsLocked,
         onSelect = viewModel::setWebsiteListType,
     ) {
@@ -457,11 +533,11 @@ private fun WebsitesListTypeCard(
     }
 }
 
-/** What [SwitchListTypeDialog] says, for the half of the list it is about. */
+/** What [SwitchListTypeDialog] says, for the half of the list it is about and what is selected. */
 private data class SwitchListTypeTexts(
     @StringRes val title: Int,
-    @StringRes val toNotList: Int,
-    @StringRes val toOnlyList: Int,
+    val toNotList: String,
+    val toOnlyList: String,
 )
 
 /**
@@ -469,14 +545,12 @@ private data class SwitchListTypeTexts(
  * more than one, the [summary] of what is covered, and [extra] content below it.
  *
  * @param selectedCount How many entries are selected; switching the type asks first unless none.
- * @param switchArg How [SwitchListTypeDialog] names the selection, the format argument of its text.
  */
 @Composable
 private fun ListTypeCard(
     options: Map<Int, AppExceptionListType>,
     selected: AppExceptionListType,
     selectedCount: Int,
-    switchArg: Any,
     summary: String,
     switchTexts: SwitchListTypeTexts,
     settingsLocked: Boolean,
@@ -512,7 +586,6 @@ private fun ListTypeCard(
     pendingListType?.let { newType ->
         SwitchListTypeDialog(
             newType = newType,
-            selection = switchArg,
             texts = switchTexts,
             onKeep = {
                 onSelect(newType, false)
@@ -533,7 +606,6 @@ private fun ListTypeCard(
 @Composable
 private fun SwitchListTypeDialog(
     newType: AppExceptionListType,
-    selection: Any,
     texts: SwitchListTypeTexts,
     onKeep: () -> Unit,
     onClear: () -> Unit,
@@ -545,11 +617,8 @@ private fun SwitchListTypeDialog(
         text = {
             Column {
                 Text(
-                    text = stringResource(
-                        id = if (newType == AppExceptionListType.NOT_LIST) texts.toNotList
-                        else texts.toOnlyList,
-                        selection
-                    ),
+                    text = if (newType == AppExceptionListType.NOT_LIST) texts.toNotList
+                    else texts.toOnlyList,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

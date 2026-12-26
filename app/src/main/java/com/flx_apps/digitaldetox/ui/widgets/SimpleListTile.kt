@@ -11,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsLocked
 
 /**
@@ -22,7 +27,9 @@ import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsLocked
  *   a control put here would not know when the settings are locked, which is what [checked] is for.
  * @param checked Gives the tile a checkbox in that state, which [onCheckedChange] changes. It is
  *   disabled along with the tile, so while the settings are locked no tap, key press or
- *   accessibility service can change it, and screen readers still read it.
+ *   accessibility service can change it, and screen readers still read it. Without an [onClick],
+ *   tapping the tile toggles it, and to a screen reader the tile is that one checkbox.
+ * @param onClick What tapping the tile does; with [checked], something else than the checkbox.
  * @param allowClickWhenLocked When true, the tile is still clickable even when settings are locked
  *   via [LocalSettingsLocked]. Use this for actions that are explicitly allowed while locked (e.g.
  *   the unlock action itself).
@@ -38,12 +45,13 @@ fun SimpleListTile(
     onCheckedChange: (Boolean) -> Unit = {},
     enabled: Boolean = true,
     allowClickWhenLocked: Boolean = false,
-    onClick: () -> Unit = {},
-    onLongClick: () -> Unit = {}
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
 ) {
     val isLocked = LocalSettingsLocked.current
     val effectivelyLocked = isLocked && !allowClickWhenLocked
     val effectivelyEnabled = enabled && !effectivelyLocked
+    val togglesOnClick = checked != null && onClick == null
 
     androidx.compose.material3.ListItem(
         headlineContent = { Text(titleText) },
@@ -52,8 +60,14 @@ fun SimpleListTile(
             {
                 Checkbox(
                     checked = checked,
-                    onCheckedChange = onCheckedChange,
+                    onCheckedChange = if (togglesOnClick) null else onCheckedChange,
                     enabled = effectivelyEnabled,
+                    // beside a tile that does something else, the box is a stop of its own
+                    modifier = if (togglesOnClick) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { contentDescription = titleText }
+                    },
                     // the whole tile fades while it can't be used, so the box keeps its colors
                     // instead of fading twice
                     colors = CheckboxDefaults.colors(
@@ -66,7 +80,23 @@ fun SimpleListTile(
         modifier = Modifier
             .alpha(if (effectivelyEnabled) 1f else 0.5f)
             .combinedClickable(
-                enabled = effectivelyEnabled, onClick = onClick, onLongClick = onLongClick
+                enabled = effectivelyEnabled,
+                role = if (togglesOnClick) Role.Checkbox else null,
+                onClick = when {
+                    togglesOnClick -> {
+                        { onCheckedChange(checked != true) }
+                    }
+
+                    else -> onClick ?: {}
+                },
+                onLongClick = onLongClick
+            )
+            .then(
+                if (togglesOnClick) {
+                    Modifier.semantics { toggleableState = ToggleableState(checked == true) }
+                } else {
+                    Modifier
+                }
             ),
         leadingContent = if (leadingIcon != null) {
             { Icon(imageVector = leadingIcon, contentDescription = null) }

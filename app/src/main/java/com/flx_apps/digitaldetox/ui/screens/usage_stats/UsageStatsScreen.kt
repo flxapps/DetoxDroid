@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -47,21 +48,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.premium.PremiumManager
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
+import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
-import com.flx_apps.digitaldetox.util.UsageAccessUtil
+import com.flx_apps.digitaldetox.util.observeAsState
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** How many apps or websites the most-used list shows before "Show more". */
 internal const val TOP_ITEMS_PREVIEW_COUNT = 10
@@ -83,11 +88,12 @@ fun UsageStatsScreen(
     val state = viewModel.uiState.collectAsState().value
     val isPremiumUnlocked by PremiumManager.isPremiumUnlocked.collectAsState()
     val selectedApp = remember { mutableStateOf<AppUsageStat?>(null) }
-    val showCustomPicker = remember { mutableStateOf(false) }
-    val exclusionsShown = remember { mutableStateOf(showExclusions) }
-    var appToOpen by remember { mutableStateOf(openApp) }
+    val showCustomPicker = rememberSaveable { mutableStateOf(false) }
+    // saveable, so that coming back from a screen the sheet led to does not open it again
+    val exclusionsShown = rememberSaveable { mutableStateOf(showExclusions) }
+    var appToOpen by rememberSaveable { mutableStateOf(openApp) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
-    var sortMode by remember { mutableStateOf(TopAppsSort.SCREEN_TIME) }
+    var sortMode by rememberSaveable { mutableStateOf(TopAppsSort.SCREEN_TIME) }
     var sortExpanded by remember { mutableStateOf(false) }
     val sortedApps = remember(state.topApps, sortMode) {
         when (sortMode) {
@@ -102,7 +108,16 @@ fun UsageStatsScreen(
         else state.topWebsites.sortedByDescending { it.totalTimeMs }
     }
 
-    LaunchedEffect(Unit) { viewModel.refresh(force = true) }
+    // read on the way in, and again on every return: from granting usage access, for one. Only the
+    // first read takes a fresh snapshot of today whatever the throttle says.
+    val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
+    var loadedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(lifecycleState) {
+        if (lifecycleState == Lifecycle.Event.ON_RESUME) {
+            viewModel.refresh(force = !loadedOnce)
+            loadedOnce = true
+        }
+    }
     // a link from the widget names an app, whose details open once the numbers have it
     LaunchedEffect(state.topApps) {
         val packageName = appToOpen ?: return@LaunchedEffect
@@ -157,15 +172,17 @@ fun UsageStatsScreen(
             )
         }
     ) { padding ->
+        // padded as a whole, so the indicator comes down below the app bar rather than behind it
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.refresh(force = true) }
+            onRefresh = { viewModel.refresh(force = true, pulled = true) },
+            modifier = Modifier.padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = 12.dp + readableSidePadding(), vertical = 8.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
@@ -180,9 +197,8 @@ fun UsageStatsScreen(
                         onCustomClicked = { showCustomPicker.value = true }
                     )
                     if (state.timeFrame == TimeFrame.CUSTOM) {
-                        val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                         Text(
-                            text = "${state.customStart.format(fmt)} – ${state.customEnd.format(fmt)}",
+                            text = dateRangeText(context, state.customStart, state.customEnd),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp)
@@ -219,7 +235,7 @@ fun UsageStatsScreen(
                     }
                 }
 
-                if (state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
+                if (state.hasLoaded && state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
                     item {
                         ElevatedCard(
                             shape = CARD_SHAPE,
@@ -281,8 +297,16 @@ fun UsageStatsScreen(
                                 val modes = TopAppsSort.entries.filterNot {
                                     forWebsites && it == TopAppsSort.SCROLL_INTENSITY
                                 }
+                                // websites, which have no scroll intensity, go by their time then
+                                val shownMode = if (sortMode in modes) sortMode else TopAppsSort.SCREEN_TIME
                                 for (mode in modes) {
                                     DropdownMenuItem(
+                                        trailingIcon = {
+                                            if (mode == shownMode) {
+                                                Icon(Icons.Default.Check, contentDescription = null)
+                                            }
+                                        },
+                                        modifier = Modifier.semantics { selected = mode == shownMode },
                                         text = {
                                             Text(
                                                 stringResource(
@@ -346,13 +370,12 @@ fun UsageStatsScreen(
                     }
                 }
 
-                if (listTab == AppListTab.APPS && state.topApps.isEmpty()) {
+                if (listTab == AppListTab.APPS && state.hasLoaded && state.topApps.isEmpty()) {
                     item {
                         // An empty period is not a missing permission: a user who has granted usage
                         // access and simply has no data yet should not be sent to a settings page
-                        // that already says yes.
-                        val hasUsageAccess =
-                            remember { UsageAccessUtil.hasUsageAccess(context) }
+                        // that already says yes. Read with the numbers, so again after each return.
+                        val hasUsageAccess = !state.isSelfMeasured
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -400,7 +423,11 @@ fun UsageStatsScreen(
                 AppDetailContent(
                     app = app,
                     trendData = viewModel.appTrend.collectAsState().value,
-                    onFeatureChanged = { viewModel.refresh() }
+                    onFeatureChanged = { viewModel.refresh() },
+                    onNewGroup = {
+                        selectedApp.value = null
+                        navViewModel.openRoute(NavigationRoutes.NewRuleGroup(forEntry = app.packageName))
+                    }
                 )
             }
         }

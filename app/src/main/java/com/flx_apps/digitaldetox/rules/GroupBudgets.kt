@@ -196,7 +196,7 @@ object GroupBudgets {
      */
     private fun rollWindow(group: RuleGroup, state: State, nowMs: Long) {
         val now = RulesClock.localAt(nowMs)
-        val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now)
+        val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now, group.budgetHours)
         val key = windowKeyOf(start, group.budgetPeriod)
         if (key == state.windowKey) return
         state.usedMs = 0L
@@ -206,6 +206,10 @@ object GroupBudgets {
         }
     }
 
+    /**
+     * The hours of an hourly window are left out: a window that began at the same moment holds the
+     * same time used, however long it goes on, so changing them keeps the count where it can.
+     */
     private fun windowKeyOf(start: LocalDateTime, period: BudgetPeriod) = "$period:$start"
 
     /**

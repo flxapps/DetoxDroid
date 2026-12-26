@@ -93,11 +93,11 @@ class WeekScheduleOverviewTest {
     }
 
     @Test
-    fun `hours are labelled the way the locale tells time`() {
-        assertEquals("18", hourLabel(18, Locale.GERMANY))
-        assertEquals("24", hourLabel(24, Locale.GERMANY))
-        assertEquals("6 PM", hourLabel(18, Locale.US))
-        assertEquals("12 AM", hourLabel(24, Locale.US))
+    fun `hours are labelled the way the phone tells time`() {
+        assertEquals("18", hourLabel(18, Locale.GERMANY, is24Hour = true))
+        assertEquals("24", hourLabel(24, Locale.GERMANY, is24Hour = true))
+        assertEquals("6 PM", hourLabel(18, Locale.US, is24Hour = false))
+        assertEquals("12 AM", hourLabel(24, Locale.US, is24Hour = false))
     }
 
     @Test

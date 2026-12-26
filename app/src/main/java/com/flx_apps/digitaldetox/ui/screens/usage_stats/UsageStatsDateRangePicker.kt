@@ -1,5 +1,8 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,23 +40,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.flx_apps.digitaldetox.R
-import java.time.DayOfWeek
+import com.flx_apps.digitaldetox.ui.screens.schedule.orderedWeekDays
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -67,21 +73,21 @@ fun UsageStatsDateRangePicker(
     onConfirm: (start: LocalDate, end: LocalDate) -> Unit,
     earliestAvailableDate: LocalDate?
 ) {
+    val context = LocalContext.current
     val today = remember { LocalDate.now() }
-    var selectedStart by remember { mutableStateOf<LocalDate?>(null) }
-    var selectedEnd by remember { mutableStateOf<LocalDate?>(null) }
-    var isInputMode by remember { mutableStateOf(false) }
+    var selectedStart by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var selectedEnd by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var isInputMode by rememberSaveable { mutableStateOf(false) }
 
     val fmt = remember { DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM) }
-    val inputFmt = remember { DateTimeFormatter.ofPattern("d/M/yyyy") }
-    var startText by remember { mutableStateOf("") }
-    var endText by remember { mutableStateOf("") }
+    val inputFormat = remember { DateInputFormat(Locale.getDefault()) }
+    var startText by rememberSaveable { mutableStateOf("") }
+    var endText by rememberSaveable { mutableStateOf("") }
 
-    fun parseInputDate(text: String): LocalDate? =
-        listOf("d/M/yyyy", "dd/MM/yyyy", "d.M.yyyy", "d-M-yyyy", "yyyy-M-d")
-            .firstNotNullOfOrNull { pattern ->
-                runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern(pattern)) }.getOrNull()
-            }
+    // only days the calendar would offer: none in the future, none before the records start
+    fun parseInputDate(text: String): LocalDate? = inputFormat.parse(text)?.takeIf {
+        !it.isAfter(today) && (earliestAvailableDate == null || !it.isBefore(earliestAvailableDate))
+    }
 
     val parsedStart = if (isInputMode) parseInputDate(startText) else selectedStart
     val parsedEnd = if (isInputMode) parseInputDate(endText) else selectedEnd
@@ -89,7 +95,9 @@ fun UsageStatsDateRangePicker(
 
     val selectStart = stringResource(R.string.usageStats_timeframe_custom_start)
     val selectEnd = stringResource(R.string.usageStats_timeframe_custom_end)
-    val inputFormat = stringResource(R.string.usageStats_timeframe_custom_inputFormat)
+    val inputHint = inputFormat.hint(
+        stringResource(R.string.usageStats_timeframe_custom_inputFormat)
+    )
     val inputModeContentDescription = stringResource(
         if (isInputMode) {
             R.string.usageStats_timeframe_custom_switchToCalendar
@@ -99,8 +107,7 @@ fun UsageStatsDateRangePicker(
     )
 
     val headline: String = when {
-        parsedStart != null && parsedEnd != null ->
-            "${parsedStart.format(fmt)} – ${parsedEnd.format(fmt)}"
+        parsedStart != null && parsedEnd != null -> dateRangeText(context, parsedStart, parsedEnd)
         parsedStart != null -> "${parsedStart.format(fmt)} – $selectEnd"
         else -> selectStart
     }
@@ -115,12 +122,11 @@ fun UsageStatsDateRangePicker(
             .takeWhile { !it.isAfter(today.withDayOfMonth(1)) }
             .toList()
     }
-    val listState = rememberLazyListState()
     val targetIndex = remember(months) {
         val target = today.withDayOfMonth(1)
         months.indexOfFirst { it == target }.takeIf { it >= 0 } ?: (months.size - 1)
     }
-    LaunchedEffect(Unit) { listState.scrollToItem(targetIndex) }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -143,8 +149,8 @@ fun UsageStatsDateRangePicker(
                     )
                     IconButton(onClick = {
                         if (!isInputMode) {
-                            startText = selectedStart?.format(inputFmt) ?: ""
-                            endText = selectedEnd?.format(inputFmt) ?: ""
+                            startText = selectedStart?.let(inputFormat::format).orEmpty()
+                            endText = selectedEnd?.let(inputFormat::format).orEmpty()
                         } else {
                             parseInputDate(startText)?.let { selectedStart = it }
                             parseInputDate(endText)?.let { selectedEnd = it }
@@ -183,8 +189,9 @@ fun UsageStatsDateRangePicker(
                             onValueChange = { startText = it },
                             label = { Text(selectStart) },
                             isError = startText.isNotBlank() && parseInputDate(startText) == null,
-                            supportingText = { Text(inputFormat) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            supportingText = { Text(inputHint) },
+                            // a keyboard with the separators: a number pad often has no "/" or "."
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -193,8 +200,8 @@ fun UsageStatsDateRangePicker(
                             onValueChange = { endText = it },
                             label = { Text(selectEnd) },
                             isError = endText.isNotBlank() && parseInputDate(endText) == null,
-                            supportingText = { Text(inputFormat) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            supportingText = { Text(inputHint) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -248,6 +255,17 @@ fun UsageStatsDateRangePicker(
     }
 }
 
+/** A range of days the way the user's language writes one, shorter than two full dates. */
+internal fun dateRangeText(context: Context, start: LocalDate, end: LocalDate): String {
+    val zone = ZoneId.systemDefault()
+    // noon stands for the day: a range that ends at midnight ends the day before, and where the
+    // clocks go forward at midnight a day has none to start at
+    fun noonOf(day: LocalDate) = day.atTime(LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
+    return DateUtils.formatDateRange(
+        context, noonOf(start), noonOf(end), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+    )
+}
+
 @Composable
 private fun RangePickerMonthGrid(
     month: LocalDate,
@@ -258,7 +276,15 @@ private fun RangePickerMonthGrid(
     onDayClick: (LocalDate) -> Unit
 ) {
     val daysInMonth = month.lengthOfMonth()
-    val firstDayColumn = month.withDayOfMonth(1).dayOfWeek.value - 1
+    val weekDays = remember { orderedWeekDays(Locale.getDefault()) }
+    val firstDayColumn = weekDays.indexOf(month.withDayOfMonth(1).dayOfWeek)
+    val monthTitle = remember(month) {
+        val locale = Locale.getDefault()
+        // a heading, so it starts with a capital where the language writes its months without one
+        month.format(
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLy"), locale)
+        ).replaceFirstChar { it.titlecase(locale) }
+    }
     val rangeColor = MaterialTheme.colorScheme.primaryContainer
     val primaryColor = MaterialTheme.colorScheme.primary
     val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
@@ -269,13 +295,13 @@ private fun RangePickerMonthGrid(
             .padding(horizontal = 16.dp)
     ) {
         Text(
-            month.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)),
+            monthTitle,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 6.dp)
         )
         val dayNames = remember {
-            DayOfWeek.values().map { dow ->
+            weekDays.map { dow ->
                 dow.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault())
             }
         }

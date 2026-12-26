@@ -33,6 +33,7 @@ import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.CooldownRegistry
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.util.FinishGraceTracker
+import com.flx_apps.digitaldetox.util.ListLayoutEvents
 import com.flx_apps.digitaldetox.util.ScrollDistanceEstimator
 import com.flx_apps.digitaldetox.util.ScrollSessionMonitor
 import com.flx_apps.digitaldetox.util.ScrollSessionSnapshot
@@ -188,6 +189,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         ScrollDistanceEstimator(Resources.getSystem().displayMetrics.heightPixels)
     }
 
+    /** Keeps lists that are laid out anew out of the detection. */
+    private val listLayoutEvents = ListLayoutEvents()
+
     /** Tracks per-app scroll sessions for the intensity trigger. */
     private val scrollSessionMonitor by lazy {
         ScrollSessionMonitor(Resources.getSystem().displayMetrics.heightPixels)
@@ -266,6 +270,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
 
         val timeUntilWarning = timeUntilWarningFor(pkg) ?: return
 
+        // only here, after the cooldown: a locked feed is covered as soon as it is laid out
+        if (listLayoutEvents.isLayoutOnly(accessibilityEvent)) return
+
         // under a brake every app it grays or locks is on probation from the start, and
         // while another surface of this app is still cooling down, the app is on probation:
         // detection fires sooner and at stricter thresholds, so moving the scrolling to a
@@ -290,11 +297,11 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                     "Short-video break triggered for pkg=%s (%d videos in %d ms)",
                     pkg, run.videos, run.durationMs
                 )
+                val minutes = TimeUnit.MILLISECONDS.toMinutes(run.durationMs).coerceAtLeast(1).toInt()
                 warn(
-                    context, pkg, surfaceId, contextText = context.getString(
-                        R.string.feature_doomScrolling_warning_context_shortVideos,
-                        run.videos,
-                        TimeUnit.MILLISECONDS.toMinutes(run.durationMs).coerceAtLeast(1)
+                    context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                        R.plurals.feature_doomScrolling_warning_context_shortVideos,
+                        minutes, run.videos, minutes
                     )
                 )
                 return
@@ -314,11 +321,12 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                 intensity.downScrollRatio,
                 intensity.sessionDurationMs
             )
+            val minutes =
+                TimeUnit.MILLISECONDS.toMinutes(intensity.sessionDurationMs).coerceAtLeast(1).toInt()
             warn(
-                context, pkg, surfaceId, contextText = context.getString(
-                    R.string.feature_doomScrolling_warning_context_intensity,
-                    intensity.sessionScreenHeights.roundToInt(),
-                    TimeUnit.MILLISECONDS.toMinutes(intensity.sessionDurationMs).coerceAtLeast(1)
+                context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                    R.plurals.feature_doomScrolling_warning_context_intensity,
+                    minutes, intensity.sessionScreenHeights.roundToInt(), minutes
                 )
             )
             return
@@ -358,10 +366,10 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
                     // we assume that they are doomscrolling and open the break screen
                     Timber.i("Break screen triggered after %d ms for pkg=%s", scrollingTime, pkg)
                     scrollViewInfo.warned = true
+                    val minutes = TimeUnit.MILLISECONDS.toMinutes(scrollingTime).coerceAtLeast(1).toInt()
                     warn(
-                        context, pkg, surfaceId, contextText = context.getString(
-                            R.string.feature_doomScrolling_warning_context_endless,
-                            TimeUnit.MILLISECONDS.toMinutes(scrollingTime).coerceAtLeast(1)
+                        context, pkg, surfaceId, contextText = context.resources.getQuantityString(
+                            R.plurals.feature_doomScrolling_warning_context_endless, minutes, minutes
                         )
                     )
                 }
@@ -609,15 +617,15 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         mode: BreakScreenMode,
         contextText: String? = null
     ) {
-        lastBreakScreenMs[packageName] = SystemClock.elapsedRealtime()
-        context.startService(
-            Intent(
-                context, BreakDoomScrollingOverlayService::class.java
-            ).apply {
-                putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-                putExtra(BreakDoomScrollingOverlayService.EXTRA_MODE, mode.name)
-                putExtra(BreakDoomScrollingOverlayService.EXTRA_CONTEXT_TEXT, contextText)
-            })
+        val intent = Intent(context, BreakDoomScrollingOverlayService::class.java).apply {
+            putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
+            putExtra(BreakDoomScrollingOverlayService.EXTRA_MODE, mode.name)
+            putExtra(BreakDoomScrollingOverlayService.EXTRA_CONTEXT_TEXT, contextText)
+        }
+        // a screen the system refused to start is not throttled, so the next scroll tries again
+        if (OverlayService.start(context, intent)) {
+            lastBreakScreenMs[packageName] = SystemClock.elapsedRealtime()
+        }
     }
 
     /** How often the cooldown screen may re-open per app. */

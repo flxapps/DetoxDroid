@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
@@ -19,12 +20,11 @@ import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.schedule.dayRangesText
 import com.flx_apps.digitaldetox.util.appLabel
+import com.flx_apps.digitaldetox.util.clockText
+import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -137,16 +137,16 @@ object GroupTexts {
     private fun websiteNames(context: Context, websites: Set<String>): List<String> =
         websites.map { Websites.displayName(context, it) }.sorted()
 
-    /** "30 minutes per day", null without a budget. */
+    /** "30 minutes per day", "20 minutes every 3 hours", null without a budget. */
     fun budget(context: Context, group: RuleGroup): String? {
         if (!group.hasBudget) return null
         val amount = duration(context, group.budgetMs)
-        return context.getString(
-            when (group.budgetPeriod) {
-                BudgetPeriod.DAY -> R.string.ruleGroups_budget_perDay
-                BudgetPeriod.HOUR -> R.string.ruleGroups_budget_perHour
-            }, amount
-        )
+        return when (group.budgetPeriod) {
+            BudgetPeriod.DAY -> context.getString(R.string.ruleGroups_budget_perDay, amount)
+            BudgetPeriod.HOUR -> context.resources.getQuantityString(
+                R.plurals.ruleGroups_budget_perHours, group.budgetHours, amount, group.budgetHours
+            )
+        }
     }
 
     /**
@@ -163,10 +163,9 @@ object GroupTexts {
         val rule = rules.first()
         val days = daysPhrase(context, rule.daysOfWeek)
         if (rule.start == rule.end) return days
-        val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         return context.getString(
             R.string.ruleGroups_schedule_window,
-            days, formatter.format(rule.start), formatter.format(rule.end)
+            days, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 
@@ -181,7 +180,7 @@ object GroupTexts {
 
             set == weekend -> context.getString(R.string.ruleGroups_schedule_weekends)
             else -> context.getString(
-                R.string.ruleGroups_schedule_onDays, dayRangesText(set, Locale.getDefault())
+                R.string.ruleGroups_schedule_onDays, dayRangesText(set, context.textLocale())
             )
         }
     }
@@ -197,12 +196,11 @@ object GroupTexts {
             )
         }
         val rule = rules.first()
-        val days = daysPhrase(context, rule.daysOfWeek).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        val days = daysPhrase(context, rule.daysOfWeek).replaceFirstChar { it.titlecase(context.textLocale()) }
         if (rule.start == rule.end) return days
-        val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         return context.getString(
             R.string.ruleGroups_schedule_windowShort,
-            days, formatter.format(rule.start), formatter.format(rule.end)
+            days, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 
@@ -214,15 +212,18 @@ object GroupTexts {
      * What the lock step's row says while it is on with a budget: when the lock takes hold and
      * how long it stays, which depends on what ends the budget's window.
      */
-    fun lockOn(context: Context, budgetMs: Long, period: BudgetPeriod, scheduled: Boolean): String =
-        context.getString(
-            when {
-                period == BudgetPeriod.HOUR -> R.string.ruleGroups_step_lock_on_hour
-                scheduled -> R.string.ruleGroups_step_lock_on
-                else -> R.string.ruleGroups_step_lock_on_day
-            },
+    fun lockOn(
+        context: Context, budgetMs: Long, period: BudgetPeriod, scheduled: Boolean, hours: Int = 1
+    ): String = when {
+        period == BudgetPeriod.HOUR -> context.resources.getQuantityString(
+            R.plurals.ruleGroups_step_lock_on_hours, hours, minutes(context, budgetMs), hours
+        )
+
+        else -> context.getString(
+            if (scheduled) R.string.ruleGroups_step_lock_on else R.string.ruleGroups_step_lock_on_day,
             minutes(context, budgetMs)
         )
+    }
 
     /**
      * The step of [group] that holds its apps, or with [isWebsite] its websites, back hardest, or
@@ -256,14 +257,11 @@ object GroupTexts {
         }
     }
 
-    /** The time of day [time] as the user reads it. */
-    fun time(time: LocalTime): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(time)
-
-    /** "A, B and C" in the user's language. */
+    /** "A, B and C" in the language of the sentence it goes into, see [textLocale]. */
     fun joinNatural(items: List<String>): String = when (items.size) {
         0 -> ""
         1 -> items.first()
-        else -> ListFormatter.getInstance(Locale.getDefault()).format(items)
+        else -> ListFormatter.getInstance(DetoxDroidApplication.appContext.textLocale()).format(items)
     }
 
     /** Whether [packageName] is still installed; the lists outlive the apps they name. */

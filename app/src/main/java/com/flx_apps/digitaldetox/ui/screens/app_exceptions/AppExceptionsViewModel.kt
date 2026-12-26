@@ -11,6 +11,8 @@ import com.flx_apps.digitaldetox.data.repository.ApplicationInfoRepository
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
+import com.flx_apps.digitaldetox.rules.NewApps
+import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.RuleOwners
 import com.flx_apps.digitaldetox.ui.screens.feature.FeatureViewModelFactory
@@ -24,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 
@@ -86,6 +89,17 @@ class AppExceptionsViewModel @Inject constructor(
     val scope: SupportsAppExceptionsFeature = RuleOwners.appScope(ownerId)!!
 
     private val appExceptionsFeature = scope
+
+    /** The group the list belongs to, null for a list that is no group's. */
+    private val group: RuleGroup? = RuleGroups.get(ownerId)
+
+    /** Whether the list can take in apps that are installed later: a group's can, see [NewApps]. */
+    val canAddNewApps: Boolean = group != null
+
+    private val _addsNewApps = MutableStateFlow(group?.addsNewApps == true)
+
+    /** Whether apps installed from now on join the list by themselves. */
+    val addsNewApps = _addsNewApps.asStateFlow()
 
     /**
      * Package name of DetoxDroid itself.
@@ -485,6 +499,26 @@ class AppExceptionsViewModel @Inject constructor(
         _exceptionListType.value = type
         updateSelectionCounts()
         RuleOwners.onChanged(ownerId)
+        // only a list of selected apps takes in new ones, see RuleGroup.normalize
+        _addsNewApps.value = group?.addsNewApps == true
+    }
+
+    /**
+     * Switches taking in new apps on or off, see [NewApps]. Switched on, the group starts from
+     * the apps that are installed now, which are read off the main thread.
+     */
+    fun setAddsNewApps(on: Boolean) {
+        val group = group ?: return
+        _addsNewApps.value = on
+        viewModelScope.launch {
+            val installed = if (on) {
+                withContext(Dispatchers.IO) { NewApps.installedUserApps(getApplication()) }
+            } else null
+            // switched back in the meantime: the later tap has the last word
+            if (_addsNewApps.value != on) return@launch
+            NewApps.setTakingIn(group, on, installed)
+            RuleOwners.onChanged(ownerId)
+        }
     }
 
     /**

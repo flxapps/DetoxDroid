@@ -75,8 +75,9 @@ fun AppUsageRow(
                 fontWeight = FontWeight.SemiBold
             )
             if (showScrollInfo && app.scrollEventCount > 0) {
-                val scrollInfo = stringResource(
-                    R.string.usageStats_scrollIntensity_detail,
+                val scrollInfo = pluralStringResource(
+                    R.plurals.usageStats_scrollIntensity_detail,
+                    app.scrollEventCount,
                     app.scrollEventCount,
                     app.scrollsPerMinute
                 )
@@ -96,7 +97,7 @@ fun AppUsageRow(
                             R.plurals.usageStats_visits, app.launchCount, app.launchCount
                         )
                     } else {
-                        stringResource(R.string.usageStats_launches, app.launchCount)
+                        pluralStringResource(R.plurals.usageStats_launches, app.launchCount, app.launchCount)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -113,7 +114,8 @@ fun AppUsageRow(
 @Composable
 fun UsageItemIcon(item: AppUsageStat, size: Dp) {
     if (!item.isWebsite) {
-        AppIcon(packageName = item.packageName, size = size, contentDescription = item.label)
+        // the name stands next to it wherever it is shown
+        AppIcon(packageName = item.packageName, size = size, contentDescription = null)
         return
     }
     Box(

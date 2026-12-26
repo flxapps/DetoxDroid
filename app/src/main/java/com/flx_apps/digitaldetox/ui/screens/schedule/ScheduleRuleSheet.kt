@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,10 +53,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
+import com.flx_apps.digitaldetox.util.clockText
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -275,7 +275,7 @@ private fun TimeField(
             }
         }
         Text(
-            text = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(time),
+            text = time.clockText(LocalContext.current),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 4.dp)
         )
