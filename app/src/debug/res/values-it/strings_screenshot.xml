@@ -4,10 +4,10 @@
      fastlane/metadata/android/it-IT/images/phoneScreenshots/1.png … 7.png from it. -->
 <resources>
     <string name="screenshot_1_title">Detox digitale, di default.</string>
-    <string name="screenshot_1_subtitle">DetoxDroid riduce piano piano l\'uso del telefono, sempre al lavoro in sottofondo.</string>
+    <string name="screenshot_1_subtitle">DetoxDroid riduce piano piano l\'uso del telefono, sempre al lavoro in background.</string>
 
     <string name="screenshot_2_title">Le tue regole, in una frase.</string>
-    <string name="screenshot_2_subtitle">Scegli app e siti, dai loro un budget e una fascia oraria e decidi cosa succede poi: attesa, grigio, pausa dallo scorrimento o blocco.</string>
+    <string name="screenshot_2_subtitle">Scegli app e siti, dai loro un budget e una fascia oraria e decidi cosa succede dopo: attesa, grigio, pausa dallo scroll o blocco.</string>
 
     <string name="screenshot_3_title">Rendi il tuo telefono meno distraente…</string>
     <string name="screenshot_3_subtitle">Le app che scegli perdono il colore. I feed diventano molto più facili da mollare.</string>
@@ -22,7 +22,7 @@
     <string name="screenshot_6_subtitle">Beccato a fare doomscrolling? DetoxDroid ti interrompe con garbo e ti rimanda per la tua strada.</string>
 
     <string name="screenshot_7_title">Capisci le tue abitudini.</string>
-    <string name="screenshot_7_subtitle">Scopri dove finisce davvero il tuo tempo: tempo di schermo, aperture delle app e perfino quanto hai scrollato.</string>
+    <string name="screenshot_7_subtitle">Scopri dove finisce davvero il tuo tempo: tempo di utilizzo, aperture delle app e perfino quanto hai scrollato.</string>
 
     <string name="screenshot_8_title">Una schermata Home più tranquilla.</string>
     <string name="screenshot_8_subtitle">Sostituisci la griglia di icone affollata con una sobria lista di app, solo testo.</string>
