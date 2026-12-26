@@ -3,8 +3,11 @@ package com.flx_apps.digitaldetox.ui.screens.shizuku_setup
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,7 +61,7 @@ import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
  * (the view model polls the Shizuku state) and finishes any pending grayscale activation. What it
  * is for is the [goal], which also picks the wording.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ShizukuSetupScreen(
     goal: ShizukuSetupGoal,
@@ -157,14 +160,12 @@ fun ShizukuSetupScreen(
                 ),
                 active = setupState == ShizukuSetupState.INSTALLED_NOT_RUNNING
             ) {
-                Row {
+                // wraps, because the two do not fit side by side on a narrow phone
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { openShizukuApp(context) }) {
                         Text(stringResource(id = R.string.shizukuSetup_step2_openShizuku))
                     }
-                    OutlinedButton(
-                        onClick = { NavigationUtil.openDeveloperSettings(context) },
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
+                    OutlinedButton(onClick = { NavigationUtil.openDeveloperSettings(context) }) {
                         Text(stringResource(id = R.string.shizukuSetup_step2_openDeveloperSettings))
                     }
                 }

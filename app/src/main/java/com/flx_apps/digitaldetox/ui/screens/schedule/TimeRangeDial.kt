@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.schedule
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.util.TimeOfDay
 import java.time.LocalTime
 import java.util.Locale
 import kotlin.math.PI
@@ -106,8 +106,10 @@ internal fun TimeRangeDial(
     val currentOnChange by rememberUpdatedState(onChange)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelMedium
-    val use24Hour = TimeOfDay.is24Hour(context)
-    val labels = remember(locale, use24Hour) { LabelledHours.map { it to hourLabel(it, locale, use24Hour) } }
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val labels = remember(locale, is24Hour) {
+        LabelledHours.map { it to hourLabel(it, locale, is24Hour) }
+    }
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val tickColor = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant

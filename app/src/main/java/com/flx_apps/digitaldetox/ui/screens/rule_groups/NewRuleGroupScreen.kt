@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,8 +56,10 @@ import androidx.compose.runtime.Composable
 import androidx.core.os.bundleOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +83,7 @@ import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionListItem
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.Websites
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -98,6 +103,8 @@ fun NewRuleGroupScreen(
 ) {
     val step by viewModel.step.collectAsState()
     val draft by viewModel.draft.collectAsState()
+    val whatList = key(draft?.template) { rememberLazyListState() }
+    val scope = rememberCoroutineScope()
     // one screen back, or out of the setup from the screen it began on
     val goBack = { if (!viewModel.back()) navViewModel.onBackPress() }
     BackHandler(enabled = step != NewGroupStep.TEMPLATE) { goBack() }
@@ -141,7 +148,12 @@ fun NewRuleGroupScreen(
                     }
                     // nothing to go on with before the template's picks are in
                     if (step == NewGroupStep.WHAT) {
-                        Button(onClick = { viewModel.next() }, enabled = draft != null) {
+                        Button(enabled = draft != null, onClick = {
+                            // the field that holds it back is the last thing on the list
+                            if (!viewModel.next()) scope.launch {
+                                whatList.animateScrollToItem(whatList.layoutInfo.totalItemsCount - 1)
+                            }
+                        }) {
                             Text(stringResource(id = R.string.onboarding_action_next))
                         }
                     } else {
@@ -172,7 +184,7 @@ fun NewRuleGroupScreen(
         ) { current ->
             when (current) {
                 NewGroupStep.TEMPLATE -> TemplateStep(onChoose = viewModel::chooseTemplate)
-                NewGroupStep.WHAT -> WhatStep(viewModel = viewModel)
+                NewGroupStep.WHAT -> WhatStep(viewModel = viewModel, listState = whatList)
                 NewGroupStep.HOW -> draft?.let { HowStep(draft = it, viewModel = viewModel) }
             }
         }
@@ -270,12 +282,14 @@ private fun TemplateCard(template: GroupTemplate, onClick: () -> Unit) {
 
 /** What counts: a name, the apps ranked by how distracting they are, and a few websites. */
 @Composable
-private fun WhatStep(viewModel: NewRuleGroupViewModel) {
+private fun WhatStep(viewModel: NewRuleGroupViewModel, listState: LazyListState) {
     val context = LocalContext.current
     val draft by viewModel.draft.collectAsState()
     val rows by viewModel.rows.collectAsState()
     val hasUsageData by viewModel.hasUsageData.collectAsState()
     val websiteChoices by viewModel.websiteChoices.collectAsState()
+    val typedWebsite by viewModel.typedWebsite.collectAsState()
+    val typedWebsiteInvalid by viewModel.typedWebsiteInvalid.collectAsState()
     val current = draft
     if (current == null || rows == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -284,7 +298,7 @@ private fun WhatStep(viewModel: NewRuleGroupViewModel) {
         return
     }
     val leavesAlone = current.listType == AppExceptionListType.NOT_LIST
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
             OutlinedTextField(
                 value = current.name,
@@ -344,7 +358,13 @@ private fun WhatStep(viewModel: NewRuleGroupViewModel) {
                     )
                 }
             }
-            AddWebsiteField(enabled = true, onAdd = viewModel::addWebsite)
+            AddWebsiteField(
+                text = typedWebsite,
+                invalid = typedWebsiteInvalid,
+                enabled = true,
+                onTextChange = viewModel::typeWebsite,
+                onSubmit = { viewModel.addTypedWebsite() }
+            )
             Text(
                 text = stringResource(id = R.string.ruleGroups_setup_what_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -478,7 +498,7 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
             ChipFlowRow {
                 SchedulePreset.entries.forEach { preset ->
                     OptionChip(
-                        label = stringResource(id = preset.titleRes),
+                        label = preset.title(context),
                         selected = draft.schedule == preset,
                         onClick = { viewModel.setSchedule(preset) }
                     )

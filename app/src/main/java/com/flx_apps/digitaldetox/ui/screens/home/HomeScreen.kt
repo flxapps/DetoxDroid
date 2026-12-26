@@ -42,6 +42,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +62,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -193,9 +196,13 @@ private fun AppBar(
         } else null
     }
     val braking = brakeEndsAt != null
+    // the bar has a fixed height, and a large font size needs more than that for its two lines
+    var titleHeight by remember { mutableIntStateOf(0) }
+    val barHeight = with(LocalDensity.current) { titleHeight.toDp() + 8.dp }
     TopAppBar(
+        expandedHeight = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, barHeight),
         title = {
-            Column {
+            Column(modifier = Modifier.onSizeChanged { titleHeight = it.height }) {
                 Text(text = stringResource(id = R.string.app_displayName))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusIndicator(
@@ -255,17 +262,14 @@ private fun StartStopActionButton(
     }
     val accessibilityConsent = rememberAccessibilityConsent()
 
+    val label = stringResource(
+        id = if (detoxDroidState != DetoxDroidState.Inactive) R.string.home_stop
+        else R.string.home_start
+    )
     ExtendedFloatingActionButton(
-        text = {
-            Text(
-                text = stringResource(
-                    id = if (detoxDroidState != DetoxDroidState.Inactive) R.string.home_stop
-                    else R.string.home_start
-                )
-            )
-        },
+        text = { Text(text = label) },
         icon = {
-            if (cpLocked && detoxDroidState == DetoxDroidState.Active) {
+            if (cpLocked && detoxDroidState != DetoxDroidState.Inactive) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_lock),
                     contentDescription = stringResource(R.string.feature_commitmentPassword_lockedBadge)
@@ -277,8 +281,8 @@ private fun StartStopActionButton(
                     ) else painterResource(
                         id = R.drawable.ic_start
                     ),
-                    // the button's own text says it
-                    contentDescription = null
+                    // the button keeps its own text from screen readers and is read by its icon
+                    contentDescription = label
                 )
             }
         },
@@ -538,6 +542,9 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
 
     val sweepAngles = slices.map { (it.second / totalValue) * 360f }
 
+    // the hole in the ring grows with large font sizes, so the words inside it stay in one piece
+    val holeSize = 136.dp * (LocalDensity.current.fontScale / 1.25f).coerceIn(1f, 1.6f)
+
     Column {
         Box(
             modifier = Modifier
@@ -547,7 +554,7 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(200.dp)
+                    .size(holeSize + 64.dp)
                     // keyed on the slice angles: tap detection must not keep using a stale
                     // capture after the stats refresh
                     .pointerInput(sweepAngles) {
@@ -609,7 +616,7 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
             // no wider than the hole in the ring, so a long time or app name wraps inside it
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.widthIn(max = 128.dp)
+                modifier = Modifier.widthIn(max = holeSize - 8.dp)
             ) {
                 val idx = selectedIndex.value
                 if (idx >= 0 && idx < chartStats.count()) {

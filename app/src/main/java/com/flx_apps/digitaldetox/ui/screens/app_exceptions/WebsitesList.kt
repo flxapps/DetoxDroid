@@ -230,12 +230,30 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             invalid = true
         }
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = {
+    AddWebsiteField(
+        text = text,
+        invalid = invalid,
+        enabled = enabled,
+        onTextChange = {
             text = it
             invalid = false
         },
+        onSubmit = ::submit
+    )
+}
+
+/** The same field for a screen that holds the typed [text] itself, to add it on its own button. */
+@Composable
+internal fun AddWebsiteField(
+    text: String,
+    invalid: Boolean,
+    enabled: Boolean,
+    onTextChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onTextChange,
         enabled = enabled,
         singleLine = true,
         label = { Text(stringResource(id = R.string.websites_add_label)) },
@@ -245,7 +263,7 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             { Text(stringResource(id = R.string.websites_add_invalid)) }
         } else null,
         trailingIcon = {
-            IconButton(onClick = ::submit, enabled = enabled && text.isNotBlank()) {
+            IconButton(onClick = onSubmit, enabled = enabled && text.isNotBlank()) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(id = R.string.websites_add_action)
@@ -258,7 +276,7 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
         ),
-        keyboardActions = KeyboardActions(onDone = { submit() }),
+        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)

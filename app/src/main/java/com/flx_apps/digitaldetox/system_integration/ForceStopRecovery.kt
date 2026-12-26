@@ -35,11 +35,17 @@ object ForceStopRecovery {
         prefs(context).edit().putBoolean(KEY_SERVICE_RUNNING, running).apply()
 
     /**
+     * Whether the service was running when the process ended, asked before it has connected again.
+     */
+    fun wasRunning(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SERVICE_RUNNING, false)
+
+    /**
      * Whether the service was running when the process died and has been taken off the enabled
      * list since, which is what a force stop does.
      */
     fun wasForceStopped(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SERVICE_RUNNING, false) &&
+        wasRunning(context) &&
             !AccessibilityServiceController.isEnabledInSettings(context)
 
     /**

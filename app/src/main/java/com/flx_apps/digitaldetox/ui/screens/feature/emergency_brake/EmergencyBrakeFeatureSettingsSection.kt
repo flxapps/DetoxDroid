@@ -4,6 +4,8 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -148,6 +150,7 @@ fun EmergencyBrakeFeatureSettingsSection(
  * Not an [IconCard]: the chips need the card's full width to stay on one row, so the icon sits
  * with the status line only.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BrakeCard(
     viewModel: EmergencyBrakeFeatureSettingsViewModel = viewModel(),
@@ -216,12 +219,13 @@ private fun BrakeCard(
                     onClick = { viewModel.setVisibilityOfDialog(EmergencyBrakeDialog.DURATION) },
                 )
             }
-            Row(
+            // a row that wraps: with a long duration or a long language the two do not fit side
+            // by side on a narrow phone, and a plain row would squeeze the second onto two lines
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
                 when {
                     // an end that was asked for can be taken back for as long as it is pending,

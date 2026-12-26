@@ -1,6 +1,9 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
 import android.app.Application
+import android.os.Bundle
+import androidx.core.os.BundleCompat
+import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -34,12 +37,22 @@ enum class NewGroupStep { TEMPLATE, WHAT, HOW }
 
 /**
  * Drives the setup of a new group: a template, what counts, how strict. Nothing is written until
- * [create]; leaving the setup leaves the groups as they were.
+ * [create]; leaving the setup leaves the groups as they were. What was entered so far is in the
+ * saved state, for when Android ends the process in the background.
  */
 @HiltViewModel
 class NewRuleGroupViewModel @Inject constructor(
     private val application: Application, savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
+    private companion object {
+        const val KEY_SETUP = "setup"
+        const val KEY_STEP = "step"
+        const val KEY_DRAFT = "draft"
+        const val KEY_WEBSITE_CHOICES = "websiteChoices"
+        const val KEY_TYPED_WEBSITE = "typedWebsite"
+        const val KEY_PENDING_TEMPLATE = "pendingTemplate"
+    }
+
     /**
      * The app or website the setup was opened for, as a group lists it, or null when it starts
      * with the templates. With one, the setup begins on an empty group that names and holds it.
@@ -73,10 +86,20 @@ class NewRuleGroupViewModel @Inject constructor(
     private val _websiteChoices = MutableStateFlow<List<String>>(emptyList())
     val websiteChoices: StateFlow<List<String>> = _websiteChoices
 
+    /** What is in the field for a website and not a chip yet. */
+    private val _typedWebsite = MutableStateFlow("")
+    val typedWebsite: StateFlow<String> = _typedWebsite
+
+    /** Whether [typedWebsite] was to be added and names no site. */
+    private val _typedWebsiteInvalid = MutableStateFlow(false)
+    val typedWebsiteInvalid: StateFlow<Boolean> = _typedWebsiteInvalid
+
     /** A template chosen before the apps were in, applied once they are. */
     private var pendingTemplate: GroupTemplate? = GroupTemplate.EMPTY.takeIf { startEntry != null }
 
     init {
+        savedStateHandle.get<Bundle>(KEY_SETUP)?.let(::restoreSetup)
+        savedStateHandle.setSavedStateProvider(KEY_SETUP, ::saveSetup)
         viewModelScope.launch(Dispatchers.IO) {
             // all of them, not the onboarding's top thirty: a template picks by name
             val (rows, hasUsageData) = RankedApps.load(
@@ -84,14 +107,40 @@ class NewRuleGroupViewModel @Inject constructor(
             )
             _hasUsageData.value = hasUsageData
             installed = rows
-            pendingTemplate?.let { applyTemplate(it, rows) }
+            val template = pendingTemplate
+            val restored = _draft.value
+            if (template != null) applyTemplate(template, rows)
+            else if (restored != null) showRows(restored, rows)
         }
+    }
+
+    private fun saveSetup(): Bundle = bundleOf(
+        KEY_STEP to _step.value.name,
+        KEY_DRAFT to _draft.value,
+        KEY_WEBSITE_CHOICES to ArrayList(_websiteChoices.value),
+        KEY_TYPED_WEBSITE to _typedWebsite.value,
+        KEY_PENDING_TEMPLATE to pendingTemplate?.name,
+    )
+
+    private fun restoreSetup(setup: Bundle) {
+        setup.classLoader = GroupDraft::class.java.classLoader
+        _step.value = setup.getString(KEY_STEP)?.let(NewGroupStep::valueOf) ?: return
+        _draft.value = BundleCompat.getParcelable(setup, KEY_DRAFT, GroupDraft::class.java)
+        _websiteChoices.value = setup.getStringArrayList(KEY_WEBSITE_CHOICES).orEmpty()
+        _typedWebsite.value = setup.getString(KEY_TYPED_WEBSITE).orEmpty()
+        pendingTemplate = setup.getString(KEY_PENDING_TEMPLATE)?.let(GroupTemplate::valueOf)
     }
 
     /** Starts from [template] and moves on to what counts. */
     fun chooseTemplate(template: GroupTemplate) {
+        typeWebsite("")
         val rows = installed
-        if (rows == null) pendingTemplate = template else applyTemplate(template, rows)
+        if (rows == null) {
+            pendingTemplate = template
+            _draft.value = null
+        } else {
+            applyTemplate(template, rows)
+        }
         _step.value = NewGroupStep.WHAT
     }
 
@@ -101,6 +150,11 @@ class NewRuleGroupViewModel @Inject constructor(
         _draft.value = draft
         _websiteChoices.value =
             (GroupTemplates.websiteSuggestions(template) + draft.websites).distinct()
+        showRows(draft, installed)
+    }
+
+    /** Lists the apps for [draft], its own first. */
+    private fun showRows(draft: GroupDraft, installed: List<RankedAppRow>) {
         val (picked, rest) = installed.partition { it.packageName in draft.apps }
         _rows.value = picked + rest.take(DistractingAppsHeuristic.MAX_DISPLAYED_APPS)
         // a pick the ranking left out (the phone's own dialer, a system app without usage) has
@@ -122,7 +176,7 @@ class NewRuleGroupViewModel @Inject constructor(
                             preChecked = true,
                         )
                     }
-                if (_draft.value?.template == template) {
+                if (_draft.value?.template == draft.template) {
                     _rows.update { rows -> rows?.let { picked + extra + it.drop(picked.size) } }
                 }
             }
@@ -144,11 +198,17 @@ class NewRuleGroupViewModel @Inject constructor(
         }
     }
 
-    fun next() {
+    /**
+     * Moves on, with a website that was typed but not added yet taken along.
+     * @return false when what was typed names no site, which keeps the setup where it is
+     */
+    fun next(): Boolean {
+        if (_step.value == NewGroupStep.WHAT && !addTypedWebsite()) return false
         _step.value = when (_step.value) {
             NewGroupStep.TEMPLATE -> NewGroupStep.WHAT
             else -> NewGroupStep.HOW
         }
+        return true
     }
 
     /** @return false when the setup is on its first screen and there is nothing to go back to */
@@ -176,11 +236,23 @@ class NewRuleGroupViewModel @Inject constructor(
         copy(websites = if (entry in websites) websites - entry else websites + entry)
     }
 
-    /** Adds the site the user typed as a chip, selected. False when it names no site. */
-    fun addWebsite(input: String): Boolean {
-        val entry = Websites.siteEntry(input) ?: return false
+    fun typeWebsite(text: String) {
+        _typedWebsite.value = text
+        _typedWebsiteInvalid.value = false
+    }
+
+    /** Adds the site in the field as a chip, selected. False when it names no site. */
+    fun addTypedWebsite(): Boolean {
+        val typed = _typedWebsite.value
+        if (typed.isBlank()) return true
+        val entry = Websites.siteEntry(typed)
+        if (entry == null) {
+            _typedWebsiteInvalid.value = true
+            return false
+        }
         _websiteChoices.update { if (entry in it) it else it + entry }
         edit { copy(websites = websites + entry) }
+        typeWebsite("")
         return true
     }
 

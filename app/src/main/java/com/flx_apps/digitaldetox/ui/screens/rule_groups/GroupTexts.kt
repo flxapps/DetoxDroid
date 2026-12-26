@@ -19,13 +19,12 @@ import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.schedule.dayRangesText
-import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.appLabel
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
-import java.time.LocalTime
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -164,10 +163,9 @@ object GroupTexts {
         val rule = rules.first()
         val days = daysPhrase(context, rule.daysOfWeek)
         if (rule.start == rule.end) return days
-        val formatter = TimeOfDay.formatter(context)
         return context.getString(
             R.string.ruleGroups_schedule_window,
-            days, formatter.format(rule.start), formatter.format(rule.end)
+            days, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 
@@ -200,10 +198,9 @@ object GroupTexts {
         val rule = rules.first()
         val days = daysPhrase(context, rule.daysOfWeek).replaceFirstChar { it.titlecase(context.textLocale()) }
         if (rule.start == rule.end) return days
-        val formatter = TimeOfDay.formatter(context)
         return context.getString(
             R.string.ruleGroups_schedule_windowShort,
-            days, formatter.format(rule.start), formatter.format(rule.end)
+            days, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 
@@ -259,9 +256,6 @@ object GroupTexts {
             else -> minutes.minutes.toHrMinString(context)
         }
     }
-
-    /** The time of day [time] as the user reads it. */
-    fun time(time: LocalTime): String = TimeOfDay.format(time)
 
     /** "A, B and C" in the language of the sentence it goes into, see [textLocale]. */
     fun joinNatural(items: List<String>): String = when (items.size) {

@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
 import android.content.Context
 import android.text.format.DateUtils
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -51,10 +52,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.screens.schedule.hourLabel
+import com.flx_apps.digitaldetox.ui.screens.schedule.orderedWeekDays
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.formatDurationMsCompact
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
-import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -271,7 +275,9 @@ fun TimeOfDayBarChart(hourBuckets: IntArray) {
             .height(220.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         tooltipTextFor = { hour, count ->
-            context.resources.getQuantityString(R.plurals.chart_tooltip_opens, count, hour, count)
+            context.resources.getQuantityString(
+                R.plurals.chart_tooltip_opens, count, LocalTime.of(hour, 0).clockText(context), count
+            )
         }
     )
 }
@@ -286,6 +292,7 @@ private fun HourBucketsChart(
     modifier: Modifier,
     tooltipTextFor: (hour: Int, count: Int) -> String
 ) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         textAlign = TextAlign.Center,
@@ -336,7 +343,7 @@ private fun HourBucketsChart(
             )
 
             if (i % 6 == 0) {
-                val labelText = String.format(Locale.getDefault(), "%02d", i)
+                val labelText = hourLabel(i, Locale.getDefault(), is24Hour)
                 val textLayoutResult = textMeasurer.measure(labelText, style = labelStyle)
                 drawText(
                     textLayoutResult = textLayoutResult,
@@ -359,12 +366,15 @@ private fun HourBucketsChart(
     }
 }
 
+/** @param averagesFromMonday the average per weekday, Monday first */
 @Composable
-fun WeekdayAveragesChart(weekdayAverages: FloatArray) {
+fun WeekdayAveragesChart(averagesFromMonday: FloatArray) {
     val context = LocalContext.current
-    val dayLabels = DayOfWeek.values().map {
-        it.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    val weekDays = remember { orderedWeekDays(Locale.getDefault()) }
+    val weekdayAverages = remember(averagesFromMonday) {
+        weekDays.map { averagesFromMonday[it.value - 1] }
     }
+    val dayLabels = weekDays.map { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
     val maxValue = (weekdayAverages.maxOrNull() ?: 0f).coerceAtLeast(1f)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
@@ -387,7 +397,7 @@ fun WeekdayAveragesChart(weekdayAverages: FloatArray) {
             .spokenChart(weekdayAverages.mapIndexed { index, average ->
                 spokenEntry(
                     context,
-                    DayOfWeek.of(index + 1).getDisplayName(TextStyle.FULL, Locale.getDefault()),
+                    weekDays[index].getDisplayName(TextStyle.FULL, Locale.getDefault()),
                     formatDurationMsCompact(context, average.toLong())
                 )
             })
@@ -597,7 +607,9 @@ fun ScreenUnlocksChart(unlockCount: Int, unlockDelta: Int?, unlockHourBuckets: I
                     .height(100.dp)
                     .padding(horizontal = 8.dp),
                 tooltipTextFor = { hour, count ->
-                    context.resources.getQuantityString(R.plurals.chart_tooltip_unlocks, count, hour, count)
+                    context.resources.getQuantityString(
+                        R.plurals.chart_tooltip_unlocks, count, LocalTime.of(hour, 0).clockText(context), count
+                    )
                 }
             )
         }

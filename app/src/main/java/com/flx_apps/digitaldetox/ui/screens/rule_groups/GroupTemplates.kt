@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox.ui.screens.rule_groups
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Parcelable
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -26,11 +27,13 @@ import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.util.KnownApps
 import com.flx_apps.digitaldetox.util.RankedAppRow
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.websites.WebsiteCollection
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import kotlinx.parcelize.Parcelize
 
 /** The headings the templates are listed under. */
 enum class TemplateSection(@StringRes val titleRes: Int) {
@@ -85,7 +88,7 @@ enum class GroupTemplate(
 }
 
 /** The schedules the setup offers as one tap each. */
-enum class SchedulePreset(@StringRes val titleRes: Int) {
+enum class SchedulePreset(@StringRes private val titleRes: Int) {
     ALWAYS(R.string.ruleGroups_schedulePreset_always),
     WEEKDAYS(R.string.ruleGroups_schedulePreset_weekdays),
     WORK_HOURS(R.string.ruleGroups_schedulePreset_workHours),
@@ -109,6 +112,12 @@ enum class SchedulePreset(@StringRes val titleRes: Int) {
         )
     }
 
+    /** What the setup calls the preset, with its times written the way the phone shows them. */
+    fun title(context: Context): String {
+        val rule = rules().firstOrNull() ?: return context.getString(titleRes)
+        return context.getString(titleRes, rule.start.clockText(context), rule.end.clockText(context))
+    }
+
     private companion object {
         val weekdays = listOf(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY
@@ -121,6 +130,7 @@ enum class SchedulePreset(@StringRes val titleRes: Int) {
  * @param apps the packages selected in the list; under [AppExceptionListType.NOT_LIST] the ones
  * the group leaves alone
  */
+@Parcelize
 data class GroupDraft(
     val template: GroupTemplate,
     val name: String,
@@ -134,7 +144,7 @@ data class GroupDraft(
     val scrollBreakAfterMs: Long,
     val locks: Boolean,
     val schedule: SchedulePreset,
-)
+) : Parcelable
 
 /**
  * What each template picks and sets. The apps come from [KnownApps] and the store's categories,
@@ -247,7 +257,7 @@ object GroupTemplates {
         }
         val rule = preset.rules().first()
         return context.getString(
-            template.descriptionRes, GroupTexts.time(rule.start), GroupTexts.time(rule.end)
+            template.descriptionRes, rule.start.clockText(context), rule.end.clockText(context)
         )
     }
 

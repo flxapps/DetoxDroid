@@ -31,8 +31,8 @@ import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.ui.screens.feature.emergency_brake.EmergencyBrakeFeatureSettingsSection
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.RecentEvents
-import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.TrustedClock
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.websites.WebPage
 import com.flx_apps.digitaldetox.websites.Websites
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
@@ -210,7 +210,7 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
     /** The end of the running brake as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
         Instant.ofEpochMilli(endsAtWallClock()).atZone(ZoneId.systemDefault()).toLocalTime()
-            .format(TimeOfDay.formatter())
+            .clockText(DetoxDroidApplication.appContext)
 
     /**
      * Pulls the brake for [durationMs], or extends a running one to last at least that long from

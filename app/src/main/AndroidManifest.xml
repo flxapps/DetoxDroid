@@ -65,7 +65,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_displayName"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/Theme.DetoxDroid"
         tools:targetApi="31">
         <activity

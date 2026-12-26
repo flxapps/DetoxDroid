@@ -3,6 +3,7 @@ package com.flx_apps.digitaldetox.system_integration
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
 import timber.log.Timber
 
@@ -14,6 +15,9 @@ import timber.log.Timber
  */
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // while the system restores a backup, the process runs without DetoxDroidApplication, and
+        // with that without WorkManager; the next regular start catches up
+        if (context.applicationContext !is DetoxDroidApplication) return
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED -> {

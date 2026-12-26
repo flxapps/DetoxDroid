@@ -19,6 +19,7 @@ import com.flx_apps.digitaldetox.ui.screens.nav_host.NavHostScreen
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.theme.DetoxDroidTheme
+import com.flx_apps.digitaldetox.util.AppLanguage
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -30,6 +31,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // the activity starts over when its language is changed, the process around it does not
+        AppLanguage.apply(this)
         enableEdgeToEdge()
         setContent {
             DetoxDroidTheme { // A surface container using the 'background' color from the theme

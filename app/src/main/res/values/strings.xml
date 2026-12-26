@@ -538,11 +538,11 @@
     <string name="ruleGroups_setup_budget_description">How long the group\'s apps and websites get, together.</string>
     <string name="ruleGroups_setup_schedule_hint">Exact days and times can be set on the group\'s screen.</string>
     <string name="ruleGroups_schedulePreset_always">Always</string>
-    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, 10:00 to 22:00</string>
-    <string name="ruleGroups_schedulePreset_workHours">Weekdays, 09:00 to 17:00</string>
-    <string name="ruleGroups_schedulePreset_evenings">Evenings, 18:00 to 23:00</string>
-    <string name="ruleGroups_schedulePreset_nights">Nights, 22:00 to 07:00</string>
-    <string name="ruleGroups_schedulePreset_mornings">Mornings, until 09:00</string>
+    <string name="ruleGroups_schedulePreset_weekdays">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_workHours">Weekdays, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_evenings">Evenings, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_nights">Nights, %1$s to %2$s</string>
+    <string name="ruleGroups_schedulePreset_mornings">Mornings, until %2$s</string>
     <string name="ruleGroups_schedulePreset_weekends">Weekends</string>
     <!-- endregion -->
 
@@ -744,8 +744,10 @@
     <string name="feature_disableApps_overlay_locked">\"%1$s\" is locked right now.</string>
     <string name="feature_disableApps_overlay_brake">The brake has locked \"%1$s\".</string>
     <string name="feature_disableApps_overlay_until">Unlocks at %1$s.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Unlocks at midnight.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Unlocks tomorrow at %1$s.</string>
     <string name="feature_disableApps_overlay_untilDay">Unlocks on %1$s at %2$s.</string>
+    <!-- the tail of "locked until %1$s" on a group's card -->
     <string name="feature_disableApps_overlay_midnight">midnight</string>
     <string name="feature_disableApps_overlay_lockedApp">This app is locked right now.</string>
     <string name="feature_disableApps_overlay_lockedWebsite">This website is locked right now.</string>
@@ -915,6 +917,9 @@
     <string name="usageStats_timeframe_custom_start">Start date</string>
     <string name="usageStats_timeframe_custom_end">End date</string>
     <string name="usageStats_timeframe_custom_apply">Apply</string>
+    <!-- the placeholders for day, month and year, always in this order and with slashes: the app
+         puts them in the order the phone's region writes a date -->
+    <string name="usageStats_timeframe_custom_inputFormat">dd/mm/yyyy</string>
     <string name="usageStats_timeframe_custom_switchToCalendar">Switch to calendar selection</string>
     <string name="usageStats_timeframe_custom_switchToInput">Switch to text input</string>
     <string name="usageStats_selfMeasured">Your phone will not let DetoxDroid read the system\'s screen time, so these numbers are its own: only what it saw while it was running.</string>
@@ -1005,12 +1010,12 @@
     <string name="landmark_marathon">a marathon</string>
 
     <plurals name="chart_tooltip_opens">
-        <item quantity="one">%1$02d:00 · %2$d open</item>
-        <item quantity="other">%1$02d:00 · %2$d opens</item>
+        <item quantity="one">%1$s · %2$d open</item>
+        <item quantity="other">%1$s · %2$d opens</item>
     </plurals>
     <plurals name="chart_tooltip_unlocks">
-        <item quantity="one">%1$02d:00 · %2$d unlock</item>
-        <item quantity="other">%1$02d:00 · %2$d unlocks</item>
+        <item quantity="one">%1$s · %2$d unlock</item>
+        <item quantity="other">%1$s · %2$d unlocks</item>
     </plurals>
     <string name="chart_spokenEntry">%1$s: %2$s</string>
     <string name="chart_percent">%1$s %2$d%%</string>

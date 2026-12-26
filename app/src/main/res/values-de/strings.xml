@@ -515,11 +515,11 @@
     <string name="ruleGroups_setup_budget_description">Wie viel Zeit die Apps und Websites der Gruppe zusammen bekommen.</string>
     <string name="ruleGroups_setup_schedule_hint">Genaue Tage und Uhrzeiten stellst du später auf dem Bildschirm der Gruppe ein.</string>
     <string name="ruleGroups_schedulePreset_always">Immer</string>
-    <string name="ruleGroups_schedulePreset_weekdays">Werktags, 10:00 bis 22:00</string>
-    <string name="ruleGroups_schedulePreset_workHours">Werktags, 09:00 bis 17:00</string>
-    <string name="ruleGroups_schedulePreset_evenings">Abends, 18:00 bis 23:00</string>
-    <string name="ruleGroups_schedulePreset_nights">Nachts, 22:00 bis 07:00</string>
-    <string name="ruleGroups_schedulePreset_mornings">Morgens, bis 09:00</string>
+    <string name="ruleGroups_schedulePreset_weekdays">Werktags, %1$s bis %2$s</string>
+    <string name="ruleGroups_schedulePreset_workHours">Werktags, %1$s bis %2$s</string>
+    <string name="ruleGroups_schedulePreset_evenings">Abends, %1$s bis %2$s</string>
+    <string name="ruleGroups_schedulePreset_nights">Nachts, %1$s bis %2$s</string>
+    <string name="ruleGroups_schedulePreset_mornings">Morgens, bis %2$s</string>
     <string name="ruleGroups_schedulePreset_weekends">Am Wochenende</string>
     <!-- endregion -->
 
@@ -719,8 +719,9 @@
     <string name="feature_disableApps_overlay_title_notNow">Jetzt nicht</string>
     <string name="feature_disableApps_overlay_usedUp">Deine Zeit für „%1$s“ ist aufgebraucht.</string>
     <string name="feature_disableApps_overlay_locked">„%1$s“ ist gerade gesperrt.</string>
-    <string name="feature_disableApps_overlay_brake">Die Notbremse hat „%1$s“ gesperrt.</string>
+    <string name="feature_disableApps_overlay_brake">„%1$s“ ist wegen der Notbremse gesperrt.</string>
     <string name="feature_disableApps_overlay_until">Ab %1$s wieder frei.</string>
+    <string name="feature_disableApps_overlay_untilMidnight">Ab Mitternacht wieder frei.</string>
     <string name="feature_disableApps_overlay_untilTomorrow">Morgen ab %1$s wieder frei.</string>
     <string name="feature_disableApps_overlay_untilDay">Am %1$s ab %2$s wieder frei.</string>
     <string name="feature_disableApps_overlay_midnight">Mitternacht</string>
@@ -886,6 +887,7 @@
     <string name="usageStats_timeframe_custom_start">Startdatum</string>
     <string name="usageStats_timeframe_custom_end">Enddatum</string>
     <string name="usageStats_timeframe_custom_apply">Übernehmen</string>
+    <string name="usageStats_timeframe_custom_inputFormat">TT/MM/JJJJ</string>
     <string name="usageStats_timeframe_custom_switchToCalendar">Zur Kalenderauswahl wechseln</string>
     <string name="usageStats_timeframe_custom_switchToInput">Zur Texteingabe wechseln</string>
     <string name="usageStats_selfMeasured">Dein Handy lässt DetoxDroid die Bildschirmzeit des Systems nicht lesen. Diese Zahlen misst DetoxDroid deshalb selbst, und zwar nur, solange es läuft.</string>
@@ -899,7 +901,7 @@
     <string name="usageStats_weekdayAverages">Schnitt pro Wochentag</string>
     <string name="usageStats_detoxImpact">Detox-Wirkung</string>
     <string name="usageStats_grayscaleTime">In Graustufen</string>
-    <string name="usageStats_colorRemaining">In Farbe</string>
+    <string name="usageStats_colorRemaining">Noch in Farbe</string>
     <string name="usageStats_scrollBreaks">Scroll-Pausen</string>
     <string name="usageStats_blocks">Gesperrt</string>
     <plurals name="usageStats_launches">
@@ -977,12 +979,12 @@
     <string name="landmark_marathon">Marathon</string>
 
     <plurals name="chart_tooltip_opens">
-        <item quantity="one">%1$02d:00 · %2$d Öffnung</item>
-        <item quantity="other">%1$02d:00 · %2$d Öffnungen</item>
+        <item quantity="one">%1$s · %2$d Öffnung</item>
+        <item quantity="other">%1$s · %2$d Öffnungen</item>
     </plurals>
     <plurals name="chart_tooltip_unlocks">
-        <item quantity="one">%1$02d:00 · %2$d Entsperrung</item>
-        <item quantity="other">%1$02d:00 · %2$d Entsperrungen</item>
+        <item quantity="one">%1$s · %2$d Entsperrung</item>
+        <item quantity="other">%1$s · %2$d Entsperrungen</item>
     </plurals>
     <string name="chart_spokenEntry">%1$s: %2$s</string>
     <string name="chart_percent">%1$s %2$d %%</string>
@@ -1116,7 +1118,7 @@
     <string name="premium_action_freeUnlock">Ohne Spende freischalten</string>
     <string name="premium_action_relock">Zurücksetzen</string>
     <string name="premium_locked_footer">Die Sperre ist nur ein Schubs. Kein Tracking, keine Verpflichtung.</string>
-    <string name="premium_feature_usageHistory">längere Statistik-Historie</string>
+    <string name="premium_feature_usageHistory">Längere Statistik-Historie</string>
     <string name="premium_chip_lockedLabel">Premium</string>
     <!-- endregion -->
 

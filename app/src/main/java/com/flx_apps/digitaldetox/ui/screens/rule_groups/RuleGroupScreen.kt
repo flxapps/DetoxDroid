@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -123,8 +124,8 @@ import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
 import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
-import com.flx_apps.digitaldetox.util.TimeOfDay
 import com.flx_apps.digitaldetox.util.appLabel
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.observeAsState
 import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.websites.Websites
@@ -665,11 +666,9 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
                     group.budgetHours <= 1 -> stringResource(id = R.string.ruleGroups_thisHour)
                     else -> stringResource(
                         id = R.string.ruleGroups_since,
-                        GroupTexts.time(
-                            BudgetWindow.startOf(
-                                group.scheduleRules, group.budgetPeriod, now, group.budgetHours
-                            ).toLocalTime()
-                        )
+                        BudgetWindow.startOf(
+                            group.scheduleRules, group.budgetPeriod, now, group.budgetHours
+                        ).toLocalTime().clockText(context)
                     )
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -698,7 +697,7 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
                 text = if (until != null) {
                     stringResource(
                         id = R.string.ruleGroups_status_offUntil,
-                        momentText(until, now, LocalContext.current.textLocale())
+                        momentText(context, until, now, context.textLocale())
                     )
                 } else {
                     stringResource(id = R.string.state_off)
@@ -1271,7 +1270,7 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
             .clearAndSetSemantics {}) {
             listOf(0, 12, 24).forEachIndexed { index, hour ->
                 Text(
-                    text = hourLabel(hour, locale, TimeOfDay.is24Hour(context)),
+                    text = hourLabel(hour, locale, DateFormat.is24HourFormat(context)),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

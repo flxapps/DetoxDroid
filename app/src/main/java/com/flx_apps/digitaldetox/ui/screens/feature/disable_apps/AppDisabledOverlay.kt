@@ -17,10 +17,12 @@ import com.flx_apps.digitaldetox.system_integration.OverlayContent
 import com.flx_apps.digitaldetox.system_integration.OverlayService
 import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupStatus
 import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
+import com.flx_apps.digitaldetox.ui.screens.schedule.ScheduleStatus
+import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.widgets.InterventionPrimaryButton
 import com.flx_apps.digitaldetox.ui.widgets.InterventionScreen
 import com.flx_apps.digitaldetox.util.RulesClock
-import com.flx_apps.digitaldetox.util.TimeOfDay
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.textLocale
 import java.time.LocalDateTime
 import java.time.format.TextStyle
@@ -79,9 +81,10 @@ fun AppDisabledOverlay() {
 
 /**
  * The title and the message for [subject]: whose lock it is, why it holds (the budget, the schedule
- * or the brake), and when it lifts. Where several groups lock it, the one that holds on longest
- * speaks, since only its end frees the app. Generic when no group locks it any more, which can
- * happen between the decision and the screen coming up.
+ * or the brake), and when the app is free again. Where several groups lock it, the one that holds on
+ * longest speaks. A group that takes over before that one lets go moves the time back, see
+ * [freeAgainAt]. Generic when no group locks it any more, which can happen between the decision and
+ * the screen coming up.
  */
 private fun blockTexts(context: Context, subject: String, overWebsite: Boolean): Pair<String, String> {
     val now = RulesClock.now()
@@ -103,22 +106,38 @@ private fun blockTexts(context: Context, subject: String, overWebsite: Boolean):
         else -> R.string.feature_disableApps_overlay_title_notNow to
                 context.getString(R.string.feature_disableApps_overlay_locked, name)
     }
-    val lift = liftsAt?.let { liftSentence(context, it, now) }
+    val lift = liftsAt?.let { freeAgainAt(subject, it, now) }?.let { liftSentence(context, it, now) }
     return context.getString(titleRes) to listOfNotNull(reason, lift).joinToString(" ")
 }
 
 /**
+ * When [subject] can be opened again, for a lock that lifts at [liftsAt]: then, or once the locks
+ * whose schedule has begun by that time have closed as well, one after the other. Null when they
+ * leave no gap within a week, after which the schedules repeat.
+ */
+private fun freeAgainAt(subject: String, liftsAt: LocalDateTime, now: LocalDateTime): LocalDateTime? {
+    val horizon = now.toLocalDate().plusWeeks(1).atStartOfDay()
+    var free = liftsAt
+    while (free.isBefore(horizon)) {
+        val next = Rules.scheduledLocksAt(subject, free).map { scheduleStatus(it.scheduleRules, free) }
+        if (next.isEmpty()) return free
+        free = next.map { (it as? ScheduleStatus.ActiveUntil)?.until ?: return null }.max()
+    }
+    return null
+}
+
+/**
  * When the lock lifts, as a sentence of its own: "Unlocks at 18:00.", "Unlocks tomorrow at 7:00.",
- * "Unlocks on Tuesday at 10:00." A lock lasts a week at most, so the day's name is enough.
+ * "Unlocks on Tuesday at 10:00." It is less than a week away, so the day's name is enough.
  */
 private fun liftSentence(context: Context, at: LocalDateTime, now: LocalDateTime): String {
     val days = at.toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay()
-    val time = TimeOfDay.format(at, context)
+    val time = at.toLocalTime().clockText(context)
     return when {
-        days <= 0L || at == now.toLocalDate().plusDays(1).atStartOfDay() -> context.getString(
-            R.string.feature_disableApps_overlay_until, GroupStatus.liftText(context, at, now)
-        )
+        at == now.toLocalDate().plusDays(1).atStartOfDay() ->
+            context.getString(R.string.feature_disableApps_overlay_untilMidnight)
 
+        days <= 0L -> context.getString(R.string.feature_disableApps_overlay_until, time)
         days == 1L -> context.getString(R.string.feature_disableApps_overlay_untilTomorrow, time)
         else -> context.getString(
             R.string.feature_disableApps_overlay_untilDay,

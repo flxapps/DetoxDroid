@@ -53,7 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
-import com.flx_apps.digitaldetox.util.TimeOfDay
+import com.flx_apps.digitaldetox.util.clockText
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -275,7 +275,7 @@ private fun TimeField(
             }
         }
         Text(
-            text = TimeOfDay.format(time, LocalContext.current),
+            text = time.clockText(LocalContext.current),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 4.dp)
         )

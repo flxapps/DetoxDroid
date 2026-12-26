@@ -88,7 +88,7 @@ fun UsageStatsScreen(
     val state = viewModel.uiState.collectAsState().value
     val isPremiumUnlocked by PremiumManager.isPremiumUnlocked.collectAsState()
     val selectedApp = remember { mutableStateOf<AppUsageStat?>(null) }
-    val showCustomPicker = remember { mutableStateOf(false) }
+    val showCustomPicker = rememberSaveable { mutableStateOf(false) }
     // saveable, so that coming back from a screen the sheet led to does not open it again
     val exclusionsShown = rememberSaveable { mutableStateOf(showExclusions) }
     var appToOpen by rememberSaveable { mutableStateOf(openApp) }

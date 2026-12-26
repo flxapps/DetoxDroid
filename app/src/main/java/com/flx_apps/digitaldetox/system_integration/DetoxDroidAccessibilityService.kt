@@ -471,6 +471,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // Reload before starting anything, so the periodic reload cannot take a feature that is
         // being started here for one whose schedule just opened and start it a second time.
         FeaturesProvider.reloadActiveFeatures()
+        if (DoNotDisturbFeature in FeaturesProvider.activeFeatures && ForceStopRecovery.wasRunning(this)) {
+            runCatching { DoNotDisturbFeature.claimUnrecorded(this) }
+        }
         FeaturesProvider.activeFeatures.forEach { it.onStart(this) }
         EmergencyBrakeFeature.reapply(this)
         // Only a feature that is starting gets to hand the system's display settings back, and a

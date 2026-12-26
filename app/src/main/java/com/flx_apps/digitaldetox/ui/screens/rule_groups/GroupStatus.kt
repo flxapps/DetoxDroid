@@ -54,7 +54,7 @@ class GroupStatus(
                 val text = if (until != null) {
                     context.getString(
                         R.string.ruleGroups_status_offUntil,
-                        momentText(until, now, context.textLocale())
+                        momentText(context, until, now, context.textLocale())
                     )
                 } else {
                     context.getString(R.string.state_off)
@@ -140,7 +140,7 @@ class GroupStatus(
             if (at == now.toLocalDate().plusDays(1).atStartOfDay()) {
                 context.getString(R.string.feature_disableApps_overlay_midnight)
             } else {
-                momentText(at, now, context.textLocale())
+                momentText(context, at, now, context.textLocale())
             }
     }
 }
