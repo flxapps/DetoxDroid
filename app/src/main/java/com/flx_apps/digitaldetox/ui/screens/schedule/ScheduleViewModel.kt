@@ -16,8 +16,9 @@ import java.time.LocalTime
 import javax.inject.Inject
 
 /**
- * The ID of a rule. The ID is generated as the hash code of the rule and has no meaning beyond
- * the scope of the schedule screen and view model (i.e. it is not stored in the data store).
+ * The ID of a rule. The IDs are counted up and stay with a rule while it is edited. They have no
+ * meaning beyond the scope of the schedule screen and view model (i.e. they are not stored in the
+ * data store).
  */
 typealias ScheduleRuleId = Int
 
@@ -59,10 +60,10 @@ class ScheduleViewModel @Inject constructor(
     /** Whether the owner is switched on, which is when the schedule is doing anything. */
     val isOwnerEnabled: Boolean get() = RuleOwners.isEnabled(ownerId)
 
+    private var nextRuleId: ScheduleRuleId = 0
+
     private val _rules =
-        MutableStateFlow(scheduleFeature.scheduleRules.associateBy { featureScheduleRule ->
-            featureScheduleRule.hashCode()
-        })
+        MutableStateFlow(scheduleFeature.scheduleRules.associateBy { nextRuleId++ })
     val rules: StateFlow<Map<ScheduleRuleId, FeatureScheduleRule>> = _rules
 
     private val _dialogRule = MutableStateFlow<ScheduleRuleItem?>(null)
@@ -106,7 +107,7 @@ class ScheduleViewModel @Inject constructor(
     fun onSaveClick() {
         val rule = _dialogRule.value ?: return
         if (rule.first == NEW_RULE_ID) {
-            _rules.value = _rules.value + (rule.second.hashCode() to rule.second)
+            _rules.value = _rules.value + (nextRuleId++ to rule.second)
         } else {
             _rules.value = _rules.value + rule
         }
