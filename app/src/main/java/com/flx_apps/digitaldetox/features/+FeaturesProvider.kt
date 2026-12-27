@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.features
 
+import android.os.SystemClock
 import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.OneMinuteInMs
 import com.flx_apps.digitaldetox.feature_types.Feature
@@ -43,9 +44,10 @@ object FeaturesProvider {
 
     /**
      * The last time the active features have been reloaded. This is used to reduce the number of
-     * calls to [Feature.isActive] for performance reasons.
+     * calls to [Feature.isActive] for performance reasons. In [SystemClock.elapsedRealtime], so a
+     * date set back does not put the next reload off; null before the first one.
      */
-    private var lastActiveFeaturesReload = 0L
+    private var lastActiveFeaturesReload: Long? = null
 
     private var _activeFeatures = setOf<Feature>()
 
@@ -59,7 +61,8 @@ object FeaturesProvider {
         get() {
             // reload active features every minute to reduce the number of calls to isActive()
             // for performance reasons
-            if (System.currentTimeMillis() - lastActiveFeaturesReload > OneMinuteInMs) {
+            val lastReload = lastActiveFeaturesReload
+            if (lastReload == null || SystemClock.elapsedRealtime() - lastReload > OneMinuteInMs) {
                 reload(notifyTransitions = true)
             }
             return _activeFeatures
@@ -85,7 +88,7 @@ object FeaturesProvider {
     private fun reload(notifyTransitions: Boolean) {
         val previouslyActive = _activeFeatures
         _activeFeatures = featureList.filter { it.isActive() }.toSet()
-        lastActiveFeaturesReload = System.currentTimeMillis()
+        lastActiveFeaturesReload = SystemClock.elapsedRealtime()
         // the new set is in place before any callback runs: onStart/onPause read activeFeatures
         // themselves, and would otherwise walk straight back into another reload
         if (notifyTransitions) {

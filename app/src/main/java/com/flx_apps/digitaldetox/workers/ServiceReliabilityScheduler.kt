@@ -95,6 +95,19 @@ object ServiceReliabilityScheduler {
         )
     }
 
+    /**
+     * Applies the schedules to the current time and arms the wake-up for the next boundary anew,
+     * for when the clock or the time zone has changed under both.
+     */
+    fun applyScheduleBoundariesNow(context: Context) {
+        if (!AccessibilityServiceController.isEnabledInSettings(context)) return
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            ScheduleBoundaryWorker.WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<ScheduleBoundaryWorker>().build()
+        )
+    }
+
     /** Runs a one-off health check now (e.g. right after boot). */
     fun runCheckNow(context: Context) {
         val request = OneTimeWorkRequestBuilder<ServiceWatchdogWorker>().build()
