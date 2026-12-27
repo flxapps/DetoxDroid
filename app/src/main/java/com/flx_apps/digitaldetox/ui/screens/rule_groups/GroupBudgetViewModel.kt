@@ -6,6 +6,7 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.flx_apps.digitaldetox.data.repository.UsageSource
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.BudgetWindow
@@ -104,7 +105,7 @@ class GroupBudgetViewModel @Inject constructor(
         val start = today.minusDays((DAYS - 1).toLong())
         val apps = Websites.appsOf(group.appExceptions)
         val byDay = HashMap<LocalDate, Long>()
-        repository.getHistorical(start, today)
+        repository.getHistorical(start, today, UsageSource.current(getApplication()))
             .filter { it.packageName in apps }
             .forEach { byDay.merge(it.date, it.totalTimeMs, Long::plus) }
         if (UsageStatsSettings.countWebsites && Websites.websitesOf(group.appExceptions).isNotEmpty()) {

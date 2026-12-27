@@ -22,7 +22,6 @@ import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
 import com.flx_apps.digitaldetox.system_integration.screenTimeMs
 import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.util.DistancePerspective
-import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import com.flx_apps.digitaldetox.util.appCategory
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.startOfDayMillis
@@ -179,11 +178,7 @@ class UsageStatsViewModel @Inject constructor(
 
     private suspend fun refreshHistoryMetadata() {
         exclusions = UsageExclusions(getApplication())
-        source = if (UsageAccessUtil.hasUsageAccess(getApplication())) {
-            UsageSource.OS
-        } else {
-            UsageSource.SELF_MEASURED
-        }
+        source = UsageSource.current(getApplication())
         val retentionStart = LocalDate.now().minusMonths(HISTORY_RETENTION_MONTHS)
         val historyDays = repository.getHistoricalDayCount(retentionStart, LocalDate.now(), source)
         val earliest = repository.getEarliestHistoryDate(source)

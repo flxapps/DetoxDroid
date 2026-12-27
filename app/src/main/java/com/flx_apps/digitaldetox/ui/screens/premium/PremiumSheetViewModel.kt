@@ -2,6 +2,8 @@ package com.flx_apps.digitaldetox.ui.screens.premium
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flx_apps.digitaldetox.DetoxDroidApplication
+import com.flx_apps.digitaldetox.data.repository.UsageSource
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository.Companion.HISTORY_RETENTION_MONTHS
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,7 +47,9 @@ class PremiumSheetViewModel @Inject constructor(
                 PremiumImpactStats(
                     interventionCount = rows.sumOf { it.breakCount + it.blockCount },
                     grayscaleTimeMs = repository.getTotalGrayscaleTimeInRange(start, end),
-                    daysTracked = repository.getHistoricalDayCount(start, end)
+                    daysTracked = repository.getHistoricalDayCount(
+                        start, end, UsageSource.current(DetoxDroidApplication.appContext)
+                    )
                 )
             }.onSuccess { _impactStats.value = it }
                 .onFailure { Timber.w(it, "Could not load impact stats for the support sheet") }

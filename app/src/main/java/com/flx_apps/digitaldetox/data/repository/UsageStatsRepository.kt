@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.data.repository
 
+import android.content.Context
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DailyAppUsage
 import com.flx_apps.digitaldetox.data.DailyAppUsageDao
@@ -19,6 +20,7 @@ import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.util.ForegroundTimeRecorder
+import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import com.flx_apps.digitaldetox.util.startOfDayMillis
 import com.flx_apps.digitaldetox.websites.Websites
 import kotlinx.coroutines.sync.Mutex
@@ -34,7 +36,14 @@ import javax.inject.Singleton
  * access.
  * @see ForegroundTimeRecorder
  */
-enum class UsageSource { OS, SELF_MEASURED }
+enum class UsageSource {
+    OS, SELF_MEASURED;
+
+    companion object {
+        fun current(context: Context): UsageSource =
+            if (UsageAccessUtil.hasUsageAccess(context)) OS else SELF_MEASURED
+    }
+}
 
 /** Coordinates historical usage stats between the OS UsageStatsManager and the Room DAO. */
 @Singleton
