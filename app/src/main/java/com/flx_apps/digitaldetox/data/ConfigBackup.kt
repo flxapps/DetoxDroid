@@ -137,7 +137,8 @@ object ConfigBackup {
      * What restoring a file would do on this phone, see [preview].
      * @param values the entries that would be written, the file's values minus what [isBackedUp]
      * keeps out and minus what [applicable] drops
-     * @param changes how many of them differ from what is set right now
+     * @param changes how many of them differ from what is set right now, and how many settings of
+     * this phone's groups go because the file does not have them
      * @param otherSettings entries that belong to no feature this build knows, or to none at all
      */
     class Preview(
@@ -201,13 +202,15 @@ object ConfigBackup {
             otherSettings = byFeature.filterKeys { it !in knownFeatureIds }.values.sumOf { it.size } -
                     groupKeys - (if ("ruleGroups_order" in values) 1 else 0) -
                     (if ("ruleGroups_version" in values) 1 else 0),
-            changes = values.count { (name, value) -> current[name] != value }
+            changes = values.count { (name, value) -> current[name] != value } +
+                    current.keys.count { isGroupKeyToClear(it, values) }
         )
     }
 
     /**
      * Writes [values] back (the file's values as [preview] filtered them), leaving preferences the
-     * file does not name alone. A file from before there were groups carries the features' own
+     * file does not name alone, except for the groups: those end up the way the file has them, see
+     * [isGroupKeyToClear]. A file from before there were groups carries the features' own
      * lists instead; those become groups through the migration, which runs once the store says it
      * holds none, so the groups of this phone make way for the rules in the file.
      * @return how many values were written
@@ -222,6 +225,8 @@ object ConfigBackup {
                     .forEach { preferences.remove(it) }
                 preferences[intPreferencesKey(RULE_GROUPS_VERSION)] = 0
             }
+            preferences.asMap().keys.filter { isGroupKeyToClear(it.name, values) }
+                .forEach { preferences.remove(it) }
             for ((name, value) in values) {
                 val key = keyFor(name, value) ?: continue
                 @Suppress("UNCHECKED_CAST")
@@ -234,6 +239,20 @@ object ConfigBackup {
 
     private const val RULE_GROUPS_ORDER = "ruleGroups_order"
     private const val RULE_GROUPS_VERSION = "ruleGroups_version"
+
+    /**
+     * Whether [name] is a group's setting on this phone that has to go when the file's [values]
+     * are written. A setting left at its default is not in the file, so what a group was given
+     * since would stay in place next to what the file says about it. A group the file does not
+     * list goes with everything it has. What a group that stays keeps for today or for this phone
+     * ([isBackedUp]) is left alone.
+     */
+    private fun isGroupKeyToClear(name: String, values: Map<String, Any>): Boolean {
+        val order = values[RULE_GROUPS_ORDER] as? String ?: return false
+        if (!RuleGroups.isGroupId(name) || name in values) return false
+        val isListed = order.split(",").any { it.isNotBlank() && name.startsWith("${it}_") }
+        return !isListed || isBackedUp(name)
+    }
 
     /** Whether the file was written before groups and carries a feature's own rules. */
     private fun isFromBeforeGroups(values: Map<String, Any>): Boolean {
