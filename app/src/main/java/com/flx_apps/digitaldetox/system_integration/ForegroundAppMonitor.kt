@@ -202,7 +202,7 @@ class ForegroundAppMonitor(
      * switch is dropped.
      */
     fun publishNow(packageName: String, isFullScreen: Boolean, nowMs: Long): ForegroundDecision {
-        val signal = WindowSignal(packageName, "", isFullScreen)
+        val signal = readSignal(packageName, isFullScreen)
         if (isTransient(signal)) return ForegroundDecision.Unchanged
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
             pending = null
@@ -219,9 +219,18 @@ class ForegroundAppMonitor(
      * window events drop by class name, a name the list of windows does not give.
      */
     fun mayPublishFocused(packageName: String): Boolean =
-        !isTransient(WindowSignal(packageName, "", isFullScreen = true)) &&
+        !isTransient(readSignal(packageName, isFullScreen = true)) &&
                 packageName !in alwaysSettlingPackages &&
                 packageName !in CHOOSER_PACKAGES
+
+    /**
+     * The signal for a package that was read directly. No class name comes with it. DetoxDroid's
+     * own package is only read off an app's window, which its overlays are not, so it stands for
+     * one of its activities, see [isOwnOverlayWindow].
+     */
+    private fun readSignal(packageName: String, isFullScreen: Boolean) = WindowSignal(
+        packageName, if (packageName == ownPackageName) "$ownPackageName." else "", isFullScreen
+    )
 
     private fun publish(signal: WindowSignal, nowMs: Long): ForegroundDecision.Changed {
         pending = null

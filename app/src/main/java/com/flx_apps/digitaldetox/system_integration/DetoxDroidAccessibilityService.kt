@@ -598,8 +598,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
     private fun judgeFocusedApp() {
         if (!watchesFocus()) return
+        // DetoxDroid's own screens included: the app before can send a last window event after they
+        // came up, and its block screen would stay over them
         val app = focusedApp() ?: return
-        if (app == packageName) return
         if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app)) {
             Timber.i("%s has the focus without a window event saying so", app)
             val decision = foregroundAppMonitor.publishNow(
