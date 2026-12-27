@@ -180,6 +180,8 @@ object PauseButtonFeature : Feature(), LockableFeature {
 
     fun togglePause(context: Context) {
         if (!isActivated) return
+        // a pause that ran out unnoticed still says "Resume" on the notification and the tile
+        if (settle()) return
         if (isPausing()) {
             resume()
             return
@@ -251,6 +253,17 @@ object PauseButtonFeature : Feature(), LockableFeature {
         DetoxDroidAccessibilityService.updateState()
         // the app in front counts again, and the features judge it as if it had just come up
         Rules.reevaluateForeground()
+    }
+
+    /**
+     * Ends a pause whose time is up. Its timer stands still while the phone sleeps, so this is
+     * asked again whenever the phone is picked up or an app is opened.
+     * @return whether there was one to end
+     */
+    fun settle(): Boolean {
+        if (pauseEndsAtElapsed == 0L || isPausing()) return false
+        resume()
+        return true
     }
 
     fun isPausing(): Boolean = SystemClock.elapsedRealtime() < pauseEndsAtElapsed

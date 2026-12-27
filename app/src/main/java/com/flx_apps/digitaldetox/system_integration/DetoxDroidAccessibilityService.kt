@@ -294,6 +294,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     fun reevaluateForegroundApp(retry: Boolean = false) {
         mainHandler.removeCallbacks(reevaluateAgain)
         EmergencyBrakeFeature.settle(this)
+        PauseButtonFeature.settle()
         val packageName = kotlin.runCatching { rootInActiveWindow?.packageName?.toString() }
             .onFailure { Timber.w(it, "Could not read the foreground app") }
             .getOrNull().orEmpty()
@@ -734,8 +735,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     private fun handleAppOpenedEvent(accessibilityEvent: AccessibilityEvent) {
         // The timer for the end of a brake does not run while the phone sleeps, so the end is
         // caught here. Before the monitor hears of the new window: releasing the brake re-evaluates
-        // the app that was in front, and the new one then arrives once, with its own event.
+        // the app that was in front, and the new one then arrives once, with its own event. The
+        // end of a pause is caught the same way.
         EmergencyBrakeFeature.settle(this)
+        PauseButtonFeature.settle()
         val signal = WindowSignal(
             packageName = accessibilityEvent.packageName?.toString().orEmpty(),
             className = accessibilityEvent.className?.toString().orEmpty(),
