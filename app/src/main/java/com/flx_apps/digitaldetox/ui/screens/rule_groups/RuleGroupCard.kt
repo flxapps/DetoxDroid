@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -166,7 +168,13 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
             .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // the status goes below the name where both do not fit next to each other
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(
                     text = GroupTexts.name(context, group),
                     style = MaterialTheme.typography.titleLarge,
@@ -175,9 +183,11 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .align(Alignment.CenterVertically)
                 )
-                StatusChip(status)
+                StatusChip(status, modifier = Modifier.align(Alignment.CenterVertically))
             }
             Text(
                 text = scopeText,
@@ -253,10 +263,11 @@ private fun StepIcons(group: RuleGroup, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StatusChip(status: GroupStatus) {
+private fun StatusChip(status: GroupStatus, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val tone = status.colorRes?.let { brandTone(it) }
     Surface(
+        modifier = modifier,
         shape = CircleShape,
         color = when {
             tone != null -> tone.container
