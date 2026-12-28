@@ -602,6 +602,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // DetoxDroid's own screens included: the app before can send a last window event after they
         // came up, and its block screen would stay over them
         val app = focusedApp() ?: return
+        if (app == foregroundAppMonitor.currentPackage) foregroundAppMonitor.onAppStillFocused()
         if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app)) {
             Timber.i("%s has the focus without a window event saying so", app)
             val decision = foregroundAppMonitor.publishNow(
@@ -748,7 +749,11 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         when (val decision = foregroundAppMonitor.onWindow(signal, SystemClock.uptimeMillis())) {
             ForegroundDecision.Unchanged -> {}
 
-            ForegroundDecision.Cancelled -> mainHandler.removeCallbacks(settleForegroundApp)
+            ForegroundDecision.Cancelled -> {
+                mainHandler.removeCallbacks(settleForegroundApp)
+                // an app that was just left can send one more window event: the focus settles it
+                checkLockedAppInFront()
+            }
 
             is ForegroundDecision.Changed -> {
                 mainHandler.removeCallbacks(settleForegroundApp)

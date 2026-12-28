@@ -85,6 +85,23 @@ object BudgetWindow {
     }
 
     /**
+     * Whether a day's window from [start] is the one before the one from [storedStart]: the time
+     * zone led back over midnight, and what was used goes along into the day before. Anything
+     * further off is a clock that was wrong.
+     */
+    fun ledBackOverMidnight(start: LocalDateTime, storedStart: LocalDateTime): Boolean =
+        start.toLocalDate() == storedStart.toLocalDate().minusDays(1)
+
+    /**
+     * Whether the day after [storedStart]'s is the one that was left when the time zone led back
+     * at [ledBackAtMs], so that crossing the border to and fro hands out no second budget. A day
+     * that begins ([startMs]) only after that moment is a new one, wherever it is spent.
+     */
+    fun isSameDayAgain(
+        start: LocalDateTime, storedStart: LocalDateTime, startMs: Long, ledBackAtMs: Long
+    ): Boolean = start.toLocalDate() == storedStart.toLocalDate().plusDays(1) && startMs <= ledBackAtMs
+
+    /**
      * When this rule's current stretch of activity began, or null while it is not active. An
      * all-day rule (equal times) began at midnight.
      */

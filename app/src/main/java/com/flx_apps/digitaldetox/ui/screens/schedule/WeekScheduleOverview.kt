@@ -34,6 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.feature_types.isScheduled
@@ -128,14 +131,18 @@ internal fun scheduleStatus(
 
 /**
  * The current time on the clock the rules go by ([RulesClock]), so what the screens say a schedule
- * is doing is what it does, updated at every full minute.
+ * is doing is what it does, updated at every full minute and when the screen comes back: what is
+ * left of a budget has moved on while another app was open.
  */
 @Composable
 internal fun rememberCurrentMinute(): LocalDateTime {
-    val now by produceState(RulesClock.now()) {
-        while (true) {
-            delay(60_000L - RulesClock.nowMs() % 60_000L)
-            value = RulesClock.now()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val now by produceState(RulesClock.now(), lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = RulesClock.now()
+                delay(60_000L - RulesClock.nowMs() % 60_000L)
+            }
         }
     }
     return now

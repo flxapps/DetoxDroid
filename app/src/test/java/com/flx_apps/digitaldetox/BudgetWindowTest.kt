@@ -4,10 +4,13 @@ import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.BudgetWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * A budget counts from the moment its window opens. For a window that spans midnight, the early
@@ -81,5 +84,18 @@ class BudgetWindowTest {
             LocalDateTime.of(2026, 12, 5, 22, 0),
             BudgetWindow.startOf(nightsAndWeekends, BudgetPeriod.DAY, saturdayEleven)
         )
+    }
+
+    @Test
+    fun `the day after a flight west is a new one, the way back into the same day is not`() {
+        fun ms(zone: String, at: LocalDateTime) = at.atZone(ZoneId.of(zone)).toInstant().toEpochMilli()
+        val ninth = LocalDateTime.of(2027, 1, 9, 0, 0)
+        val tenth = LocalDateTime.of(2027, 1, 10, 0, 0)
+        assertTrue(BudgetWindow.ledBackOverMidnight(ninth, tenth))
+
+        // from Tokyo on the 10th at 01:11 to Honolulu, where it is the 9th, 06:11
+        val left = ms("Asia/Tokyo", LocalDateTime.of(2027, 1, 10, 1, 11))
+        assertFalse(BudgetWindow.isSameDayAgain(tenth, ninth, ms("Pacific/Honolulu", tenth), left))
+        assertTrue(BudgetWindow.isSameDayAgain(tenth, ninth, ms("Asia/Tokyo", tenth), left))
     }
 }

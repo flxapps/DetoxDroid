@@ -40,6 +40,9 @@ object GroupBudgets {
         /** The window [usedMs] belongs to, see [windowKeyOf]. */
         var windowKey: String by DataStoreProperty(stringPreferencesKey("${id}_budgetWindow"), "")
 
+        /** When the time zone last led back over midnight and the count went along, or 0. */
+        var ledBackAtMs: Long by DataStoreProperty(longPreferencesKey("${id}_budgetLedBackAt"), 0L)
+
         /** When the running session started, in wall-clock ms, or 0 without one. */
         var sessionSinceMs: Long = 0L
     }
@@ -199,24 +202,27 @@ object GroupBudgets {
         val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now, group.budgetHours)
         val key = windowKeyOf(start, group.budgetPeriod)
         if (key == state.windowKey) return
-        if (group.budgetPeriod == BudgetPeriod.DAY && isJustBefore(start, state.windowKey)) return
-        state.usedMs = 0L
+        val storedStart = if (group.budgetPeriod == BudgetPeriod.DAY) dayStartOf(state.windowKey) else null
         state.windowKey = key
+        if (storedStart != null) {
+            if (BudgetWindow.ledBackOverMidnight(start, storedStart)) {
+                state.ledBackAtMs = nowMs
+                return
+            }
+            if (BudgetWindow.isSameDayAgain(start, storedStart, RulesClock.epochMsOf(start), state.ledBackAtMs)) return
+        }
+        state.usedMs = 0L
+        state.ledBackAtMs = 0L
         if (state.sessionSinceMs > 0L) {
             state.sessionSinceMs = maxOf(state.sessionSinceMs, RulesClock.epochMsOf(start))
         }
     }
 
-    /**
-     * Whether a day's window from [start] is the one before [storedKey]'s. The time zone led back
-     * over midnight then: the later day keeps its count, or every crossing of the border would
-     * hand out a new budget. Anything further off is a clock that was wrong and starts over.
-     */
-    private fun isJustBefore(start: LocalDateTime, storedKey: String): Boolean {
-        val stored = storedKey.removePrefix("${BudgetPeriod.DAY}:")
-        if (stored == storedKey) return false
-        val storedStart = runCatching { LocalDateTime.parse(stored) }.getOrNull() ?: return false
-        return start.toLocalDate() == storedStart.toLocalDate().minusDays(1)
+    /** The start in a day's stored key, or null for a key of another period or none. */
+    private fun dayStartOf(key: String): LocalDateTime? {
+        val stored = key.removePrefix("${BudgetPeriod.DAY}:")
+        if (stored == key) return null
+        return runCatching { LocalDateTime.parse(stored) }.getOrNull()
     }
 
     /**

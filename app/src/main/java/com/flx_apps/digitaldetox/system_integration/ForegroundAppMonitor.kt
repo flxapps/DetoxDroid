@@ -128,6 +128,13 @@ class ForegroundAppMonitor(
     private var pending: WindowSignal? = null
 
     /**
+     * The launcher whose settling a window of the app in front cancelled. That was either the way
+     * back into the app or the last window event of an app already left, and only the focus tells:
+     * see [mayPublishFocused] and [onAppStillFocused].
+     */
+    private var cancelledLauncher: String? = null
+
+    /**
      * When the last window that says something about the foreground arrived. The settle window is
      * measured from here rather than from the last publication, because an alternation that keeps
      * going is a screen that has not come to rest: measuring from the publication would let the
@@ -160,6 +167,12 @@ class ForegroundAppMonitor(
         currentIsFullScreen = false
         lastSignalAtMs = Long.MIN_VALUE / 2
         pending = null
+        cancelledLauncher = null
+    }
+
+    /** The app in front holds the focus, so it was not left. */
+    fun onAppStillFocused() {
+        cancelledLauncher = null
     }
 
     /**
@@ -173,6 +186,7 @@ class ForegroundAppMonitor(
         if (!alwaysSettles) lastSignalAtMs = nowMs
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
             val hadPending = pending != null
+            pending?.packageName?.takeIf { it in alwaysSettlingPackages }?.let { cancelledLauncher = it }
             pending = null
             return if (hadPending) ForegroundDecision.Cancelled else ForegroundDecision.Unchanged
         }
@@ -215,12 +229,13 @@ class ForegroundAppMonitor(
      * Whether [packageName], found holding the focus without a window event, may be put in front
      * by [publishNow]. Not what is dropped anyway, and not a launcher: the recent apps live in its
      * package and hold the focus while the user is choosing, which is no switch, and the way home
-     * comes with a window event of its own. Not the share sheet's packages either, which the
+     * comes with a window event of its own, unless the app's last one cancelled that
+     * ([cancelledLauncher]). Not the share sheet's packages either, which the
      * window events drop by class name, a name the list of windows does not give.
      */
     fun mayPublishFocused(packageName: String): Boolean =
         !isTransient(readSignal(packageName, isFullScreen = true)) &&
-                packageName !in alwaysSettlingPackages &&
+                (packageName !in alwaysSettlingPackages || packageName == cancelledLauncher) &&
                 packageName !in CHOOSER_PACKAGES
 
     /**
@@ -234,6 +249,7 @@ class ForegroundAppMonitor(
 
     private fun publish(signal: WindowSignal, nowMs: Long): ForegroundDecision.Changed {
         pending = null
+        cancelledLauncher = null
         currentPackage = signal.packageName
         currentIsFullScreen = signal.isFullScreen
         lastSignalAtMs = nowMs
