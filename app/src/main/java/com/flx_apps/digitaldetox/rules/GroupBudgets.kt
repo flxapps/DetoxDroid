@@ -199,11 +199,24 @@ object GroupBudgets {
         val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now, group.budgetHours)
         val key = windowKeyOf(start, group.budgetPeriod)
         if (key == state.windowKey) return
+        if (group.budgetPeriod == BudgetPeriod.DAY && isJustBefore(start, state.windowKey)) return
         state.usedMs = 0L
         state.windowKey = key
         if (state.sessionSinceMs > 0L) {
             state.sessionSinceMs = maxOf(state.sessionSinceMs, RulesClock.epochMsOf(start))
         }
+    }
+
+    /**
+     * Whether a day's window from [start] is the one before [storedKey]'s. The time zone led back
+     * over midnight then: the later day keeps its count, or every crossing of the border would
+     * hand out a new budget. Anything further off is a clock that was wrong and starts over.
+     */
+    private fun isJustBefore(start: LocalDateTime, storedKey: String): Boolean {
+        val stored = storedKey.removePrefix("${BudgetPeriod.DAY}:")
+        if (stored == storedKey) return false
+        val storedStart = runCatching { LocalDateTime.parse(stored) }.getOrNull() ?: return false
+        return start.toLocalDate() == storedStart.toLocalDate().minusDays(1)
     }
 
     /**
