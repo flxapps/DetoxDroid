@@ -67,6 +67,12 @@ class ForegroundAppMonitor(
         const val DEFAULT_SETTLE_WINDOW_MS = 300L
 
         /**
+         * How long the focus may give the front back to a launcher an app has taken it from. After
+         * that a launcher with the focus is the recent apps.
+         */
+        private const val REPLACED_LAUNCHER_MS = 2000L
+
+        /**
          * Class-name prefixes of transient system surfaces (keyboard, volume dialog, the share
          * sheet) whose window events must not be treated as "an app was opened".
          *
@@ -128,11 +134,12 @@ class ForegroundAppMonitor(
     private var pending: WindowSignal? = null
 
     /**
-     * The launcher whose settling a window of the app in front cancelled. That was either the way
-     * back into the app or the last window event of an app already left, and only the focus tells:
-     * see [mayPublishFocused] and [onAppStillFocused].
+     * The launcher that a window of an app has just taken the place of, settled or not. That was
+     * either the way into the app or the last window event of an app already left, and only the
+     * focus tells: see [mayPublishFocused] and [onAppStillFocused].
      */
-    private var cancelledLauncher: String? = null
+    private var replacedLauncher: String? = null
+    private var launcherReplacedAtMs = 0L
 
     /**
      * When the last window that says something about the foreground arrived. The settle window is
@@ -167,12 +174,17 @@ class ForegroundAppMonitor(
         currentIsFullScreen = false
         lastSignalAtMs = Long.MIN_VALUE / 2
         pending = null
-        cancelledLauncher = null
+        replacedLauncher = null
     }
 
     /** The app in front holds the focus, so it was not left. */
     fun onAppStillFocused() {
-        cancelledLauncher = null
+        replacedLauncher = null
+    }
+
+    private fun onLauncherReplaced(launcher: String, nowMs: Long) {
+        replacedLauncher = launcher
+        launcherReplacedAtMs = nowMs
     }
 
     /**
@@ -186,7 +198,8 @@ class ForegroundAppMonitor(
         if (!alwaysSettles) lastSignalAtMs = nowMs
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
             val hadPending = pending != null
-            pending?.packageName?.takeIf { it in alwaysSettlingPackages }?.let { cancelledLauncher = it }
+            pending?.packageName?.takeIf { it in alwaysSettlingPackages }
+                ?.let { onLauncherReplaced(it, nowMs) }
             pending = null
             return if (hadPending) ForegroundDecision.Cancelled else ForegroundDecision.Unchanged
         }
@@ -196,18 +209,28 @@ class ForegroundAppMonitor(
             currentPackage.isEmpty() -> 0L
             else -> (settleWindowMs - quietForMs).coerceAtLeast(0L)
         }
-        if (delayMs == 0L) return publish(signal, nowMs)
+        if (delayMs == 0L) return publishWindow(signal, nowMs)
         return ForegroundDecision.Settling(signal.packageName, delayMs)
     }
 
     /**
      * Publishes the switch that has been settling, if it is still standing. Returns null when
-     * something already cancelled or replaced it.
+     * something already cancelled or replaced it, or when it is a launcher while the app in front
+     * holds the focus ([focusedApp], null when that is not known): the launcher can send a last
+     * window event after the user went from the recent apps back into the app.
      */
-    fun settle(nowMs: Long): ForegroundDecision.Changed? {
+    fun settle(nowMs: Long, focusedApp: String? = null): ForegroundDecision.Changed? {
         val signal = pending ?: return null
-        return publish(signal, nowMs)
+        if (signal.packageName in alwaysSettlingPackages && focusedApp == currentPackage) {
+            pending = null
+            onLauncherReplaced(signal.packageName, nowMs)
+            return null
+        }
+        return publishWindow(signal, nowMs)
     }
+
+    /** Whether the switch that is settling is one to a launcher, see [settle]. */
+    val isLauncherSettling: Boolean get() = pending?.packageName in alwaysSettlingPackages
 
     /**
      * Publishes [packageName] without waiting for anything, for the cases where the foreground was
@@ -229,13 +252,14 @@ class ForegroundAppMonitor(
      * Whether [packageName], found holding the focus without a window event, may be put in front
      * by [publishNow]. Not what is dropped anyway, and not a launcher: the recent apps live in its
      * package and hold the focus while the user is choosing, which is no switch, and the way home
-     * comes with a window event of its own, unless the app's last one cancelled that
-     * ([cancelledLauncher]). Not the share sheet's packages either, which the
+     * comes with a window event of its own, unless an app's last one has just taken its
+     * place ([replacedLauncher]). Not the share sheet's packages either, which the
      * window events drop by class name, a name the list of windows does not give.
      */
-    fun mayPublishFocused(packageName: String): Boolean =
+    fun mayPublishFocused(packageName: String, nowMs: Long): Boolean =
         !isTransient(readSignal(packageName, isFullScreen = true)) &&
-                (packageName !in alwaysSettlingPackages || packageName == cancelledLauncher) &&
+                (packageName !in alwaysSettlingPackages || packageName == replacedLauncher &&
+                        nowMs - launcherReplacedAtMs <= REPLACED_LAUNCHER_MS) &&
                 packageName !in CHOOSER_PACKAGES
 
     /**
@@ -247,9 +271,19 @@ class ForegroundAppMonitor(
         packageName, if (packageName == ownPackageName) "$ownPackageName." else "", isFullScreen
     )
 
+    /** [publish] for a switch only a window event speaks for, which can be a late one. */
+    private fun publishWindow(signal: WindowSignal, nowMs: Long): ForegroundDecision.Changed {
+        val before = currentPackage
+        return publish(signal, nowMs).also {
+            if (before in alwaysSettlingPackages && signal.packageName !in alwaysSettlingPackages) {
+                onLauncherReplaced(before, nowMs)
+            }
+        }
+    }
+
     private fun publish(signal: WindowSignal, nowMs: Long): ForegroundDecision.Changed {
         pending = null
-        cancelledLauncher = null
+        replacedLauncher = null
         currentPackage = signal.packageName
         currentIsFullScreen = signal.isFullScreen
         lastSignalAtMs = nowMs

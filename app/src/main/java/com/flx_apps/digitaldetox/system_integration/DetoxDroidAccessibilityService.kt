@@ -174,7 +174,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * in the meantime.
      */
     private val settleForegroundApp = Runnable {
-        foregroundAppMonitor.settle(SystemClock.uptimeMillis())?.let { dispatchForegroundApp(it) }
+        val focused = if (foregroundAppMonitor.isLauncherSettling) focusedApp() else null
+        val decision = foregroundAppMonitor.settle(SystemClock.uptimeMillis(), focused)
+        if (decision != null) dispatchForegroundApp(decision)
+        checkLockedAppInFront()
     }
 
     /** Looks at the app holding the focus, see [checkLockedAppInFront]. */
@@ -603,7 +606,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // came up, and its block screen would stay over them
         val app = focusedApp() ?: return
         if (app == foregroundAppMonitor.currentPackage) foregroundAppMonitor.onAppStillFocused()
-        if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app)) {
+        if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app, SystemClock.uptimeMillis())
+        ) {
             Timber.i("%s has the focus without a window event saying so", app)
             val decision = foregroundAppMonitor.publishNow(
                 app, isFullScreen = true, nowMs = SystemClock.uptimeMillis()
@@ -758,6 +762,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             is ForegroundDecision.Changed -> {
                 mainHandler.removeCallbacks(settleForegroundApp)
                 dispatchAppOpened(decision.packageName, accessibilityEvent)
+                checkLockedAppInFront()
             }
 
             is ForegroundDecision.Settling -> {
