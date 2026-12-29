@@ -1,7 +1,10 @@
 package com.flx_apps.digitaldetox.system_integration
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.os.Build
 import android.provider.Settings
@@ -69,6 +72,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
     /** Whether the overlay made it onto the screen at all. */
     private var attached = false
 
+    /** Set while the overlay is on the layer that covers the lock screen, see [overlayHost]. */
+    private var lockScreenReceiver: BroadcastReceiver? = null
+
     /** Whether the overlay is on the screen and not on its way out. */
     val isUp: Boolean get() = !dismissed
 
@@ -131,6 +137,9 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         // feature was activated — degrade to not showing the overlay instead of crashing
         kotlin.runCatching { windowManager.addView(contentView, params) }.onSuccess {
             attached = true
+            if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+                stayOffLockScreen()
+            }
         }.onFailure {
             Timber.e(it, "Could not attach overlay window")
             dismissed = true
@@ -143,7 +152,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      * the status and navigation bars. Taking that permission away must not take the overlay with
      * it, so without it the overlay goes on the accessibility service's own layer, which needs
      * nothing granted for as long as DetoxDroid runs. That layer sits above the system bars; the
-     * overlay's own button is the way out there.
+     * overlay's own button is the way out there, and see [stayOffLockScreen].
      */
     private fun overlayHost(): Pair<Context, Int> {
         if (!Settings.canDrawOverlays(this)) {
@@ -152,6 +161,29 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
             }
         }
         return this to WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    }
+
+    /**
+     * Takes the overlay off the screen while the phone is locked and puts it back afterwards. The
+     * accessibility service's layer lies above the lock screen, and an overlay there would stand
+     * over the PIN and the emergency call.
+     */
+    private fun stayOffLockScreen() {
+        fun update(screenOff: Boolean) {
+            if (contentView.visibility == View.GONE) return
+            val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            contentView.visibility = if (screenOff || locked) View.INVISIBLE else View.VISIBLE
+        }
+        lockScreenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) =
+                update(screenOff = intent?.action == Intent.ACTION_SCREEN_OFF)
+        }.also {
+            registerReceiver(it, IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            })
+        }
+        update(screenOff = false)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -166,7 +198,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         runningAppPackageName = intent.getStringExtra(EXTRA_RUNNING_APP_PACKAGE_NAME) ?: ""
         // asked for again while fading out: the request would die with this instance, so the
         // overlay stays instead
-        if (dismissed && attached && contentView.visibility == View.VISIBLE) {
+        if (dismissed && attached && contentView.visibility != View.GONE) {
             dismissed = false
             contentView.animate().cancel()
             contentView.animate().alpha(1f).setDuration(250L).start()
@@ -219,7 +251,8 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      * [dismissOverlay], the window would outlive the service — remove it here so it cannot leak.
      */
     override fun onDestroy() {
-        if (attached && contentView.visibility == View.VISIBLE) {
+        lockScreenReceiver?.let { unregisterReceiver(it) }
+        if (attached && contentView.visibility != View.GONE) {
             kotlin.runCatching { windowManager.removeView(contentView) }
         }
         dismissed = true
