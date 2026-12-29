@@ -9,13 +9,18 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
+import android.graphics.Point
+import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Browser
 import android.provider.Settings
+import android.view.Display
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
@@ -219,6 +224,13 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     fun foregroundFor(@Suppress("UNUSED_PARAMETER") feature: Feature): String =
         Rules.foreground?.subject ?: foregroundAppMonitor.currentPackage
 
+    /**
+     * The event for a feature that is told of the app in front again without a new window: it says
+     * whether the window that is there covers the screen, as that app's own event did.
+     */
+    fun foregroundEvent(): AccessibilityEvent =
+        AccessibilityEventUtil.createEvent(isFullScreen = !foregroundAppMonitor.isCurrentPartial)
+
     /** The page the browser in front shows, or null when no readable browser is in front. */
     private fun pageInFront(app: String): WebPage? =
         websiteMonitor.page?.takeIf { app == websiteMonitor.browserPackage }
@@ -327,7 +339,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         foregroundAppMonitor.ignoreKeyboardsOf(keyboards)
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val launchers = kotlin.runCatching {
-            packageManager.queryIntentActivities(homeIntent, 0).map { it.activityInfo.packageName }
+            // The system settings hold a stand-in for the time before the first unlock, with a
+            // priority below zero. They are an app like any other.
+            packageManager.queryIntentActivities(homeIntent, 0).filter { it.priority >= 0 }
+                .map { it.activityInfo.packageName }
         }.onFailure { Timber.w(it, "Could not read the installed launchers") }.getOrDefault(emptyList())
         foregroundAppMonitor.settleForPackages(launchers)
     }
@@ -585,8 +600,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * and its lock would not come, and a block screen the panel took down would stay down. Coming
      * back from the home screen or the recent apps before either has counted as in front looks to
      * [ForegroundAppMonitor] as if the app had never left, and an app's own window event can be
-     * swallowed by a keyboard's that follows within the service's notification timeout. The
-     * system's list of windows says which app has the focus in all of these.
+     * swallowed by a keyboard's that follows within the service's notification timeout. An app
+     * swiped back to can announce a small window of its own and stay silent about the one that
+     * covers the screen. The system's list of windows says which app has the focus in all of these.
      */
     fun checkLockedAppInFront() {
         mainHandler.removeCallbacks(judgeFocusedApp)
@@ -601,13 +617,18 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         DisableAppsFeature.watchesFocus() || RuleGroups.enabled().isNotEmpty()
 
     private fun judgeFocusedApp() {
-        if (!watchesFocus()) return
+        if (!watchesFocus() || !isScreenOn()) return
         // DetoxDroid's own screens included: the app before can send a last window event after they
         // came up, and its block screen would stay over them
         val app = focusedApp() ?: return
-        if (app == foregroundAppMonitor.currentPackage) foregroundAppMonitor.onAppStillFocused()
-        if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app, SystemClock.uptimeMillis())
-        ) {
+        val inFront = app == foregroundAppMonitor.currentPackage
+        if (inFront) foregroundAppMonitor.onAppStillFocused()
+        val missed = if (inFront) {
+            foregroundAppMonitor.isCurrentPartial && focusedWindowCoversScreen()
+        } else {
+            foregroundAppMonitor.mayPublishFocused(app, SystemClock.uptimeMillis())
+        }
+        if (missed) {
             Timber.i("%s has the focus without a window event saying so", app)
             val decision = foregroundAppMonitor.publishNow(
                 app, isFullScreen = true, nowMs = SystemClock.uptimeMillis()
@@ -636,12 +657,29 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * notification shade, the lock screen) or the windows cannot be read.
      */
     private fun focusedApp(): String? = kotlin.runCatching {
-        val window = windows.firstOrNull {
-            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
-        } ?: return@runCatching null
+        val window = focusedWindow() ?: return@runCatching null
         val root = window.root ?: return@runCatching null
         root.packageName?.toString().also { root.recycle() }
     }.onFailure { Timber.w(it, "Could not read the focused window") }.getOrNull()
+
+    private fun isScreenOn(): Boolean = getSystemService(PowerManager::class.java).isInteractive
+
+    private fun focusedWindow(): AccessibilityWindowInfo? = windows.firstOrNull {
+        it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+    }
+
+    /**
+     * Whether the focused app's window takes up the screen, give or take the system bars and a
+     * camera cutout. A dialog, a tall panel or a half of a split screen does not.
+     */
+    private fun focusedWindowCoversScreen(): Boolean = kotlin.runCatching {
+        val bounds = Rect().also { focusedWindow()?.getBoundsInScreen(it) }
+        val screen = Point()
+        @Suppress("DEPRECATION")
+        getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+            .getRealSize(screen)
+        bounds.width().toLong() * bounds.height() >= screen.x.toLong() * screen.y * 85 / 100
+    }.onFailure { Timber.w(it, "Could not measure the focused window") }.getOrDefault(false)
 
     /**
      * Asks for window changes, and for the list of windows they come with, only while a group is
@@ -744,6 +782,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // end of a pause is caught the same way.
         EmergencyBrakeFeature.settle(this)
         PauseButtonFeature.settle()
+        // An app can send a last window event after the screen went off. It would count as in front
+        // until the screen comes back, which is when what is in front is read anyway.
+        if (!isScreenOn()) return
         val signal = WindowSignal(
             packageName = accessibilityEvent.packageName?.toString().orEmpty(),
             className = accessibilityEvent.className?.toString().orEmpty(),
@@ -848,7 +889,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         dispatchedSubject = foreground.subject
         redispatching = true
         try {
-            dispatchToFeatures(foreground.subject, AccessibilityEventUtil.createEvent(isFullScreen = true))
+            dispatchToFeatures(foreground.subject, foregroundEvent())
         } finally {
             redispatching = false
         }

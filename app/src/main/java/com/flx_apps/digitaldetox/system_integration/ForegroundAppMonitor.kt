@@ -131,6 +131,10 @@ class ForegroundAppMonitor(
         private set
 
     private var currentIsFullScreen = false
+
+    /** Whether the app in front was published by a window that does not cover the screen. */
+    val isCurrentPartial: Boolean get() = currentPackage.isNotEmpty() && !currentIsFullScreen
+
     private var pending: WindowSignal? = null
 
     /**

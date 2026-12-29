@@ -311,7 +311,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 Settings.Secure.getUriFor(DISPLAY_DALTONIZER), false, systemFilterObserver
             )
         }
-        val accessibilityEvent = AccessibilityEventUtil.createEvent()
+        val accessibilityEvent = DetoxDroidAccessibilityService.instance?.foregroundEvent()
+            ?: AccessibilityEventUtil.createEvent()
         // Evaluate against the actual foreground app when the service knows it: after a resume
         // (or feature toggle) no new window event arrives while the user stays inside the current
         // app, so dispatching the synthetic event's own package would leave the filter off until
