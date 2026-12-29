@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,9 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +54,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.screens.schedule.hourLabel
@@ -144,6 +150,17 @@ fun ByDayBarChart(
     )
     val tooltipBgColor = MaterialTheme.colorScheme.inverseSurface
 
+    val gridLabels = (0..GRID_LINES).map { i ->
+        val gridMs = gridStepMs * (GRID_LINES - i)
+        if (gridMs < HOUR_MS) formatDurationMsShort(context, gridMs)
+        else formatDurationMsCompact(context, gridMs)
+    }
+    // As wide as the widest label at the phone's font size, so none runs into the first bar.
+    val gutter = with(LocalDensity.current) {
+        (gridLabels.maxOf { textMeasurer.measure(it, labelStyle).size.width }.toDp() + 6.dp)
+            .coerceAtLeast(BY_DAY_MIN_GUTTER)
+    }
+
     // Every n-th bar gets an axis label so they don't overlap on long ranges.
     val labelStep = if (dailyUsage.size > 14) dailyUsage.size / 7 else 1
     val dayFormatter = remember(dailyUsage.size) {
@@ -156,9 +173,9 @@ fun ByDayBarChart(
                 .fillMaxWidth()
                 .height(220.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .pointerInput(dailyUsage, selectedDay) {
+                .pointerInput(dailyUsage, selectedDay, gutter) {
                     detectTapGestures { tapOffset ->
-                        val chartLeft = BY_DAY_GUTTER.toPx()
+                        val chartLeft = gutter.toPx()
                         val chartWidth = size.width - chartLeft - 8.dp.toPx()
                         val index = barIndexAt(
                             tapOffset.x, chartLeft, chartWidth / dailyUsage.size, dailyUsage.size
@@ -168,7 +185,7 @@ fun ByDayBarChart(
                     }
                 }
         ) {
-            val chartLeft = BY_DAY_GUTTER.toPx()
+            val chartLeft = gutter.toPx()
             val chartBottom = size.height - 32.dp.toPx()
             val chartTop = 12.dp.toPx()
             val chartRight = size.width - 8.dp.toPx()
@@ -183,12 +200,9 @@ fun ByDayBarChart(
                     end = Offset(chartRight, y),
                     strokeWidth = 1f
                 )
-                val gridMs = gridStepMs * (GRID_LINES - i)
-                val gridLabel = if (gridMs < HOUR_MS) formatDurationMsShort(context, gridMs)
-                else formatDurationMsCompact(context, gridMs)
                 drawText(
                     textMeasurer = textMeasurer,
-                    text = gridLabel,
+                    text = gridLabels[i],
                     topLeft = Offset(0f, y - 6.dp.toPx()),
                     style = labelStyle
                 )
@@ -238,34 +252,43 @@ fun ByDayBarChart(
         }
         // the bars as a screen reader finds them: one per day, over the bar it stands for, and
         // selected the way a tap selects it
-        Row(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(start = 16.dp + BY_DAY_GUTTER, end = 24.dp, top = 8.dp, bottom = 8.dp)
-        ) {
-            dailyUsage.forEach { day ->
-                val description = spokenEntry(
-                    context, spokenDay(context, day.date), formatDurationMsCompact(context, day.totalTimeMs)
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .semantics {
-                            contentDescription = description
-                            selected = day.date == selectedDay
-                            onClick {
-                                onDaySelected(if (day.date == selectedDay) null else day.date)
-                                true
+        val viewConfiguration = LocalViewConfiguration.current
+        // a frame widened to the usual touch size would lie over the bars beside it
+        val exactFrames = remember(viewConfiguration) {
+            object : ViewConfiguration by viewConfiguration {
+                override val minimumTouchTargetSize = DpSize.Zero
+            }
+        }
+        CompositionLocalProvider(LocalViewConfiguration provides exactFrames) {
+            Row(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = 16.dp + gutter, end = 24.dp, top = 8.dp, bottom = 8.dp)
+            ) {
+                dailyUsage.forEach { day ->
+                    val description = spokenEntry(
+                        context, spokenDay(context, day.date), formatDurationMsCompact(context, day.totalTimeMs)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics {
+                                contentDescription = description
+                                selected = day.date == selectedDay
+                                onClick {
+                                    onDaySelected(if (day.date == selectedDay) null else day.date)
+                                    true
+                                }
                             }
-                        }
-                )
+                    )
+                }
             }
         }
     }
 }
 
-private val BY_DAY_GUTTER = 44.dp
+private val BY_DAY_MIN_GUTTER = 44.dp
 
 private const val GRID_LINES = 4
 private const val MINUTE_MS = 60_000L
@@ -650,7 +673,8 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(220.dp)
+            // the legend has up to eight lines, which grow with the font
+            .height(220.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .spokenChart(entries.map { entry ->
                 val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
@@ -725,12 +749,16 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
         )
 
         // legend, vertically centered next to the donut
-        val legendX = size.width * 0.72f
+        val legendX = size.width * DONUT_LEGEND_X_FRACTION
         val legendLayouts = entries.map { entry ->
             val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
-            textMeasurer.measure(
-                context.getString(R.string.chart_percent, entry.key, pct), style = labelStyle
-            )
+            // a long name gives way, never the number behind it
+            generateSequence(entry.key.length) { it - 1 }.takeWhile { it > 0 }.map { length ->
+                val name = if (length == entry.key.length) entry.key else entry.key.take(length).trimEnd() + "\u2026"
+                textMeasurer.measure(
+                    context.getString(R.string.chart_percent, name, pct), style = labelStyle, maxLines = 1
+                )
+            }.run { firstOrNull { it.size.width <= size.width - legendX } ?: last() }
         }
         val totalLegendHeight = legendLayouts.sumOf { it.size.height } +
             (legendLayouts.size - 1) * 6.dp.toPx().toInt()
@@ -750,15 +778,17 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
             val tooltipLayout = textMeasurer.measure(
                 context.getString(R.string.chart_percent, entry.key, pct) +
                     " · " + formatDurationMsCompact(context, entry.value),
-                style = tooltipStyle
+                style = tooltipStyle,
+                constraints = Constraints(maxWidth = (size.width - 8.dp.toPx()).toInt())
             )
             drawTooltip(tooltipLayout, size.width / 2f, size.height / 2f, tooltipBgColor)
         }
     }
 }
 
-private const val DONUT_CENTER_X_FRACTION = 0.35f
-private const val DONUT_RADIUS_FRACTION = 0.28f
+private const val DONUT_CENTER_X_FRACTION = 0.26f
+private const val DONUT_RADIUS_FRACTION = 0.25f
+private const val DONUT_LEGEND_X_FRACTION = 0.59f
 private const val DONUT_HOLE_FRACTION = 0.55f
 
 @Composable
