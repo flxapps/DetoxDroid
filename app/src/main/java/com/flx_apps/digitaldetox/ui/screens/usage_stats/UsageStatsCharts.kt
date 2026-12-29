@@ -129,7 +129,8 @@ fun ByDayBarChart(
     val context = LocalContext.current
     if (dailyUsage.size < 2) return
 
-    val maxValue = dailyUsage.maxOf { it.totalTimeMs }.toFloat().coerceAtLeast(1f)
+    val gridStepMs = gridStepMs(dailyUsage.maxOf { it.totalTimeMs })
+    val maxValue = (gridStepMs * GRID_LINES).toFloat()
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         textAlign = TextAlign.Center,
@@ -174,18 +175,17 @@ fun ByDayBarChart(
             val chartWidth = chartRight - chartLeft
             val chartHeight = chartBottom - chartTop
 
-            val horizontalGridLines = 4
-            for (i in 0..horizontalGridLines) {
-                val y = chartTop + (chartHeight * i / horizontalGridLines)
+            for (i in 0..GRID_LINES) {
+                val y = chartTop + (chartHeight * i / GRID_LINES)
                 drawLine(
                     color = surfaceVariant,
                     start = Offset(chartLeft, y),
                     end = Offset(chartRight, y),
                     strokeWidth = 1f
                 )
-                val gridLabel = formatDurationMsShort(
-                    context, (maxValue - maxValue * i / horizontalGridLines).toLong()
-                )
+                val gridMs = gridStepMs * (GRID_LINES - i)
+                val gridLabel = if (gridMs < HOUR_MS) formatDurationMsShort(context, gridMs)
+                else formatDurationMsCompact(context, gridMs)
                 drawText(
                     textMeasurer = textMeasurer,
                     text = gridLabel,
@@ -215,7 +215,9 @@ fun ByDayBarChart(
                     cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                 )
 
-                if (labelStep > 1 && index % labelStep != 0 && index != barCount - 1) continue
+                // the last bar always has its label, so the ones just before it make room
+                val fromEnd = barCount - 1 - index
+                if (labelStep > 1 && fromEnd != 0 && (index % labelStep != 0 || fromEnd < labelStep)) continue
                 val textLayoutResult = textMeasurer.measure(du.date.format(dayFormatter), style = labelStyle)
                 drawText(
                     textLayoutResult = textLayoutResult,
@@ -264,6 +266,15 @@ fun ByDayBarChart(
 }
 
 private val BY_DAY_GUTTER = 44.dp
+
+private const val GRID_LINES = 4
+private const val MINUTE_MS = 60_000L
+private const val HOUR_MS = 60 * MINUTE_MS
+
+/** The distance of the chart's grid lines: the smallest round one that gets [maxMs] under the top. */
+private fun gridStepMs(maxMs: Long): Long =
+    longArrayOf(1, 2, 5, 10, 15, 30, 60, 120, 180, 240, 360).map { it * MINUTE_MS }
+        .firstOrNull { it * GRID_LINES >= maxMs } ?: (6 * HOUR_MS)
 
 @Composable
 fun TimeOfDayBarChart(hourBuckets: IntArray) {

@@ -26,7 +26,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.util.formatDurationMsShort
+import com.flx_apps.digitaldetox.util.toHrMinString
+import kotlin.time.Duration.Companion.milliseconds
 import java.time.LocalDate
 
 /**
@@ -108,7 +109,7 @@ fun TrendsCarousel(
                             Text(
                                 text = stringResource(
                                     R.string.usageStats_dailyAverage,
-                                    formatDurationMsShort(context, avgMs)
+                                    avgMs.milliseconds.toHrMinString(context)
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
