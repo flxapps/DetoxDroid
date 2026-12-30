@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Looper
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.system_integration.ClockChangedReceiver
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TrustedClock
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -121,6 +122,20 @@ class TrustedClockTest {
         assertFalse(CommitmentPasswordFeature.isRecoveryReady())
         pass(CommitmentPasswordFeature.recoveryDurationMs)
         assertTrue(CommitmentPasswordFeature.isRecoveryReady())
+    }
+
+    // Germany's 30 Dec 2026, 10:00 UTC, and a clock that starts at 1 Jan 2025 after a flat battery
+    @Test
+    fun `the rules carry on from the last known day until the network sets the clock`() {
+        val known = 1_798_624_800_000L
+        wall = known
+        RulesClock.sync()
+        reboot(offMs = 0L)
+        wall = 1_735_689_600_000L
+        pass(5 * MINUTE)
+        assertEquals(known + 5 * MINUTE, RulesClock.nowMs())
+        wall = known + 2 * HOUR
+        assertEquals(known + 2 * HOUR, RulesClock.nowMs())
     }
 
     private companion object {

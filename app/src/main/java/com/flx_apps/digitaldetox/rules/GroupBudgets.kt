@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.rules
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.DetoxDroidApplication
@@ -126,6 +127,9 @@ object GroupBudgets {
         states.forEach { (id, state) ->
             if (id !in budgetedIds) endSession(id, state, nowMs)
         }
+        if (states.values.none { it.sessionSinceMs > 0L }) {
+            clockAheadMs = nowMs - SystemClock.elapsedRealtime()
+        }
         budgeted.forEach { group ->
             val state = stateOf(group)
             rollWindow(group, state, nowMs)
@@ -141,6 +145,23 @@ object GroupBudgets {
     }
 
     /**
+     * How far the clock runs ahead of the time since boot, as of the running sessions' start. A
+     * jump of it is not time spent, see [onClockMoved].
+     */
+    private var clockAheadMs: Long? = null
+
+    /** The phone's clock was set: the running sessions move along, so the jump is not counted. */
+    @Synchronized
+    fun onClockMoved(nowMs: Long = RulesClock.nowMs()) {
+        val before = clockAheadMs ?: return
+        val aheadMs = nowMs - SystemClock.elapsedRealtime()
+        clockAheadMs = aheadMs
+        states.values.forEach { state ->
+            if (state.sessionSinceMs > 0L) state.sessionSinceMs += aheadMs - before
+        }
+    }
+
+    /**
      * Ends every running session: the screen went off, DetoxDroid paused or stopped. Nothing is in
      * front of a screen that is off, and a paused DetoxDroid sees no more app switches that could
      * end the session later.
@@ -151,6 +172,7 @@ object GroupBudgets {
         mainHandler.removeCallbacks(thresholdCheck)
         mainHandler.removeCallbacks(checkpoint)
         checkpointPending = false
+        clockAheadMs = null
     }
 
     /** Drops what is kept for a group that is gone. */

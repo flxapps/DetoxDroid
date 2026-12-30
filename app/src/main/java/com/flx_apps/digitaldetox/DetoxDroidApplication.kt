@@ -24,6 +24,7 @@ import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.util.AppLanguage
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.DebugLogTree
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TrustedClock
 import com.flx_apps.digitaldetox.widgets.minimal_launcher.MinimalLauncherWidgetProvider
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
@@ -106,6 +107,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // anchors the clock the waits run on before the date settings can be reached; without it
         // a date set forward right after a reboot would count until the first brake or recovery
         TrustedClock.sync()
+        RulesClock.sync()
         scheduleUsageStatsSnapshot()
         // before anything reads the secure setting as "DetoxDroid is off"
         ForceStopRecovery.onAppStart(this)

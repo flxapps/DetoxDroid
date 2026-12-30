@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.flx_apps.digitaldetox.DetoxDroidApplication
+import com.flx_apps.digitaldetox.rules.GroupBudgets
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TrustedClock
 import com.flx_apps.digitaldetox.workers.ServiceReliabilityScheduler
 import kotlin.concurrent.thread
@@ -33,6 +35,8 @@ class ClockChangedReceiver : BroadcastReceiver() {
         runInBackground {
             try {
                 TrustedClock.sync()
+                RulesClock.sync()
+                GroupBudgets.onClockMoved()
                 if (intent.action != Intent.ACTION_BOOT_COMPLETED) {
                     ServiceReliabilityScheduler.applyScheduleBoundariesNow(context)
                 }
