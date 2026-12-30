@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
+import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
@@ -85,6 +86,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
 
     /** Set while the overlay is on the layer that covers the lock screen, see [overlayHost]. */
     private var lockScreenReceiver: BroadcastReceiver? = null
+    private var stopListeningForCalls: (() -> Unit)? = null
 
     /** Whether the overlay is on the screen and not on its way out. */
     val isUp: Boolean get() = !dismissed
@@ -172,6 +174,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
             contentView.doOnPreDraw { drawn = true }
             if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
                 stayOffLockScreen()
+                giveWayToCalls()
             }
         }.onFailure {
             Timber.e(it, "Could not attach overlay window")
@@ -217,6 +220,20 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
             })
         }
         update(screenOff = false)
+    }
+
+    /**
+     * Leaves when the phone starts ringing. On the accessibility service's layer the overlay would
+     * lie over the call's notification and its buttons.
+     */
+    private fun giveWayToCalls() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val listener = AudioManager.OnModeChangedListener { mode ->
+            if (mode == AudioManager.MODE_RINGTONE && isUp) leave()
+        }
+        val audioManager = getSystemService(AudioManager::class.java) ?: return
+        audioManager.addOnModeChangedListener(mainExecutor, listener)
+        stopListeningForCalls = { audioManager.removeOnModeChangedListener(listener) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -298,6 +315,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
      */
     override fun onDestroy() {
         lockScreenReceiver?.let { unregisterReceiver(it) }
+        stopListeningForCalls?.invoke()
         if (attached && contentView.visibility != View.GONE) {
             kotlin.runCatching { windowManager.removeView(contentView) }
         }
