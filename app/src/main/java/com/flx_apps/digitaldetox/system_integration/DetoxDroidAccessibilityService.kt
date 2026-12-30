@@ -635,15 +635,26 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         DisableAppsFeature.onWindowsChanged()
         // DetoxDroid's own screens included: the app before can send a last window event after they
         // came up, and its block screen would stay over them
-        val app = focusedApp() ?: return
+        val app = focusedApp()
+        val fillsScreen = focusedWindowCoversScreen()
+        if (app == null) {
+            // the system keeps some windows to itself, a permission question among them
+            if (focusedWindow() != null && !fillsScreen) judgeDialog()
+            return
+        }
         if (DisableAppsFeature.isLeaving(app)) {
             checkLockedAppInFront()
             return
         }
         val inFront = app == foregroundAppMonitor.currentPackage
+        foregroundAppMonitor.onFocused(app)
+        val hasPassedLauncher = foregroundAppMonitor.hasPassedLauncher
         if (inFront) foregroundAppMonitor.onAppStillFocused()
+        if (inFront && foregroundAppMonitor.isCurrentPartial && !fillsScreen) {
+            judgeDialog(app, hasPassedLauncher)
+        }
         val missed = if (inFront) {
-            foregroundAppMonitor.isCurrentPartial && focusedWindowCoversScreen()
+            foregroundAppMonitor.isCurrentPartial && fillsScreen
         } else {
             foregroundAppMonitor.mayPublishFocused(
                 app, SystemClock.uptimeMillis(), smallWindowApp
@@ -671,6 +682,20 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         } else if (foregroundAppMonitor.currentPackage == app) {
             redispatchForegroundApp()
         }
+    }
+
+    /**
+     * A window that does not fill the screen holds the focus, [app]'s or that of nobody known. An
+     * app that is still starting behind such a window is not in the list of windows; if the one
+     * before was left, the window speaks for itself.
+     */
+    private fun judgeDialog(
+        app: String? = null,
+        hasPassedLauncher: Boolean = foregroundAppMonitor.hasPassedLauncher,
+    ) {
+        val behind = appFillingScreen()
+        Timber.d("dialog of $app over $behind in front, launcher passed=$hasPassedLauncher")
+        GrayscaleAppsFeature.onDialogSettled(this, behind ?: app, behind != null || hasPassedLauncher)
     }
 
     /**
@@ -714,6 +739,13 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             else -> null
         }
     }.onFailure { Timber.w(it, "Could not look for the block screen") }.getOrNull()
+
+    /** The app whose window fills the screen, the topmost one, whatever lies over it. */
+    private fun appFillingScreen(): String? = kotlin.runCatching {
+        windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && coversScreen(it)
+        }?.root?.packageName?.toString()
+    }.onFailure { Timber.w(it, "Could not read the window behind the dialog") }.getOrNull()
 
     /**
      * The app whose window has the input focus, or null when no app's window has it (the

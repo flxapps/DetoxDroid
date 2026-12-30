@@ -371,6 +371,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         // an app that no group covers is only gray because of the brake, and gets the light
         // version of the blur
         val softened = braking && Rules.brakesAsOther(packageName)
+        if (shouldApplyEffects) grayApp = Rules.foreground?.app ?: packageName
         if (shouldApplyEffects != areEffectsActive) {
             // only touch the system settings and the window manager if the state should change
             isScreenFilterSoftened = softened
@@ -386,6 +387,28 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             // for; this catches what it missed
             reassertSystemFilter(context)
         }
+    }
+
+    /** The app the effects were last wanted for, while they are on. */
+    private var grayApp: String? = null
+
+    /**
+     * A window that does not fill the screen came to rest in front. [app] is the app that fills it,
+     * or else the one the window belongs to, null when neither is known, and [isElsewhere] whether
+     * it may be another than before. Such a window leaves the effects as they are, but one
+     * that was open over an app the user has come back to keeps that app from being announced, and
+     * the gray of the app before would stay for as long as the question goes unanswered.
+     */
+    fun onDialogSettled(context: Context, app: String?, isElsewhere: Boolean) {
+        if (!areEffectsActive || !ignoreNonFullScreenApps) return
+        if (!isElsewhere || app == grayApp) return
+        val staysGray = when (app) {
+            null -> EmergencyBrakeFeature.isBraking()
+            OwnPackage -> false
+            else -> EmergencyBrakeFeature.covers(this, app) ||
+                    Rules.grayDecision(app) == Rules.GrayDecision.Gray
+        }
+        if (!staysGray) setEffectsActive(context, false)
     }
 
     /**

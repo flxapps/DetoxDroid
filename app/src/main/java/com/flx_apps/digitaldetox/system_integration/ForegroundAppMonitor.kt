@@ -153,6 +153,18 @@ class ForegroundAppMonitor(
      */
     private var lastSignalAtMs = Long.MIN_VALUE / 2
 
+    /**
+     * Whether a launcher or the recent apps showed since an app last filled the screen or held the
+     * focus. A window that comes up after that need not lie over the same app.
+     */
+    var hasPassedLauncher = false
+        private set
+
+    /** A launcher holds the focus: the home screen, or the recent apps while the user chooses. */
+    fun onFocused(packageName: String) {
+        if (packageName in alwaysSettlingPackages) hasPassedLauncher = true
+    }
+
     /** @see ignoredPackages */
     fun ignorePackages(packageNames: Collection<String>) {
         ignoredPackages += packageNames
@@ -179,11 +191,13 @@ class ForegroundAppMonitor(
         lastSignalAtMs = Long.MIN_VALUE / 2
         pending = null
         replacedLauncher = null
+        hasPassedLauncher = false
     }
 
     /** The app in front holds the focus, so it was not left. */
     fun onAppStillFocused() {
         replacedLauncher = null
+        hasPassedLauncher = false
     }
 
     private fun onLauncherReplaced(launcher: String, nowMs: Long) {
@@ -196,8 +210,9 @@ class ForegroundAppMonitor(
      * clock to [settle].
      */
     fun onWindow(signal: WindowSignal, nowMs: Long): ForegroundDecision {
-        if (isTransient(signal)) return ForegroundDecision.Unchanged
         val alwaysSettles = signal.packageName in alwaysSettlingPackages
+        if (alwaysSettles || isRecentsWindow(signal.className)) hasPassedLauncher = true
+        if (isTransient(signal)) return ForegroundDecision.Unchanged
         val quietForMs = nowMs - lastSignalAtMs
         if (!alwaysSettles) lastSignalAtMs = nowMs
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
@@ -294,6 +309,9 @@ class ForegroundAppMonitor(
         replacedLauncher = null
         currentPackage = signal.packageName
         currentIsFullScreen = signal.isFullScreen
+        if (signal.isFullScreen && signal.packageName !in alwaysSettlingPackages) {
+            hasPassedLauncher = false
+        }
         lastSignalAtMs = nowMs
         return ForegroundDecision.Changed(signal.packageName, signal.isFullScreen)
     }
