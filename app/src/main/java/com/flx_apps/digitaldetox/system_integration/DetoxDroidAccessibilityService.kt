@@ -23,6 +23,7 @@ import android.provider.Settings
 import android.view.Display
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -120,6 +121,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
          */
         private const val FOCUS_CHECK_DELAY_MS = 400L
 
+        /** How often a small window is looked for while its app's budget counts. */
+        private const val SMALL_WINDOW_CHECK_MS = 2000L
+
         /** How long after an unlock or a service start the app in front is looked at once more. */
         private const val REEVALUATE_RETRY_MS = 500L
 
@@ -128,7 +132,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.WINDOWS_CHANGE_REMOVED or
                 AccessibilityEvent.WINDOWS_CHANGE_FOCUSED or
                 AccessibilityEvent.WINDOWS_CHANGE_ACTIVE or
-                AccessibilityEvent.WINDOWS_CHANGE_LAYER
+                AccessibilityEvent.WINDOWS_CHANGE_LAYER or
+                AccessibilityEvent.WINDOWS_CHANGE_PIP
 
         /**
          * The current instance of the [DetoxDroidAccessibilityService]. This is set in
@@ -187,6 +192,12 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
     /** Looks at the app holding the focus, see [checkLockedAppInFront]. */
     private val judgeFocusedApp = Runnable { judgeFocusedApp() }
+
+    /** Looks at the small window again for as long as there is one. */
+    private val judgePictureInPicture = Runnable {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
+        judgeFocusedApp()
+    }
 
     /**
      * The package that is currently in front ("" before the first window event). Features that
@@ -324,6 +335,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             // the lock screen on its way out, or a window that cannot be read yet: one more look
             mainHandler.postDelayed(reevaluateAgain, REEVALUATE_RETRY_MS)
         }
+        // a video in a small window is not the app in front
+        checkLockedAppInFront()
     }
 
     private val reevaluateAgain = Runnable { reevaluateForegroundApp() }
@@ -618,6 +631,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
     private fun judgeFocusedApp() {
         if (!watchesFocus() || !isScreenOn()) return
+        val smallWindowApp = judgePictureInPicture()
         DisableAppsFeature.onWindowsChanged()
         // DetoxDroid's own screens included: the app before can send a last window event after they
         // came up, and its block screen would stay over them
@@ -631,7 +645,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         val missed = if (inFront) {
             foregroundAppMonitor.isCurrentPartial && focusedWindowCoversScreen()
         } else {
-            foregroundAppMonitor.mayPublishFocused(app, SystemClock.uptimeMillis())
+            foregroundAppMonitor.mayPublishFocused(
+                app, SystemClock.uptimeMillis(), smallWindowApp
+            )
         }
         if (missed) {
             Timber.i("%s has the focus without a window event saying so", app)
@@ -655,6 +671,28 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         } else if (foregroundAppMonitor.currentPackage == app) {
             redispatchForegroundApp()
         }
+    }
+
+    /**
+     * Hands the app that plays on in a small window (picture-in-picture) to the budgets, and closes
+     * the window once the app is locked: no block screen can go over it, since it is not the app in
+     * front. The system offers screen readers a way to close such a window, and that is the one
+     * taken here. Returns the app in the small window.
+     */
+    private fun judgePictureInPicture(): String? {
+        mainHandler.removeCallbacks(judgePictureInPicture)
+        val root = kotlin.runCatching {
+            windows.firstOrNull { it.isInPictureInPictureMode }?.root
+        }.onFailure { Timber.w(it, "Could not read the small window") }.getOrNull()
+        val app = root?.packageName?.toString()
+        Rules.onPictureInPicture(app)
+        // a window that is swiped away can still be listed at its last event
+        if (root != null) mainHandler.postDelayed(judgePictureInPicture, SMALL_WINDOW_CHECK_MS)
+        if (app == null || app !in DisableAppsFeature.blockedApps()) return app
+        val closed = root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)
+        Timber.i("%s is locked, closing its small window: %b", app, closed)
+        if (closed) DisableAppsFeature.onSmallWindowClosed(this, app)
+        return app
     }
 
     /**
@@ -729,6 +767,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             info.eventTypes = info.eventTypes and windowsChanged.inv()
             info.flags = info.flags and interactiveWindows.inv()
             mainHandler.removeCallbacks(judgeFocusedApp)
+            mainHandler.removeCallbacks(judgePictureInPicture)
         }
         kotlin.runCatching { serviceInfo = info }
             .onFailure { Timber.w(it, "Could not update the window change events") }
@@ -911,6 +950,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * if the app had just come to the front, the usage statistics do not.
      */
     fun redispatchForegroundApp() {
+        if (watchesFocus() && isScreenOn()) judgePictureInPicture()
         val app = foregroundAppMonitor.currentPackage
         if (app.isEmpty()) return
         watchWebsites(app)
@@ -1065,6 +1105,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
         mainHandler.removeCallbacks(settleForegroundApp)
         mainHandler.removeCallbacks(judgeFocusedApp)
+        mainHandler.removeCallbacks(judgePictureInPicture)
         mainHandler.removeCallbacks(reevaluateAgain)
         websiteMonitor.reset()
         // pausing stops the budgets as well: nothing is in front of a service that is gone

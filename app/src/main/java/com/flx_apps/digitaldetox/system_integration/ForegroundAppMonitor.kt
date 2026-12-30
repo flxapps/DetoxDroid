@@ -257,12 +257,16 @@ class ForegroundAppMonitor(
      * by [publishNow]. Not what is dropped anyway, and not a launcher: the recent apps live in its
      * package and hold the focus while the user is choosing, which is no switch, and the way home
      * comes with a window event of its own, unless an app's last one has just taken its
-     * place ([replacedLauncher]). Not the share sheet's packages either, which the
-     * window events drop by class name, a name the list of windows does not give.
+     * place ([replacedLauncher]), or the app in front has shrunk to a small window
+     * ([smallWindowApp]) and so is not in front either way. Not the share sheet's packages either,
+     * which the window events drop by class name, a name the list of windows does not give.
      */
-    fun mayPublishFocused(packageName: String, nowMs: Long): Boolean =
+    fun mayPublishFocused(
+        packageName: String, nowMs: Long, smallWindowApp: String? = null
+    ): Boolean =
         !isTransient(readSignal(packageName, isFullScreen = true)) &&
-                (packageName !in alwaysSettlingPackages || packageName == replacedLauncher &&
+                (packageName !in alwaysSettlingPackages || smallWindowApp == currentPackage ||
+                        packageName == replacedLauncher &&
                         nowMs - launcherReplacedAtMs <= REPLACED_LAUNCHER_MS) &&
                 packageName !in CHOOSER_PACKAGES
 

@@ -520,6 +520,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
     }
 
+    /** The small window [app] was still playing in is closed because the app is locked. */
+    fun onSmallWindowClosed(context: Context, app: String) {
+        blockCounter.increment(app)
+        Toast.makeText(context, lockNotice(context, app), Toast.LENGTH_LONG).show()
+    }
+
     /**
      * Coming back to the phone counts as a new open, so every app has to be waited for again.
      */

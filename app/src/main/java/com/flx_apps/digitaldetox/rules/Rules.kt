@@ -93,6 +93,10 @@ object Rules {
     @Volatile
     private var current: Foreground? = null
 
+    /** The app that plays on in a small window over the one in front, see [onPictureInPicture]. */
+    @Volatile
+    private var pictureInPicture: String? = null
+
     private val ownPackage: String by lazy { DetoxDroidApplication.appContext.packageName }
 
     /** What the service last said was in front, or null before the first app switch. */
@@ -143,8 +147,24 @@ object Rules {
     fun onForeground(app: String, page: WebPage?): Foreground {
         val foreground = resolve(app, page)
         current = foreground
-        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        countBudgets()
         return foreground
+    }
+
+    /**
+     * [app] plays on in a small window over whatever is in front, or none does. Its groups' time
+     * runs as if it filled the screen; a group that covers both counts once.
+     */
+    fun onPictureInPicture(app: String?) {
+        if (app == null && pictureInPicture == null) return
+        pictureInPicture = app
+        countBudgets()
+    }
+
+    private fun countBudgets() {
+        val groups = current?.groups().orEmpty() +
+                pictureInPicture?.let { resolve(it, null).groups() }.orEmpty()
+        GroupBudgets.onForeground(groups.distinctBy { it.id }.filter(::countsThroughPause))
     }
 
     /**
@@ -163,8 +183,8 @@ object Rules {
 
     /** A pause began: the budgets it suspends stop, the ones it leaves alone go on. */
     fun onPauseChanged() {
-        val foreground = current ?: return
-        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        if (current == null && pictureInPicture == null) return
+        countBudgets()
     }
 
     /**
@@ -179,6 +199,7 @@ object Rules {
     /** Nothing is in front: the screen went off, DetoxDroid paused or stopped. */
     fun onNothingInFront() {
         current = null
+        pictureInPicture = null
         GroupBudgets.stopAll()
     }
 
