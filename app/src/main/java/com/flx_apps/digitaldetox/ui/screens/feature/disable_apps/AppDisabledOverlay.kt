@@ -24,6 +24,7 @@ import com.flx_apps.digitaldetox.ui.widgets.InterventionScreen
 import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.textLocale
+import com.flx_apps.digitaldetox.websites.Websites
 import java.time.LocalDateTime
 import java.time.format.TextStyle
 
@@ -33,12 +34,25 @@ class AppDisabledOverlayService : OverlayService(OverlayContent { AppDisabledOve
 
         /** Whether a block screen is on the screen and not on its way out. */
         val isUp: Boolean get() = current?.isUp == true
+
+        /**
+         * Whether the block screen is up but kept off the screen by the app under it. Null when
+         * there is none, or it cannot be told.
+         */
+        fun isHidden(): Boolean? = current?.takeIf { it.isUp }?.isHiddenByApp()
+
+        /** Closes a block screen that [isHidden], and the app with it, the way its button does. */
+        fun leaveHidden() {
+            current?.leaveUnseen()
+        }
     }
 
     override fun onCreate() {
         current = this
         super.onCreate()
     }
+
+    override fun onLeavingApp() = DisableAppsFeature.onLeavingApp(runningAppPackageName)
 
     override fun onOverlayGone(wasShown: Boolean) {
         if (current === this) current = null
@@ -146,6 +160,10 @@ private fun liftSentence(context: Context, at: LocalDateTime, now: LocalDateTime
         )
     }
 }
+
+/** Why [subject] is locked and until when, in a line for where no block screen can be shown. */
+internal fun lockNotice(context: Context, subject: String): String =
+    blockTexts(context, subject, Websites.isWebsite(subject)).second
 
 private fun lockedTexts(context: Context, overWebsite: Boolean): Pair<String, String> =
     context.getString(R.string.feature_disableApps_overlay_title_notNow) to context.getString(

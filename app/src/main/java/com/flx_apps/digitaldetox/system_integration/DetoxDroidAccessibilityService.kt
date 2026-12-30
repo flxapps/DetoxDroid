@@ -618,9 +618,14 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
     private fun judgeFocusedApp() {
         if (!watchesFocus() || !isScreenOn()) return
+        DisableAppsFeature.onWindowsChanged()
         // DetoxDroid's own screens included: the app before can send a last window event after they
         // came up, and its block screen would stay over them
         val app = focusedApp() ?: return
+        if (DisableAppsFeature.isLeaving(app)) {
+            checkLockedAppInFront()
+            return
+        }
         val inFront = app == foregroundAppMonitor.currentPackage
         if (inFront) foregroundAppMonitor.onAppStillFocused()
         val missed = if (inFront) {
@@ -653,6 +658,26 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * Whether [app] is on the screen without the window with [windowId], which belongs over it.
+     * Null when the app is not to be seen either: the list leaves out what is covered, so under
+     * the notification shade both are missing, and it is empty while windows are not watched. A
+     * dialog or panel of the app hides its own screen from the list too, and then holds the focus.
+     */
+    fun isKeptOffScreen(windowId: Int, app: String): Boolean? = kotlin.runCatching {
+        val shown = windows
+        when {
+            windowId < 0 -> null
+            shown.any { it.id == windowId } -> false
+            shown.any {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                        (it.isFocused || coversScreen(it)) &&
+                        it.root?.packageName?.toString() == app
+            } -> true
+            else -> null
+        }
+    }.onFailure { Timber.w(it, "Could not look for the block screen") }.getOrNull()
+
+    /**
      * The app whose window has the input focus, or null when no app's window has it (the
      * notification shade, the lock screen) or the windows cannot be read.
      */
@@ -668,18 +693,22 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
     }
 
-    /**
-     * Whether the focused app's window takes up the screen, give or take the system bars and a
-     * camera cutout. A dialog, a tall panel or a half of a split screen does not.
-     */
     private fun focusedWindowCoversScreen(): Boolean = kotlin.runCatching {
-        val bounds = Rect().also { focusedWindow()?.getBoundsInScreen(it) }
+        focusedWindow()?.let(::coversScreen)
+    }.onFailure { Timber.w(it, "Could not measure the focused window") }.getOrNull() ?: false
+
+    /**
+     * Whether [window] takes up the screen, give or take the system bars and a camera cutout. A
+     * dialog, a tall panel or a half of a split screen does not.
+     */
+    private fun coversScreen(window: AccessibilityWindowInfo): Boolean {
+        val bounds = Rect().also { window.getBoundsInScreen(it) }
         val screen = Point()
         @Suppress("DEPRECATION")
         getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
             .getRealSize(screen)
-        bounds.width().toLong() * bounds.height() >= screen.x.toLong() * screen.y * 85 / 100
-    }.onFailure { Timber.w(it, "Could not measure the focused window") }.getOrDefault(false)
+        return bounds.width().toLong() * bounds.height() >= screen.x.toLong() * screen.y * 85 / 100
+    }
 
     /**
      * Asks for window changes, and for the list of windows they come with, only while a group is

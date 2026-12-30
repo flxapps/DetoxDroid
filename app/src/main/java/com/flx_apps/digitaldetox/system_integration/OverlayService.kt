@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.os.Build
 import android.provider.Settings
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistry
@@ -43,6 +45,12 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
          * foreground to the overlay service via an intent.
          */
         const val EXTRA_RUNNING_APP_PACKAGE_NAME: String = "runningAppPackageName"
+
+        /** The first is for the system's own apps, the second for any app from Android 12 on. */
+        private val HIDES_OVERLAYS = listOf(
+            "android.permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS",
+            "android.permission.HIDE_OVERLAY_WINDOWS",
+        )
 
         /**
          * Starts the overlay service [intent] names, and says whether the system let it. From
@@ -72,11 +80,35 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
     /** Whether the overlay made it onto the screen at all. */
     private var attached = false
 
+    /** Whether the overlay has had a first frame, from when on it counts as missing if it is. */
+    private var drawn = false
+
     /** Set while the overlay is on the layer that covers the lock screen, see [overlayHost]. */
     private var lockScreenReceiver: BroadcastReceiver? = null
 
     /** Whether the overlay is on the screen and not on its way out. */
     val isUp: Boolean get() = !dismissed
+
+    /**
+     * Whether the app under the overlay keeps it off the screen: the app may do that, its own
+     * window is there, and the overlay over it is not, although it is ready. Null when that cannot
+     * be told yet, and while the phone is locked, where the overlay is meant to be out of sight.
+     */
+    protected fun isHiddenByApp(): Boolean? {
+        if (runningAppPackageName.isEmpty()) return null
+        if (!mayHideOverlays(runningAppPackageName)) return false
+        if (!drawn || getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) {
+            return null
+        }
+        val node = contentView.createAccessibilityNodeInfo() ?: return null
+        return DetoxDroidAccessibilityService.instance
+            ?.isKeptOffScreen(node.windowId, runningAppPackageName)
+    }
+
+    /** The system lets an app hide the windows of others only with one of two permissions. */
+    private fun mayHideOverlays(app: String): Boolean = HIDES_OVERLAYS.any {
+        packageManager.checkPermission(it, app) == PackageManager.PERMISSION_GRANTED
+    }
 
     /**
      * The package name of the app that was in the foreground when the overlay was requested, or
@@ -137,6 +169,7 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
         // feature was activated — degrade to not showing the overlay instead of crashing
         kotlin.runCatching { windowManager.addView(contentView, params) }.onSuccess {
             attached = true
+            contentView.doOnPreDraw { drawn = true }
             if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
                 stayOffLockScreen()
             }
@@ -228,8 +261,21 @@ abstract class OverlayService(private val overlayContent: OverlayContent) : Life
             return
         }
         DetoxDroidAccessibilityService.instance?.forgetForegroundPackage()
+        onLeavingApp()
         closeOverlay()
         if (forceStop) ForceStopUtil.tryForceStop(this, runningAppPackageName)
+    }
+
+    /** Called on the way home from the app under the overlay, see [leave]. */
+    protected open fun onLeavingApp() {}
+
+    /**
+     * [leave] for an overlay that the app under it keeps off the screen. It would come into sight
+     * over the home screen just to fade out there, so it goes unseen.
+     */
+    protected fun leaveUnseen() {
+        contentView.visibility = View.INVISIBLE
+        leave()
     }
 
     /**

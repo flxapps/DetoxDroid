@@ -7,11 +7,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.DataStorePropertyTransformer
@@ -35,6 +40,7 @@ import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.AppDisabledOver
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.DisableAppsFeatureSettingsSection
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningActivity
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningOverlayService
+import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.lockNotice
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.websites.Websites
 import timber.log.Timber
@@ -145,8 +151,33 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         stringSetPreferencesKey("${id}_hiddenApps"), emptySet()
     )
 
+    /** How long the block screen gets to turn up on the screen, and how often that is looked at. */
+    private const val HIDDEN_CHECK_MS = 300L
+    private const val HIDDEN_LOOKS = 2
+    private const val UNCLEAR_LOOKS = 10
+
     /** The subject the block screen was last put over, while it may still be up. */
     private var blockScreenOver: String? = null
+
+    /**
+     * How long the way home from a locked app takes at most. The app keeps the focus for a moment
+     * and can send a last window event, and a block screen for either would come up over the home
+     * screen.
+     */
+    private const val LEAVING_MS = 1500L
+
+    private var leavingApp: String? = null
+    private var leavingSinceMs = 0L
+
+    /** The block screen over [app] was closed, and the home screen is on its way. */
+    fun onLeavingApp(app: String) {
+        leavingApp = app
+        leavingSinceMs = SystemClock.elapsedRealtime()
+    }
+
+    /** Whether [app] is still on its way off the screen, see [LEAVING_MS]. */
+    fun isLeaving(app: String): Boolean = app == leavingApp &&
+            SystemClock.elapsedRealtime() - leavingSinceMs < LEAVING_MS
 
     /** Whether locks are enforced right now: DetoxDroid runs and the feature is neither off nor paused. */
     private fun isEnforcing(): Boolean = DetoxDroidAccessibilityService.instance != null &&
@@ -377,7 +408,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 LockHeadsUp.watch(packageName)
             }
 
-            is Rules.LockDecision.Locked -> enforceOn(context, packageName)
+            is Rules.LockDecision.Locked -> if (isLeaving(packageName)) {
+                // judged again until the way home is over, in case the app is there to stay
+                DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
+            } else {
+                enforceOn(context, packageName)
+            }
         }
     }
 
@@ -421,7 +457,67 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
         }
         // refused while the phone is not fully awake: out of the locked app all the same
-        if (!OverlayService.start(context, intent)) onBlockScreenGone(wasShown = false)
+        if (!OverlayService.start(context, intent)) {
+            onBlockScreenGone(wasShown = false)
+            return
+        }
+        lookForBlockScreen()
+    }
+
+    /** What lay over the locked app may be gone now, such as the notification shade. */
+    fun onWindowsChanged() {
+        if (blockScreenOver != null && !hiddenCheckPending) lookForBlockScreen()
+    }
+
+    private fun lookForBlockScreen() {
+        hiddenLooks = 0
+        unclearLooks = 0
+        lookAgain()
+    }
+
+    private fun lookAgain() {
+        mainHandler.removeCallbacks(hiddenCheck)
+        hiddenCheckPending = true
+        mainHandler.postDelayed(hiddenCheck, HIDDEN_CHECK_MS)
+    }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** How often in a row the block screen was not found on the screen, see [leaveIfHidden]. */
+    private var hiddenLooks = 0
+
+    /** How often it could not be told, which ends the looking until the windows change. */
+    private var unclearLooks = 0
+
+    private var hiddenCheckPending = false
+
+    private val hiddenCheck = Runnable { leaveIfHidden() }
+
+    /**
+     * An app can have the system keep every other app's window off its own screens. The Android
+     * settings do, and the block screen over them is there without being seen. Where it does not
+     * turn up, the lock leads home instead and says why in a toast.
+     */
+    private fun leaveIfHidden() {
+        hiddenCheckPending = false
+        val over = blockScreenOver ?: return
+        when (AppDisabledOverlayService.isHidden()) {
+            false -> return
+            null -> {
+                hiddenLooks = 0
+                if (++unclearLooks < UNCLEAR_LOOKS) lookAgain()
+                return
+            }
+            true -> if (++hiddenLooks < HIDDEN_LOOKS) {
+                lookAgain()
+                return
+            }
+        }
+        Timber.i("%s keeps the block screen off its own screen, going home", over)
+        val context = DetoxDroidApplication.appContext
+        val notice = lockNotice(context, over)
+        AppDisabledOverlayService.leaveHidden()
+        Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
     }
 
     /**
