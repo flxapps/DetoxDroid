@@ -668,7 +668,9 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
     )
     val tooltipBgColor = MaterialTheme.colorScheme.inverseSurface
 
-    var selectedIndex by remember { mutableIntStateOf(-1) }
+    // new numbers can have fewer categories or another order, so a selection ends with its own;
+    // the same key as the tap detection below, which holds on to this state
+    var selectedIndex by remember(categoryDistribution) { mutableIntStateOf(-1) }
 
     Canvas(
         modifier = Modifier
