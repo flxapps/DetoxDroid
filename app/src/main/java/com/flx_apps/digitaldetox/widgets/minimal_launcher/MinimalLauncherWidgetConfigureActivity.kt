@@ -231,15 +231,6 @@ private fun MinimalLauncherWidgetConfigureScreen(
         }
     }
 
-    fun moveSelected(packageName: String, delta: Int) {
-        val currentIndex = selectedIndexOf(packageName)
-        if (currentIndex == -1) return
-        val targetIndex = (currentIndex + delta).coerceIn(0, selectedApps.lastIndex)
-        if (targetIndex == currentIndex) return
-        val movedItem = selectedApps.removeAt(currentIndex)
-        selectedApps.add(targetIndex, movedItem)
-    }
-
     val selectedByPackage = selectedApps.associateBy { it.packageName }
     val appByPackage = appLoadState.apps.associateBy { it.packageName }
 
@@ -265,7 +256,7 @@ private fun MinimalLauncherWidgetConfigureScreen(
         return matchesSearch(appInfo)
     }
 
-    val selectedSectionItems = selectedApps.mapNotNull { selectedApp ->
+    fun shownSelectedApps(): List<SelectedAppWithInfo> = selectedApps.mapNotNull { selectedApp ->
         val appInfo = appByPackage[selectedApp.packageName] ?: return@mapNotNull null
         val displayLabel = selectedApp.customLabel?.ifBlank { null } ?: appInfo.appName
         if (!matchesSearch(appInfo, displayLabel)) {
@@ -273,6 +264,24 @@ private fun MinimalLauncherWidgetConfigureScreen(
         }
         SelectedAppWithInfo(selectedApp = selectedApp, appInfo = appInfo)
     }
+
+    // counts in rows on the screen: the selection also holds apps that are uninstalled or that the
+    // search hides. Those keep their places, only the two rows trade theirs, so a step back undoes a
+    // step. A drag keeps the callback it started with, so the rows are read anew each time.
+    fun moveSelected(packageName: String, delta: Int) {
+        val shownPackages = shownSelectedApps().map { it.selectedApp.packageName }
+        val currentRow = shownPackages.indexOf(packageName)
+        if (currentRow == -1) return
+        val targetRow = (currentRow + delta).coerceIn(0, shownPackages.lastIndex)
+        if (targetRow == currentRow) return
+        val currentIndex = selectedIndexOf(packageName)
+        val targetIndex = selectedIndexOf(shownPackages[targetRow])
+        val movedItem = selectedApps[currentIndex]
+        selectedApps[currentIndex] = selectedApps[targetIndex]
+        selectedApps[targetIndex] = movedItem
+    }
+
+    val selectedSectionItems = shownSelectedApps()
 
     val unselectedSectionItems = appLoadState.apps.filter { appInfo ->
         if (selectedByPackage.containsKey(appInfo.packageName)) return@filter false
