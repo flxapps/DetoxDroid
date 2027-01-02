@@ -45,9 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,7 +67,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
-import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.ui.screens.app_exceptions.AddWebsiteField
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
@@ -372,7 +368,6 @@ private fun WhatStep(viewModel: NewRuleGroupViewModel, listState: LazyListState)
 }
 
 /** How strict: the budget, the steps and the schedule, each a tap. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
     val context = LocalContext.current
@@ -410,28 +405,11 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
                 )
             }
             if (budgetMinutes > 0) {
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 14.dp)
-                ) {
-                    BudgetPeriod.entries.forEachIndexed { index, option ->
-                        SegmentedButton(
-                            selected = option == draft.period,
-                            onClick = { viewModel.setPeriod(option) },
-                            shape = SegmentedButtonDefaults.itemShape(index, BudgetPeriod.entries.size)
-                        ) {
-                            Text(
-                                stringResource(
-                                    id = when (option) {
-                                        BudgetPeriod.DAY -> R.string.ruleGroups_budget_period_day
-                                        BudgetPeriod.HOUR -> R.string.ruleGroups_budget_period_hour
-                                    }
-                                )
-                            )
-                        }
-                    }
-                }
+                BudgetPeriodSelector(
+                    period = draft.period,
+                    onPeriodSelected = { viewModel.setPeriod(it) },
+                    modifier = Modifier.padding(top = 14.dp)
+                )
             }
         }
         GroupCard(contentPadding = PaddingValues(vertical = 16.dp)) {

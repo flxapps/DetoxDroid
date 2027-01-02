@@ -28,7 +28,7 @@ import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings.ThemeMode
 
 /** What a segment needs next to its label: the icon, the gap after it, and its two borders. */
 @OptIn(ExperimentalMaterial3Api::class)
-private val SEGMENT_EXTRA_WIDTH = SegmentedButtonDefaults.IconSize + 8.dp + 2.dp
+internal val SEGMENT_EXTRA_WIDTH = SegmentedButtonDefaults.IconSize + 8.dp + 2.dp
 
 /**
  * Light, dark, or whatever the system says, as three segments in one row. A segment cuts off a

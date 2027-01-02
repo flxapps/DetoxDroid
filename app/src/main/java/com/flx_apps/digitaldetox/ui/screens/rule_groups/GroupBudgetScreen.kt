@@ -3,7 +3,10 @@ package com.flx_apps.digitaldetox.ui.screens.rule_groups
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,9 +48,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
@@ -58,9 +65,11 @@ import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsLocked
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.PasswordLockGate
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
+import com.flx_apps.digitaldetox.ui.screens.schedule.widestDayName
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.OptionChip
+import com.flx_apps.digitaldetox.ui.widgets.SEGMENT_EXTRA_WIDTH
 import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.toHrMinString
 import java.time.format.TextStyle
@@ -125,29 +134,14 @@ fun GroupBudgetScreen(
             ) {
                 SettingsLockBannerIfNeeded(featureId = groupId)
                 GroupCard {
-                    SingleChoiceSegmentedButtonRow(
+                    BudgetPeriodSelector(
+                        period = period,
+                        onPeriodSelected = viewModel::setPeriod,
+                        enabled = !locked,
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .align(Alignment.CenterHorizontally)
                             .padding(horizontal = 24.dp)
-                    ) {
-                        BudgetPeriod.entries.forEachIndexed { index, option ->
-                            SegmentedButton(
-                                selected = option == period,
-                                enabled = !locked,
-                                onClick = { viewModel.setPeriod(option) },
-                                shape = SegmentedButtonDefaults.itemShape(index, BudgetPeriod.entries.size)
-                            ) {
-                                Text(
-                                    stringResource(
-                                        id = when (option) {
-                                            BudgetPeriod.DAY -> R.string.ruleGroups_budget_period_day
-                                            BudgetPeriod.HOUR -> R.string.ruleGroups_budget_period_hour
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                    }
+                    )
                     if (period == BudgetPeriod.HOUR) {
                         HoursMenu(
                             hours = hours,
@@ -239,6 +233,61 @@ fun GroupBudgetScreen(
 }
 
 /**
+ * Per day or per hour, as two segments in one row. Where a label is too wide for its segment (large
+ * font, small screen), the options are chips that wrap instead.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BudgetPeriodSelector(
+    period: BudgetPeriod,
+    onPeriodSelected: (BudgetPeriod) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val options = BudgetPeriod.entries
+    val labels = options.map { option ->
+        stringResource(
+            id = when (option) {
+                BudgetPeriod.DAY -> R.string.ruleGroups_budget_period_day
+                BudgetPeriod.HOUR -> R.string.ruleGroups_budget_period_hour
+            }
+        )
+    }
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val widestLabel = with(LocalDensity.current) {
+        labels.maxOf { textMeasurer.measure(text = it, style = labelStyle, maxLines = 1).size.width }.toDp()
+    }
+    BoxWithConstraints(modifier = modifier) {
+        if ((widestLabel + SEGMENT_EXTRA_WIDTH) * options.size <= maxWidth) {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = option == period,
+                        enabled = enabled,
+                        onClick = { onPeriodSelected(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size)
+                    ) {
+                        Text(text = labels[index], maxLines = 1)
+                    }
+                }
+            }
+        } else {
+            ChipFlowRow {
+                options.forEachIndexed { index, option ->
+                    OptionChip(
+                        label = labels[index],
+                        selected = option == period,
+                        enabled = enabled,
+                        onClick = { onPeriodSelected(option) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * "every 3 hours" under the hour, with a menu of [BudgetWindow.HOURS]: how long one window of an
  * hourly budget lasts. Most hourly budgets keep the full hour, so it stays a line of text.
  */
@@ -282,12 +331,17 @@ private fun LastDaysCard(days: List<DayUsage>?, budgetMinutes: Int, period: Budg
     val barColor = colors.outlineVariant
     val lineColor = colors.primary
     GroupCard {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        // the average moves below the title where both don't fit beside each other
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text(
                 text = stringResource(id = R.string.ruleGroups_budget_lastDays),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.padding(end = 12.dp)
             )
             Text(
                 text = stringResource(
@@ -328,17 +382,27 @@ private fun LastDaysCard(days: List<DayUsage>?, budgetMinutes: Int, period: Budg
                 }
             }
         }
-        Row(modifier = Modifier
+        val dayStyle = MaterialTheme.typography.labelSmall
+        val widestShortName = widestDayName(TextStyle.SHORT, locale, dayStyle)
+        BoxWithConstraints(modifier = Modifier
             .fillMaxWidth()
             .padding(top = 6.dp)) {
-            days.forEach { day ->
-                Text(
-                    text = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
+            // the letters where a large font would break the names into two lines or join them up
+            val nameStyle =
+                if ((widestShortName + 4.dp) * days.size <= maxWidth) TextStyle.SHORT else TextStyle.NARROW
+            Row(modifier = Modifier.fillMaxWidth()) {
+                days.forEach { day ->
+                    val fullName = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+                    Text(
+                        text = day.date.dayOfWeek.getDisplayName(nameStyle, locale),
+                        style = dayStyle,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = fullName }
+                    )
+                }
             }
         }
         if (period == BudgetPeriod.DAY && budgetMs > 0L && days.any { it.ms > 0L }) {
