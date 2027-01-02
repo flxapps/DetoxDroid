@@ -626,7 +626,7 @@ private fun OverlapNote(group: RuleGroup) {
     val context = LocalContext.current
     val overlaps = remember(group, RuleGroups.changes.collectAsState().value) {
         if (!group.canHoldBackApps) return@remember emptyList()
-        val apps = Websites.appsOf(group.appExceptions)
+        val apps = Websites.appsOf(group.appExceptions).filter { GroupTexts.isInstalled(context, it) }
         RuleGroups.enabled().filter { it.id != group.id }.mapNotNull { other ->
             val shared = apps.filter { other.appliesTo(it) }.map { context.appLabel(it) }.sorted()
             if (shared.isEmpty()) null else other to shared

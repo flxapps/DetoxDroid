@@ -80,7 +80,7 @@ object GroupTexts {
      * everything-but counts as many
      */
     fun scope(context: Context, list: SupportsAppExceptionsFeature): Pair<String, Int>? {
-        val apps = Websites.appsOf(list.appExceptions).filter { context.isInstalled(it) }
+        val apps = Websites.appsOf(list.appExceptions).filter { isInstalled(context, it) }
         val websites = Websites.websitesOf(list.appExceptions)
         val appNames = apps.map { context.appLabel(it) }.sortedBy { it.lowercase(Locale.getDefault()) }
         val allApps = list.appExceptionListType == AppExceptionListType.NOT_LIST
@@ -269,7 +269,7 @@ object GroupTexts {
      * Whether [packageName] is still installed; the lists outlive the apps they name. An app the
      * lock hides counts as installed, though the system only finds it with the flag.
      */
-    private fun Context.isInstalled(packageName: String): Boolean = runCatching {
-        packageManager.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+    fun isInstalled(context: Context, packageName: String): Boolean = runCatching {
+        context.packageManager.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
     }.isSuccess
 }
