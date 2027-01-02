@@ -189,7 +189,11 @@ fun InstalledAppsList(
         }
         when (listTab) {
             AppListTab.APPS -> {
-                item(key = "appListType") { AppsListTypeCard(settingsLocked = settingsLocked) }
+                // until the apps are in, nobody knows how many are selected, and the card needs that
+                // to ask before a switch of the type turns the selection into its opposite
+                if (appExceptions != null) {
+                    item(key = "appListType") { AppsListTypeCard(settingsLocked = settingsLocked) }
+                }
                 appSections(appExceptions, settingsLocked, websitesInBrowsers)
             }
 

@@ -409,9 +409,11 @@ class AppExceptionsViewModel @Inject constructor(
         val websites = Websites.websitesOf(appExceptionsFeature.appExceptions)
         _selectedWebsiteCount.value = websites.size
         _selectedCollectionCount.value = websites.count { Websites.collectionOf(it) != null }
-        _selectedAppCount.value =
-            if (this::_appExceptionItems.isInitialized) _appExceptionItems.count { it.isException }
-            else 0
+        // left alone until the apps are in: this also runs next to the loading, and a 0 from before
+        // must not land on top of the real count
+        if (this::_appExceptionItems.isInitialized) {
+            _selectedAppCount.value = _appExceptionItems.count { it.isException }
+        }
         _browsersCoveredAsApps.value = _browsers.value?.readable.orEmpty()
             .filter { appExceptionsFeature.appliesTo(it.packageName) }
             .map { it.label }
