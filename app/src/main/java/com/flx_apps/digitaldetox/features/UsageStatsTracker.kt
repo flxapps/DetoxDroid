@@ -55,6 +55,12 @@ object UsageStatsTracker {
      */
     val websiteTimeRecorder = ForegroundTimeRecorder()
 
+    /**
+     * Time the screen was gray, keyed by the app it was gray for. Measured apart from the groups'
+     * budgets: a group can be gray without one, and a budget can start over several times a day.
+     */
+    val grayscaleTimeRecorder = ForegroundTimeRecorder()
+
     /** Weights scroll events by their in-app relative scroll distance (see the class docs). */
     private val scrollCalibrator = ScrollDeltaCalibrator()
 
@@ -125,6 +131,12 @@ object UsageStatsTracker {
     fun onWebsite(site: String?) {
         if (site == null) websiteTimeRecorder.closeSession()
         else websiteTimeRecorder.onForegroundApp(site)
+    }
+
+    /** Registers that the screen is gray for [app], or in color (null). */
+    fun onGrayscale(app: String?) {
+        if (app == null) grayscaleTimeRecorder.closeSession()
+        else grayscaleTimeRecorder.onForegroundApp(app)
     }
 
     /**

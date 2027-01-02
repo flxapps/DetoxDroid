@@ -26,8 +26,6 @@ import com.flx_apps.digitaldetox.feature_types.NeedsWriteSecureSettingsPermissio
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature.onAppOpened
-import com.flx_apps.digitaldetox.rules.GroupBudgets
-import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.ScreenFilterOverlay
@@ -99,9 +97,24 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /**
      * Represents, whether the feature's effects (system grayscale and/or the screen filter) are
      * currently applied. We use this variable in order to avoid unnecessary calls to the system
-     * settings and to the window manager.
+     * settings and to the window manager. The time in grayscale runs while it is set, see
+     * [trackGrayscaleTime].
      */
     private var areEffectsActive: Boolean = false
+        set(value) {
+            field = value
+            trackGrayscaleTime()
+        }
+
+    /**
+     * Tells the usage statistics which app the screen is gray for. With every effect switched off
+     * or out of reach [areEffectsActive] is set all the same, but the screen stays in color and no
+     * time may run.
+     */
+    private fun trackGrayscaleTime() {
+        val isGray = areEffectsActive && hasPermissions(DetoxDroidApplication.appContext)
+        UsageStatsTracker.onGrayscale(if (isGray) grayApp else null)
+    }
 
     /**
      * Whether *we* currently hold the system color filter in grayscale. Tracked apart from
@@ -258,12 +271,9 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         booleanPreferencesKey("${id}_ignoreNonFullScreenApps"), true
     )
 
-    /**
-     * Time spent past a gray threshold in the current window, for the usage statistics. Groups
-     * can overlap, so the largest of them stands for all rather than their sum.
-     */
+    /** How long the screen was gray today, for the usage statistics. */
     fun currentGrayscaleTimeMs(): Long =
-        RuleGroups.enabled().filter { it.grays }.maxOfOrNull { GroupBudgets.grayMs(it) } ?: 0L
+        UsageStatsTracker.grayscaleTimeRecorder.snapshot().values.sumOf { it.foregroundMs }
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -378,6 +388,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             setEffectsActive(context, shouldApplyEffects)
             areEffectsActive = shouldApplyEffects
         } else {
+            if (areEffectsActive) trackGrayscaleTime()
             if (areEffectsActive && softened != isScreenFilterSoftened) {
                 // gray stays, only the filter changes strength between a listed app and the rest
                 isScreenFilterSoftened = softened

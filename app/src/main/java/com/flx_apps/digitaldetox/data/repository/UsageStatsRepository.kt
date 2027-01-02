@@ -15,7 +15,6 @@ import com.flx_apps.digitaldetox.data.SelfMeasuredAppUsage
 import com.flx_apps.digitaldetox.data.SelfMeasuredAppUsageDao
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
-import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
 import com.flx_apps.digitaldetox.util.DailyAppCounter
@@ -161,9 +160,9 @@ class UsageStatsRepository @Inject constructor(
             )
         )
 
-        snapshotGrayscaleToday()
         finishDayBefore(today)
-    }.also { snapshotSelfMeasuredToday() }.also { snapshotWebsitesToday() }
+    }.also { snapshotGrayscaleToday() }.also { snapshotSelfMeasuredToday() }
+        .also { snapshotWebsitesToday() }
 
     /**
      * Completes the rows of the day before [today] from the event log, once, when the day has
@@ -216,14 +215,27 @@ class UsageStatsRepository @Inject constructor(
         )
     }
 
-    private suspend fun snapshotGrayscaleToday() {
+    /**
+     * Writes today's time in grayscale to its own table, the way [snapshotSelfMeasuredToday] does
+     * for apps: the day before is completed first, and nothing is written for today before the
+     * persisted value is folded in.
+     */
+    private suspend fun snapshotGrayscaleToday() = snapshotMutex.withLock {
         val today = LocalDate.now()
-        val liveGrayscaleMs = GrayscaleAppsFeature.currentGrayscaleTimeMs()
-        val existingMs = grayscaleDao.getForDate(today) ?: 0L
-        val mergedMs = maxOf(liveGrayscaleMs, existingMs)
+        val recorder = UsageStatsTracker.grayscaleTimeRecorder
+        recorder.takeFinishedDay(today)?.let { (day, times) -> saveGrayscaleTime(day, times) }
+        if (!recorder.isComplete(today)) return@withLock
+        saveGrayscaleTime(today, recorder.snapshot(today))
+    }
+
+    private suspend fun saveGrayscaleTime(
+        day: LocalDate, times: Map<String, ForegroundTimeRecorder.AppTime>
+    ) {
+        val liveMs = times.values.sumOf { it.foregroundMs }
+        val mergedMs = maxOf(liveMs, grayscaleDao.getForDate(day) ?: 0L)
         // don't litter the table with all-zero rows on days without grayscale usage
         if (mergedMs == 0L) return
-        grayscaleDao.upsert(DailyGrayscaleStats(date = today, grayscaleTimeMs = mergedMs))
+        grayscaleDao.upsert(DailyGrayscaleStats(date = day, grayscaleTimeMs = mergedMs))
     }
 
     /**
@@ -301,7 +313,8 @@ class UsageStatsRepository @Inject constructor(
             )
         }
         dao.upsertAll(rows)
-    }.also { snapshotSelfMeasuredToday() }.also { snapshotWebsitesToday() }
+    }.also { snapshotGrayscaleToday() }.also { snapshotSelfMeasuredToday() }
+        .also { snapshotWebsitesToday() }
 
     /**
      * Completes the rows of the day the live counters counted before they moved on to a new one,
@@ -603,6 +616,11 @@ class UsageStatsRepository @Inject constructor(
             websiteDao.getForDate(today).associate {
                 it.site to ForegroundTimeRecorder.AppTime(it.timeMs, it.visitCount)
             },
+            today = today
+        )
+        // the table holds the day's sum and not the apps, so it goes in under a name of its own
+        UsageStatsTracker.grayscaleTimeRecorder.restore(
+            mapOf("" to ForegroundTimeRecorder.AppTime(grayscaleDao.getForDate(today) ?: 0L, 0)),
             today = today
         )
     }

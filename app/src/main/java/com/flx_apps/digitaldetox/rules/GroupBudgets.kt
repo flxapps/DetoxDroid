@@ -105,16 +105,6 @@ object GroupBudgets {
         group.grays && (group.graysFromStart || usedMs(group, nowMs) >= group.grayAfterMs)
 
     /**
-     * The time spent past the gray threshold in the current window, for the usage statistics'
-     * "in grayscale". 0 for a group that does not turn gray.
-     */
-    fun grayMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long = when {
-        !group.grays -> 0L
-        group.graysFromStart -> usedMs(group, nowMs)
-        else -> (usedMs(group, nowMs) - group.grayAfterMs).coerceAtLeast(0L)
-    }
-
-    /**
      * The groups whose app or website is in front changed. Sessions start for the ones that now
      * cover it and end for the ones that no longer do; then the next threshold is armed.
      */
