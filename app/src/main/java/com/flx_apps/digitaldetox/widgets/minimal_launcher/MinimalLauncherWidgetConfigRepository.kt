@@ -1,17 +1,20 @@
 package com.flx_apps.digitaldetox.widgets.minimal_launcher
 
+import android.os.Parcelable
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.parcelize.Parcelize
 import org.json.JSONArray
 import org.json.JSONObject
 
+@Parcelize
 data class WidgetSelectedApp(
     val packageName: String,
     val customLabel: String? = null,
-)
+) : Parcelable
 
 object MinimalLauncherWidgetConfigRepository {
     private const val SELECTED_APPS_PREFIX = "minimal_launcher_widget_selected_apps_"

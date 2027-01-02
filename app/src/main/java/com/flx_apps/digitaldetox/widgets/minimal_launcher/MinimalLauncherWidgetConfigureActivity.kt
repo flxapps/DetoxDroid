@@ -50,8 +50,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +103,16 @@ private data class SelectedAppWithInfo(
     val selectedApp: WidgetSelectedApp,
     val appInfo: LaunchableAppInfo,
 )
+
+/**
+ * Keeps the selection when the activity is recreated. Not a `listSaver`: that one saves nothing for
+ * an empty list, and a selection that was cleared would come back.
+ */
+private val SelectedAppsSaver =
+    Saver<SnapshotStateList<WidgetSelectedApp>, ArrayList<WidgetSelectedApp>>(
+        save = { ArrayList(it) },
+        restore = { it.toMutableStateList() },
+    )
 
 /** Two cells square, the size the widget is placed at. */
 private val PREVIEW_SIZE_UNKNOWN = SizeF(180f, 180f)
@@ -177,7 +190,7 @@ private fun MinimalLauncherWidgetConfigureScreen(
         )
     }
 
-    val selectedApps = remember(initiallySelectedApps) {
+    val selectedApps = rememberSaveable(initiallySelectedApps, saver = SelectedAppsSaver) {
         mutableStateListOf<WidgetSelectedApp>().apply { addAll(initiallySelectedApps) }
     }
 
@@ -189,8 +202,8 @@ private fun MinimalLauncherWidgetConfigureScreen(
     var renameTargetPackage by rememberSaveable { mutableStateOf<String?>(null) }
     var renameText by rememberSaveable { mutableStateOf("") }
 
-    var style by remember(initialStyle) { mutableStateOf(initialStyle) }
-    var parts by remember(initialParts) { mutableStateOf(initialParts) }
+    var style by rememberSaveable(initialStyle) { mutableStateOf(initialStyle) }
+    var parts by rememberSaveable(initialParts) { mutableStateOf(initialParts) }
     var showStyleScreen by rememberSaveable { mutableStateOf(false) }
 
     val availableCategories = remember(appLoadState.apps) {
