@@ -492,7 +492,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
      */
     override fun onBrakeChanged(context: Context) {
         if (EmergencyBrakeFeature.covers(this)) return
-        cooldowns.endNoLaterThan(System.currentTimeMillis() + cooldownTime)
+        cooldowns.endNoLaterThan(SystemClock.elapsedRealtime() + cooldownTime)
     }
 
     /**
@@ -598,7 +598,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         if (now - (lastBreakScreenMs[packageName] ?: 0L) < COOLDOWN_SCREEN_THROTTLE_MS) return
 
         val remainingMinutes =
-            ((cooldown.endsAtMs - System.currentTimeMillis() + 59_999) / 60_000).coerceAtLeast(1)
+            ((cooldown.endsAtMs - now + 59_999) / 60_000).coerceAtLeast(1)
         val text = context.getString(
             if (cooldown.wholeApp) {
                 R.string.feature_doomScrolling_cooldown_context_app
