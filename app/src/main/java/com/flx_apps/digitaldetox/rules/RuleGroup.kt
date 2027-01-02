@@ -1,8 +1,10 @@
 package com.flx_apps.digitaldetox.rules
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.DataStorePropertyTransformer
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
@@ -24,7 +26,7 @@ enum class BudgetPeriod {
     /** From the moment the group's window opens, or from midnight without a schedule. */
     DAY,
 
-    /** From every full hour. */
+    /** From every full hour, or every few hours, see [RuleGroup.budgetHours]. */
     HOUR
 }
 
@@ -118,6 +120,9 @@ class RuleGroup internal constructor(val id: GroupId) :
         )
     )
 
+    /** With [BudgetPeriod.HOUR], how many hours a window lasts, one of [BudgetWindow.HOURS]. */
+    var budgetHours: Int by DataStoreProperty(intPreferencesKey("${id}_budgetHours"), 1)
+
     /** How long each open of a listed app waits before it goes through, 0 for no wait. */
     var waitBeforeOpeningMs: Long by DataStoreProperty(longPreferencesKey("${id}_waitMs"), 0L)
 
@@ -152,6 +157,20 @@ class RuleGroup internal constructor(val id: GroupId) :
         set(value) {
             brakeModePicked = value.name
         }
+
+    /**
+     * Whether apps installed from now on join the group by themselves, see [NewApps]. Only a
+     * group of selected apps has a use for it, every other one covers a new app anyway.
+     */
+    var addsNewApps: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_addsNewApps"), false)
+
+    /**
+     * The user apps [NewApps] has shown this group, by package: one outside of them is new to it.
+     * Empty until the group has seen the apps of this phone.
+     */
+    var knownApps: Set<String> by DataStoreProperty(
+        stringSetPreferencesKey("${id}_knownApps"), emptySet()
+    )
 
     val hasBudget: Boolean get() = budgetMs > 0L
 
@@ -205,6 +224,28 @@ class RuleGroup internal constructor(val id: GroupId) :
     fun usesFeature(feature: Feature): Boolean = steps.any { it.feature == feature }
 
     /**
+     * Writes this group's rule into [other]: the apps and websites, the times, the budget, the
+     * steps and whether it is on. The name and the time used so far stay [other]'s own.
+     */
+    internal fun copyRuleTo(other: RuleGroup) {
+        other.appExceptions = appExceptions
+        other.appExceptionListType = appExceptionListType
+        other.websiteListType = websiteListType
+        other.scheduleRules = scheduleRules
+        other.isEnabled = isEnabled
+        other.budgetMs = budgetMs
+        other.budgetPeriod = budgetPeriod
+        other.budgetHours = budgetHours
+        other.waitBeforeOpeningMs = waitBeforeOpeningMs
+        other.grayAfterMs = grayAfterMs
+        other.scrollBreakAfterMs = scrollBreakAfterMs
+        other.locks = locks
+        other.brakeModePicked = brakeModePicked
+        other.addsNewApps = addsNewApps
+        other.knownApps = knownApps
+    }
+
+    /**
      * Whether the group counts right now: switched on and inside its schedule. What a running
      * brake does on top is up to [brakeMode].
      */
@@ -213,9 +254,15 @@ class RuleGroup internal constructor(val id: GroupId) :
 
     /**
      * Puts the fields back into the shape the rest of the app relies on: a gray threshold is a
-     * point inside the budget, and without a budget gray means from the start.
+     * point inside the budget, without a budget gray means from the start, and only a group of
+     * selected apps takes in new ones.
      */
     fun normalize() {
+        if (addsNewApps && !canHoldBackApps) {
+            // under "all apps except" a new app would join the ones the group spares
+            addsNewApps = false
+            knownApps = emptySet()
+        }
         if (budgetMs <= 0L && budgetMs != NO_BUDGET) budgetMs = NO_BUDGET
         if (grayAfterMs > 0L) {
             val grayAfter = if (hasBudget) grayAfterMs.coerceAtMost(budgetMs) else 0L
@@ -223,5 +270,6 @@ class RuleGroup internal constructor(val id: GroupId) :
             if (grayAfter != grayAfterMs) grayAfterMs = grayAfter
         }
         if (waitBeforeOpeningMs < 0L) waitBeforeOpeningMs = 0L
+        if (budgetHours !in BudgetWindow.HOURS) budgetHours = 1
     }
 }

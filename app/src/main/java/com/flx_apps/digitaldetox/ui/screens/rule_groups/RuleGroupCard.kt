@@ -5,11 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,13 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
@@ -82,7 +88,7 @@ fun RuleGroupsSection(navViewModel: NavViewModel = NavViewModel.navViewModel()) 
                     .weight(1f)
                     .padding(start = 4.dp)
             )
-            TextButton(onClick = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) }) {
+            TextButton(onClick = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup()) }) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
@@ -93,7 +99,7 @@ fun RuleGroupsSection(navViewModel: NavViewModel = NavViewModel.navViewModel()) 
             }
         }
         if (groups.isEmpty()) {
-            EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) })
+            EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup()) })
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 groups.forEach { group ->
@@ -153,26 +159,38 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
     val scheduleText = remember(group.scheduleRules) {
         GroupTexts.scheduleShort(context, group.scheduleRules)
     }
+    // a group that is off fades its bar and icons; the text keeps its contrast, and the status
+    // chip says "Off"
+    val graphicsAlpha = if (group.isEnabled) 1f else 0.5f
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (group.isEnabled) 1f else 0.6f)
             .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // the status goes below the name where both do not fit next to each other
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(
                     text = GroupTexts.name(context, group),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    color = if (group.isEnabled) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .align(Alignment.CenterVertically)
                 )
-                StatusChip(status)
+                StatusChip(status, modifier = Modifier.align(Alignment.CenterVertically))
             }
             Text(
                 text = scopeText,
@@ -183,36 +201,67 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
             )
             val usedMs = if (group.hasBudget) remember(group, now) { GroupBudgets.usedMs(group) } else 0L
             if (group.hasBudget) {
-                BudgetBar(fraction = (usedMs.toFloat() / group.budgetMs).coerceIn(0f, 1f))
-            }
-            // what the group does, the budget line and when it counts, on one line: the budget
-            // keeps its words, the schedule takes what is left and wraps once before it is cut
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                StepIcons(group = group)
-                if (group.hasBudget) {
-                    Text(
-                        text = stringResource(
-                            id = R.string.ruleGroups_card_usedOf,
-                            GroupTexts.duration(context, usedMs.coerceAtMost(group.budgetMs)),
-                            GroupTexts.duration(context, group.budgetMs)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
-                Text(
-                    text = scheduleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
+                BudgetBar(
+                    fraction = (usedMs.toFloat() / group.budgetMs).coerceIn(0f, 1f),
+                    modifier = Modifier.alpha(graphicsAlpha)
                 )
+            }
+            // what the group does, the budget line and when it counts, on one line: the schedule
+            // takes what the budget leaves, and goes below where it would need more than two lines
+            // there or its longest word does not fit
+            val textMeasurer = rememberTextMeasurer()
+            val scheduleStyle = MaterialTheme.typography.bodySmall
+            Layout(
+                content = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StepIcons(group = group, modifier = Modifier.alpha(graphicsAlpha))
+                        if (group.hasBudget) {
+                            Text(
+                                text = stringResource(
+                                    id = R.string.ruleGroups_card_usedOf,
+                                    GroupTexts.duration(context, usedMs.coerceAtMost(group.budgetMs)),
+                                    GroupTexts.duration(context, group.budgetMs)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = scheduleText,
+                        style = scheduleStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { (budgetMeasurable, scheduleMeasurable), constraints ->
+                val width = constraints.maxWidth
+                val budget = budgetMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val widthBeside = (width - budget.width - 12.dp.roundToPx()).coerceAtLeast(0)
+                val fitsBeside =
+                    scheduleMeasurable.minIntrinsicWidth(Constraints.Infinity) <= widthBeside &&
+                        textMeasurer.measure(
+                            text = scheduleText,
+                            style = scheduleStyle,
+                            constraints = Constraints.fixedWidth(widthBeside)
+                        ).lineCount <= 2
+                val schedule = scheduleMeasurable.measure(
+                    Constraints.fixedWidth(if (fitsBeside) widthBeside else width)
+                )
+                if (fitsBeside) {
+                    val height = maxOf(budget.height, schedule.height)
+                    layout(width, height) {
+                        budget.placeRelative(0, (height - budget.height) / 2)
+                        schedule.placeRelative(width - widthBeside, (height - schedule.height) / 2)
+                    }
+                } else {
+                    layout(width, budget.height + schedule.height) {
+                        budget.placeRelative(0, 0)
+                        schedule.placeRelative(0, budget.height)
+                    }
+                }
             }
         }
     }
@@ -223,7 +272,7 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
  * cannot reach the group's apps (a group of all apps but a few) is left out, as it does nothing.
  */
 @Composable
-private fun StepIcons(group: RuleGroup) {
+private fun StepIcons(group: RuleGroup, modifier: Modifier = Modifier) {
     val steps = remember(group.steps, group.canHoldBackApps) {
         group.steps.filter { it != Step.LOCK && it != Step.WAIT || group.canHoldBackApps }
     }
@@ -231,7 +280,7 @@ private fun StepIcons(group: RuleGroup) {
     val description = GroupTexts.joinNatural(steps.map { stringResource(id = it.titleRes) })
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.clearAndSetSemantics { contentDescription = description }
+        modifier = modifier.clearAndSetSemantics { contentDescription = description }
     ) {
         steps.forEach { step ->
             Icon(
@@ -245,10 +294,11 @@ private fun StepIcons(group: RuleGroup) {
 }
 
 @Composable
-private fun StatusChip(status: GroupStatus) {
+private fun StatusChip(status: GroupStatus, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val tone = status.colorRes?.let { brandTone(it) }
     Surface(
+        modifier = modifier,
         shape = CircleShape,
         color = when {
             tone != null -> tone.container
@@ -325,13 +375,12 @@ private fun SmallChip(text: String, icon: androidx.compose.ui.graphics.vector.Im
         shape = RoundedCornerShape(9.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.height(30.dp)
+        // a floor, not a fixed height: at large font sizes the label needs more
+        modifier = Modifier.heightIn(min = 30.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 9.dp)
+            modifier = Modifier.padding(horizontal = 9.dp)
         ) {
             icon?.let {
                 Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(13.dp))

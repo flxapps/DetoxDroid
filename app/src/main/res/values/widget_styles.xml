@@ -39,6 +39,21 @@
          dark mode (values-night) -->
     <style name="WidgetTheme.System" parent="WidgetTheme.Light" />
 
+    <style name="WidgetMinimalLauncher" />
+
+    <!-- a line of widget_minimal_launcher_item, as the widget picker shows it -->
+    <style name="WidgetMinimalLauncher.PreviewLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/widgetOnSurface</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+
     <style name="WidgetToday" />
 
     <style name="WidgetToday.Root">

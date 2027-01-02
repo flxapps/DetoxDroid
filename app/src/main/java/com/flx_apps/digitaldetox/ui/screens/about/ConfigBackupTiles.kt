@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,9 +74,12 @@ fun ConfigBackupTiles() {
     // a file from before the brake would put looser settings back over it
     val braking = remember(brakeToken) { EmergencyBrakeFeature.isBraking() }
     val restoreLocked = remember(commitmentPasswordToken, braking) {
-        braking || FeaturesProvider.featureList.any {
-            CommitmentPasswordFeature.isFeatureLocked(it.id)
-        }
+        isRestoreLocked()
+    }
+    // the lock can fall while the picker or the preview is open; dropped rather than only hidden,
+    // or the preview would come back by itself once the lock is gone
+    LaunchedEffect(restoreLocked, preview) {
+        if (restoreLocked) preview = null
     }
     val exportFailed = stringResource(id = R.string.about_backup_export_failed)
     val exportSaved = stringResource(id = R.string.about_backup_export_saved)
@@ -155,12 +159,17 @@ fun ConfigBackupTiles() {
         onClick = { importLauncher.launch(arrayOf(ConfigBackup.MIME_TYPE, "text/plain", "*/*")) }
     )
 
-    preview?.let { pending ->
+    preview?.takeIf { !restoreLocked }?.let { pending ->
         var restoring by remember(pending) { mutableStateOf(false) }
         RestorePreviewDialog(
             preview = pending,
             restoring = restoring,
             onConfirm = {
+                // asked again, as a tap can get in before the screen has caught up with the lock
+                if (isRestoreLocked()) {
+                    preview = null
+                    return@RestorePreviewDialog
+                }
                 restoring = true
                 scope.launch {
                     val written = withContext(Dispatchers.IO) {
@@ -181,6 +190,12 @@ fun ConfigBackupTiles() {
         )
     }
 }
+
+/** Whether a running brake or the commitment password keeps a settings file from being restored. */
+private fun isRestoreLocked(): Boolean =
+    EmergencyBrakeFeature.isBraking() || FeaturesProvider.featureList.any {
+        CommitmentPasswordFeature.isFeatureLocked(it.id)
+    }
 
 /** The name the user gave the file in the picker, so the confirmation can repeat it. */
 private fun displayName(context: Context, uri: Uri): String? = runCatching {

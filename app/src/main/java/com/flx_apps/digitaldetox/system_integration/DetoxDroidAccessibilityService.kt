@@ -3,20 +3,30 @@ package com.flx_apps.digitaldetox.system_integration
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Notification
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
+import android.graphics.Point
+import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Browser
+import android.provider.Settings
+import android.view.Display
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.flx_apps.digitaldetox.DetoxDroidApplication
@@ -30,16 +40,22 @@ import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.features.LockHeadsUp
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
+import com.flx_apps.digitaldetox.rules.NewApps
+import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.ui.screens.device_admin_revoked.DeviceAdminRevokedWarningActivity
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.UsageStatsSettings
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
+import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.BrowserAddressBars
 import com.flx_apps.digitaldetox.websites.StrandedPages
@@ -55,6 +71,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
 import timber.log.Timber
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
 
 @EntryPoint
@@ -104,6 +121,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
          */
         private const val FOCUS_CHECK_DELAY_MS = 400L
 
+        /** How often a small window is looked for while its app's budget counts. */
+        private const val SMALL_WINDOW_CHECK_MS = 2000L
+
         /** How long after an unlock or a service start the app in front is looked at once more. */
         private const val REEVALUATE_RETRY_MS = 500L
 
@@ -112,7 +132,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.WINDOWS_CHANGE_REMOVED or
                 AccessibilityEvent.WINDOWS_CHANGE_FOCUSED or
                 AccessibilityEvent.WINDOWS_CHANGE_ACTIVE or
-                AccessibilityEvent.WINDOWS_CHANGE_LAYER
+                AccessibilityEvent.WINDOWS_CHANGE_LAYER or
+                AccessibilityEvent.WINDOWS_CHANGE_PIP
 
         /**
          * The current instance of the [DetoxDroidAccessibilityService]. This is set in
@@ -163,11 +184,20 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * in the meantime.
      */
     private val settleForegroundApp = Runnable {
-        foregroundAppMonitor.settle(SystemClock.uptimeMillis())?.let { dispatchForegroundApp(it) }
+        val focused = if (foregroundAppMonitor.isLauncherSettling) focusedApp() else null
+        val decision = foregroundAppMonitor.settle(SystemClock.uptimeMillis(), focused)
+        if (decision != null) dispatchForegroundApp(decision)
+        checkLockedAppInFront()
     }
 
     /** Looks at the app holding the focus, see [checkLockedAppInFront]. */
     private val judgeFocusedApp = Runnable { judgeFocusedApp() }
+
+    /** Looks at the small window again for as long as there is one. */
+    private val judgePictureInPicture = Runnable {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
+        judgeFocusedApp()
+    }
 
     /**
      * The package that is currently in front ("" before the first window event). Features that
@@ -204,6 +234,13 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      */
     fun foregroundFor(@Suppress("UNUSED_PARAMETER") feature: Feature): String =
         Rules.foreground?.subject ?: foregroundAppMonitor.currentPackage
+
+    /**
+     * The event for a feature that is told of the app in front again without a new window: it says
+     * whether the window that is there covers the screen, as that app's own event did.
+     */
+    fun foregroundEvent(): AccessibilityEvent =
+        AccessibilityEventUtil.createEvent(isFullScreen = !foregroundAppMonitor.isCurrentPartial)
 
     /** The page the browser in front shows, or null when no readable browser is in front. */
     private fun pageInFront(app: String): WebPage? =
@@ -283,6 +320,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     fun reevaluateForegroundApp(retry: Boolean = false) {
         mainHandler.removeCallbacks(reevaluateAgain)
         EmergencyBrakeFeature.settle(this)
+        PauseButtonFeature.settle()
         val packageName = kotlin.runCatching { rootInActiveWindow?.packageName?.toString() }
             .onFailure { Timber.w(it, "Could not read the foreground app") }
             .getOrNull().orEmpty()
@@ -297,6 +335,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             // the lock screen on its way out, or a window that cannot be read yet: one more look
             mainHandler.postDelayed(reevaluateAgain, REEVALUATE_RETRY_MS)
         }
+        // a video in a small window is not the app in front
+        checkLockedAppInFront()
     }
 
     private val reevaluateAgain = Runnable { reevaluateForegroundApp() }
@@ -312,9 +352,68 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         foregroundAppMonitor.ignoreKeyboardsOf(keyboards)
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val launchers = kotlin.runCatching {
-            packageManager.queryIntentActivities(homeIntent, 0).map { it.activityInfo.packageName }
+            // The system settings hold a stand-in for the time before the first unlock, with a
+            // priority below zero. They are an app like any other.
+            packageManager.queryIntentActivities(homeIntent, 0).filter { it.priority >= 0 }
+                .map { it.activityInfo.packageName }
         }.onFailure { Timber.w(it, "Could not read the installed launchers") }.getOrDefault(emptyList())
         foregroundAppMonitor.settleForPackages(launchers)
+    }
+
+    /**
+     * Hears of every app that is installed or updated while the service runs. It may be a
+     * launcher, so [registerTransientPackages] runs again, and one that is new joins the groups
+     * that take new apps in, see [NewApps].
+     */
+    private val installedAppsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            registerTransientPackages()
+            // an update is announced as added as well, with this extra
+            if (intent.action != Intent.ACTION_PACKAGE_ADDED ||
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) return
+            val packageName = intent.data?.schemeSpecificPart ?: return
+            kotlin.runCatching {
+                announceNewApp(packageName, NewApps.onPackageAdded(context, packageName))
+            }.onFailure { Timber.w(it, "Could not put %s into its groups", packageName) }
+        }
+    }
+
+    /** Says which group the app that was just installed went into, where it went into any. */
+    private fun announceNewApp(packageName: String, groups: List<RuleGroup>) {
+        if (groups.isEmpty()) return
+        val text = if (groups.size == 1) {
+            getString(
+                R.string.ruleGroups_newApps_added,
+                appLabel(packageName), GroupTexts.name(this, groups.first())
+            )
+        } else {
+            resources.getQuantityString(
+                R.plurals.ruleGroups_newApps_addedToGroups,
+                groups.size, appLabel(packageName), groups.size
+            )
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Has the groups that take in new apps look at what was installed while the service was not
+     * there to hear of it. Reading every installed app takes a while, so not on the main thread.
+     */
+    private fun catchUpOnNewApps() {
+        if (!NewApps.isWanted()) return
+        thread(name = "NewApps") {
+            val installed = NewApps.installedUserApps(this) ?: return@thread
+            mainHandler.post {
+                kotlin.runCatching { NewApps.catchUp(this, installed) }
+                    .onFailure { Timber.w(it, "Could not catch up on new apps") }
+            }
+        }
+    }
+
+    /** The same for a keyboard, which only counts once it is switched on in the system settings. */
+    private val enabledKeyboardsObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = registerTransientPackages()
     }
 
     private var screenTurnedOffReceiver = ScreenTurnedOffReceiver()
@@ -384,15 +483,29 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         })
 
         registerTransientPackages()
+        registerReceiver(installedAppsReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        })
+        catchUpOnNewApps()
+        kotlin.runCatching {
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS),
+                false,
+                enabledKeyboardsObserver
+            )
+        }.onFailure { Timber.w(it, "Could not watch the enabled keyboards") }
 
         // a brake outlives the process, and the features below start under it
         EmergencyBrakeFeature.restore(this)
 
         // Reload before starting anything, so the periodic reload cannot take a feature that is
         // being started here for one whose schedule just opened and start it a second time.
-        // onStart is not idempotent everywhere: DoNotDisturbFeature remembers the interruption
-        // filter it finds, and a second run would remember its own.
         FeaturesProvider.reloadActiveFeatures()
+        if (DoNotDisturbFeature in FeaturesProvider.activeFeatures && ForceStopRecovery.wasRunning(this)) {
+            runCatching { DoNotDisturbFeature.claimUnrecorded(this) }
+        }
         FeaturesProvider.activeFeatures.forEach { it.onStart(this) }
         EmergencyBrakeFeature.reapply(this)
         // Only a feature that is starting gets to hand the system's display settings back, and a
@@ -403,6 +516,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             runCatching { GrayscaleAppsFeature.restoreSystemFilters(this) }.onFailure {
                 Timber.w(it, "Could not restore the display filters on service start")
             }
+        }
+        // the same for a Do Not Disturb whose window closed while the service was down
+        if (!FeaturesProvider.activeFeatures.contains(DoNotDisturbFeature)) {
+            runCatching { DoNotDisturbFeature.restoreIfStopped(this) }
         }
         updateState()
 
@@ -443,6 +560,13 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             // native memory below API 33). Without a source the event says too little to count.
             val source = accessibilityEvent.source ?: return
             if (AccessibilityEventUtil.isTextFieldScrollEvent(source)) {
+                source.recycle()
+                return
+            }
+            // the window is only looked up for what is not the app in front, a keyboard never is
+            if (accessibilityEvent.packageName?.toString() != foregroundAppMonitor.currentPackage &&
+                AccessibilityEventUtil.isKeyboardScrollEvent(source)
+            ) {
                 source.recycle()
                 return
             }
@@ -489,8 +613,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * and its lock would not come, and a block screen the panel took down would stay down. Coming
      * back from the home screen or the recent apps before either has counted as in front looks to
      * [ForegroundAppMonitor] as if the app had never left, and an app's own window event can be
-     * swallowed by a keyboard's that follows within the service's notification timeout. The
-     * system's list of windows says which app has the focus in all of these.
+     * swallowed by a keyboard's that follows within the service's notification timeout. An app
+     * swiped back to can announce a small window of its own and stay silent about the one that
+     * covers the screen. The system's list of windows says which app has the focus in all of these.
      */
     fun checkLockedAppInFront() {
         mainHandler.removeCallbacks(judgeFocusedApp)
@@ -505,10 +630,37 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         DisableAppsFeature.watchesFocus() || RuleGroups.enabled().isNotEmpty()
 
     private fun judgeFocusedApp() {
-        if (!watchesFocus()) return
-        val app = focusedApp() ?: return
-        if (app == packageName) return
-        if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app)) {
+        if (!watchesFocus() || !isScreenOn()) return
+        val smallWindowApp = judgePictureInPicture()
+        DisableAppsFeature.onWindowsChanged()
+        // DetoxDroid's own screens included: the app before can send a last window event after they
+        // came up, and its block screen would stay over them
+        val app = focusedApp()
+        val fillsScreen = focusedWindowCoversScreen()
+        if (app == null) {
+            // the system keeps some windows to itself, a permission question among them
+            if (focusedWindow() != null && !fillsScreen) judgeDialog()
+            return
+        }
+        if (DisableAppsFeature.isLeaving(app)) {
+            checkLockedAppInFront()
+            return
+        }
+        val inFront = app == foregroundAppMonitor.currentPackage
+        foregroundAppMonitor.onFocused(app)
+        val hasPassedLauncher = foregroundAppMonitor.hasPassedLauncher
+        if (inFront) foregroundAppMonitor.onAppStillFocused()
+        if (inFront && foregroundAppMonitor.isCurrentPartial && !fillsScreen) {
+            judgeDialog(app, hasPassedLauncher)
+        }
+        val missed = if (inFront) {
+            foregroundAppMonitor.isCurrentPartial && fillsScreen
+        } else {
+            foregroundAppMonitor.mayPublishFocused(
+                app, SystemClock.uptimeMillis(), smallWindowApp
+            )
+        }
+        if (missed) {
             Timber.i("%s has the focus without a window event saying so", app)
             val decision = foregroundAppMonitor.publishNow(
                 app, isFullScreen = true, nowMs = SystemClock.uptimeMillis()
@@ -533,16 +685,100 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * A window that does not fill the screen holds the focus, [app]'s or that of nobody known. An
+     * app that is still starting behind such a window is not in the list of windows; if the one
+     * before was left, the window speaks for itself.
+     */
+    private fun judgeDialog(
+        app: String? = null,
+        hasPassedLauncher: Boolean = foregroundAppMonitor.hasPassedLauncher,
+    ) {
+        val behind = appFillingScreen()
+        Timber.d("dialog of $app over $behind in front, launcher passed=$hasPassedLauncher")
+        GrayscaleAppsFeature.onDialogSettled(this, behind ?: app, behind != null || hasPassedLauncher)
+    }
+
+    /**
+     * Hands the app that plays on in a small window (picture-in-picture) to the budgets, and closes
+     * the window once the app is locked: no block screen can go over it, since it is not the app in
+     * front. The system offers screen readers a way to close such a window, and that is the one
+     * taken here. Returns the app in the small window.
+     */
+    private fun judgePictureInPicture(): String? {
+        mainHandler.removeCallbacks(judgePictureInPicture)
+        val root = kotlin.runCatching {
+            windows.firstOrNull { it.isInPictureInPictureMode }?.root
+        }.onFailure { Timber.w(it, "Could not read the small window") }.getOrNull()
+        val app = root?.packageName?.toString()
+        Rules.onPictureInPicture(app)
+        // a window that is swiped away can still be listed at its last event
+        if (root != null) mainHandler.postDelayed(judgePictureInPicture, SMALL_WINDOW_CHECK_MS)
+        if (app == null || app !in DisableAppsFeature.blockedApps()) return app
+        val closed = root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)
+        Timber.i("%s is locked, closing its small window: %b", app, closed)
+        if (closed) DisableAppsFeature.onSmallWindowClosed(this, app)
+        return app
+    }
+
+    /**
+     * Whether [app] is on the screen without the window with [windowId], which belongs over it.
+     * Null when the app is not to be seen either: the list leaves out what is covered, so under
+     * the notification shade both are missing, and it is empty while windows are not watched. A
+     * dialog or panel of the app hides its own screen from the list too, and then holds the focus.
+     */
+    fun isKeptOffScreen(windowId: Int, app: String): Boolean? = kotlin.runCatching {
+        val shown = windows
+        when {
+            windowId < 0 -> null
+            shown.any { it.id == windowId } -> false
+            shown.any {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                        (it.isFocused || coversScreen(it)) &&
+                        it.root?.packageName?.toString() == app
+            } -> true
+            else -> null
+        }
+    }.onFailure { Timber.w(it, "Could not look for the block screen") }.getOrNull()
+
+    /** The app whose window fills the screen, the topmost one, whatever lies over it. */
+    private fun appFillingScreen(): String? = kotlin.runCatching {
+        windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && coversScreen(it)
+        }?.root?.packageName?.toString()
+    }.onFailure { Timber.w(it, "Could not read the window behind the dialog") }.getOrNull()
+
+    /**
      * The app whose window has the input focus, or null when no app's window has it (the
      * notification shade, the lock screen) or the windows cannot be read.
      */
     private fun focusedApp(): String? = kotlin.runCatching {
-        val window = windows.firstOrNull {
-            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
-        } ?: return@runCatching null
+        val window = focusedWindow() ?: return@runCatching null
         val root = window.root ?: return@runCatching null
         root.packageName?.toString().also { root.recycle() }
     }.onFailure { Timber.w(it, "Could not read the focused window") }.getOrNull()
+
+    private fun isScreenOn(): Boolean = getSystemService(PowerManager::class.java).isInteractive
+
+    private fun focusedWindow(): AccessibilityWindowInfo? = windows.firstOrNull {
+        it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
+    }
+
+    private fun focusedWindowCoversScreen(): Boolean = kotlin.runCatching {
+        focusedWindow()?.let(::coversScreen)
+    }.onFailure { Timber.w(it, "Could not measure the focused window") }.getOrNull() ?: false
+
+    /**
+     * Whether [window] takes up the screen, give or take the system bars and a camera cutout. A
+     * dialog, a tall panel or a half of a split screen does not.
+     */
+    private fun coversScreen(window: AccessibilityWindowInfo): Boolean {
+        val bounds = Rect().also { window.getBoundsInScreen(it) }
+        val screen = Point()
+        @Suppress("DEPRECATION")
+        getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+            .getRealSize(screen)
+        return bounds.width().toLong() * bounds.height() >= screen.x.toLong() * screen.y * 85 / 100
+    }
 
     /**
      * Asks for window changes, and for the list of windows they come with, only while a group is
@@ -563,6 +799,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
             info.eventTypes = info.eventTypes and windowsChanged.inv()
             info.flags = info.flags and interactiveWindows.inv()
             mainHandler.removeCallbacks(judgeFocusedApp)
+            mainHandler.removeCallbacks(judgePictureInPicture)
         }
         kotlin.runCatching { serviceInfo = info }
             .onFailure { Timber.w(it, "Could not update the window change events") }
@@ -582,6 +819,19 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Timber.i("DetoxDroidAccessibilityService: onStartCommand flags=$flags startId=$startId")
         return START_STICKY
+    }
+
+    /**
+     * The system lets go of the service when it leaves the list of enabled ones, switched off in
+     * the system settings or by a phone's security app. [AccessibilityServiceController.activate]
+     * also starts it, and a started service outlives that: it would hear of no app any more while
+     * DetoxDroid still says it runs, and what it suspended would stay suspended. So it stops
+     * itself, which ends in [onDestroy] like every other way of switching it off.
+     */
+    override fun onUnbind(intent: Intent?): Boolean {
+        Timber.i("DetoxDroidAccessibilityService: onUnbind")
+        stopSelf()
+        return super.onUnbind(intent)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -628,21 +878,32 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     private fun handleAppOpenedEvent(accessibilityEvent: AccessibilityEvent) {
         // The timer for the end of a brake does not run while the phone sleeps, so the end is
         // caught here. Before the monitor hears of the new window: releasing the brake re-evaluates
-        // the app that was in front, and the new one then arrives once, with its own event.
+        // the app that was in front, and the new one then arrives once, with its own event. The
+        // end of a pause is caught the same way.
         EmergencyBrakeFeature.settle(this)
+        PauseButtonFeature.settle()
+        // An app can send a last window event after the screen went off. It would count as in front
+        // until the screen comes back, which is when what is in front is read anyway.
+        if (!isScreenOn()) return
         val signal = WindowSignal(
             packageName = accessibilityEvent.packageName?.toString().orEmpty(),
             className = accessibilityEvent.className?.toString().orEmpty(),
             isFullScreen = accessibilityEvent.isFullScreen,
+            isAppWindow = isAppWindow(accessibilityEvent),
         )
         when (val decision = foregroundAppMonitor.onWindow(signal, SystemClock.uptimeMillis())) {
             ForegroundDecision.Unchanged -> {}
 
-            ForegroundDecision.Cancelled -> mainHandler.removeCallbacks(settleForegroundApp)
+            ForegroundDecision.Cancelled -> {
+                mainHandler.removeCallbacks(settleForegroundApp)
+                // an app that was just left can send one more window event: the focus settles it
+                checkLockedAppInFront()
+            }
 
             is ForegroundDecision.Changed -> {
                 mainHandler.removeCallbacks(settleForegroundApp)
                 dispatchAppOpened(decision.packageName, accessibilityEvent)
+                checkLockedAppInFront()
             }
 
             is ForegroundDecision.Settling -> {
@@ -650,6 +911,24 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
                 mainHandler.postDelayed(settleForegroundApp, decision.delayMs)
             }
         }
+    }
+
+    /**
+     * Whether the window [event] came from is an app's, going by the list of windows. A volume
+     * panel is a window of the system's, but where it comes from a package other than the system
+     * UI's and fills the screen, it would pass for an app switch: the screen filter would follow it,
+     * and a browser coming back while the panel is still the active window would be read without
+     * its page. The list is only there while the windows are watched (see [updateWindowEvents]).
+     * Without it, and for a window it does not hold, the event counts as an app's.
+     */
+    private fun isAppWindow(event: AccessibilityEvent): Boolean {
+        if (!watchesFocus()) return true
+        val window = kotlin.runCatching { windows.firstOrNull { it.id == event.windowId } }
+            .onFailure { Timber.w(it, "Could not read the windows") }
+            .getOrNull() ?: return true
+        if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) return true
+        Timber.d("%s opened a window of type %d, no app switch", event.packageName, window.type)
+        return false
     }
 
     /**
@@ -703,21 +982,30 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * if the app had just come to the front, the usage statistics do not.
      */
     fun redispatchForegroundApp() {
+        if (watchesFocus() && isScreenOn()) judgePictureInPicture()
         val app = foregroundAppMonitor.currentPackage
         if (app.isEmpty()) return
         watchWebsites(app)
         val foreground = Rules.onForeground(app, pageInFront(app))
         dispatchedSubject = foreground.subject
-        redispatching = true
-        try {
-            dispatchToFeatures(foreground.subject, AccessibilityEventUtil.createEvent(isFullScreen = true))
-        } finally {
-            redispatching = false
-        }
+        whileRedispatching { dispatchToFeatures(foreground.subject, foregroundEvent()) }
         updateWindowEvents(watchesFocus())
     }
 
-    /** True while [redispatchForegroundApp] hands the app in front to the features once more. */
+    /**
+     * Runs [block], which hands the app in front to the features once more. They can tell it from
+     * an app being opened by [isRedispatching].
+     */
+    fun whileRedispatching(block: () -> Unit) {
+        redispatching = true
+        try {
+            block()
+        } finally {
+            redispatching = false
+        }
+    }
+
+    /** True while [whileRedispatching] hands the app in front to the features once more. */
     @Volatile
     private var redispatching = false
 
@@ -732,7 +1020,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         strandedPages.onPageShown(app, websiteMonitor.page)
         UsageStatsTracker.onWebsite(countedSite(app))
         val foreground = Rules.onForeground(app, websiteMonitor.page)
-        if (dispatchedSubject == foreground.subject) return
+        if (dispatchedSubject == foreground.subject) {
+            LockHeadsUp.onPageChanged()
+            return
+        }
         dispatchedSubject = foreground.subject
         dispatchToFeatures(foreground.subject, AccessibilityEventUtil.createEvent(isFullScreen = true))
     }
@@ -854,12 +1145,15 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
         mainHandler.removeCallbacks(settleForegroundApp)
         mainHandler.removeCallbacks(judgeFocusedApp)
+        mainHandler.removeCallbacks(judgePictureInPicture)
         mainHandler.removeCallbacks(reevaluateAgain)
         websiteMonitor.reset()
         // pausing stops the budgets as well: nothing is in front of a service that is gone
         PauseButtonFeature.pauseFeatures(this, stop = true)
         kotlin.runCatching { unregisterReceiver(screenTurnedOffReceiver) }
         kotlin.runCatching { unregisterReceiver(screenTurnedOnReceiver) }
+        kotlin.runCatching { unregisterReceiver(installedAppsReceiver) }
+        contentResolver.unregisterContentObserver(enabledKeyboardsObserver)
 
         val cpRequiresWarning = kotlin.runCatching {
             CommitmentPasswordFeature.isActivated && !CommitmentPasswordFeature.isSessionUnlocked()

@@ -22,11 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.util.formatDurationMsShort
+import com.flx_apps.digitaldetox.util.toHrMinString
+import kotlin.time.Duration.Companion.milliseconds
 import java.time.LocalDate
 
 /**
@@ -77,6 +80,8 @@ fun TrendsCarousel(
     }
 
     val pagerState = rememberPagerState(pageCount = { pages.size })
+    // the cards that are mostly text need the room a larger font takes
+    val cardHeight = CAROUSEL_CARD_HEIGHT * LocalDensity.current.fontScale.coerceIn(1f, 2f)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(
@@ -87,7 +92,7 @@ fun TrendsCarousel(
             pageSpacing = 8.dp,
         ) { pageIndex ->
             val page = pages[pageIndex]
-            StatsCard(modifier = Modifier.height(CAROUSEL_CARD_HEIGHT)) {
+            StatsCard(modifier = Modifier.height(cardHeight)) {
                 when (page) {
                     TrendsPage.SUMMARY -> Text(
                         stringResource(state.timeFrame.labelRes),
@@ -96,7 +101,7 @@ fun TrendsCarousel(
 
                     TrendsPage.BY_DAY -> Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -108,10 +113,12 @@ fun TrendsCarousel(
                             Text(
                                 text = stringResource(
                                     R.string.usageStats_dailyAverage,
-                                    formatDurationMsShort(context, avgMs)
+                                    avgMs.milliseconds.toHrMinString(context)
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }

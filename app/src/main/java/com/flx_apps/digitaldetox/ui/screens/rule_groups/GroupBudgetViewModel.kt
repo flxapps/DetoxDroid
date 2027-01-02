@@ -6,12 +6,15 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.flx_apps.digitaldetox.data.repository.UsageSource
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
+import com.flx_apps.digitaldetox.rules.BudgetWindow
 import com.flx_apps.digitaldetox.rules.GroupId
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.UsageStatsSettings
+import com.flx_apps.digitaldetox.websites.InstalledBrowsers
 import com.flx_apps.digitaldetox.websites.Websites
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
@@ -48,15 +51,16 @@ class GroupBudgetViewModel @Inject constructor(
         /** The budgets on offer as chips, in minutes. */
         private val Presets = listOf(15, 30, 60, 120)
 
-        /** The budgets on offer for [period]: an hour's budget has to end within the hour. */
-        fun presets(period: BudgetPeriod): List<Int> = Presets.filter { it <= maxMinutes(period) }
+        /** The budgets on offer for [period]: an hourly budget has to end within its [hours]. */
+        fun presets(period: BudgetPeriod, hours: Int = 1): List<Int> =
+            Presets.filter { it <= maxMinutes(period, hours) }
 
         /**
-         * The longest budget [period] takes. A budget of an hour or more per clock hour could
+         * The longest budget [period] takes. A budget as long as its window of [hours] could
          * never run out, and the lock that hangs on it would never come.
          */
-        fun maxMinutes(period: BudgetPeriod): Int =
-            if (period == BudgetPeriod.HOUR) 59 else 24 * 60
+        fun maxMinutes(period: BudgetPeriod, hours: Int = 1): Int =
+            if (period == BudgetPeriod.HOUR) hours * 60 - 1 else 24 * 60
 
         @Composable
         fun withGroupId(groupId: GroupId): GroupBudgetViewModel =
@@ -69,6 +73,10 @@ class GroupBudgetViewModel @Inject constructor(
 
     private val _period = MutableStateFlow(group?.budgetPeriod ?: BudgetPeriod.DAY)
     val period: StateFlow<BudgetPeriod> = _period
+
+    /** How many hours a window lasts when [period] is hourly, one of [BudgetWindow.HOURS]. */
+    private val _hours = MutableStateFlow(group?.budgetHours ?: 1)
+    val hours: StateFlow<Int> = _hours
 
     /** The draft in minutes; 0 stands for no limit. */
     private val _minutes = MutableStateFlow(
@@ -90,20 +98,29 @@ class GroupBudgetViewModel @Inject constructor(
 
     /**
      * The group's apps' time per day over the last week, from the usage records DetoxDroid keeps,
-     * plus the time on its websites where that is counted.
+     * plus the time on its websites where that is counted. A page is the site's while the group
+     * tells websites apart, so a browser the group covers only adds what was not on a website.
      */
     private suspend fun readLastDays(): List<DayUsage> {
         val group = group ?: return emptyList()
         val today = LocalDate.now()
         val start = today.minusDays((DAYS - 1).toLong())
-        val apps = Websites.appsOf(group.appExceptions)
         val byDay = HashMap<LocalDate, Long>()
-        repository.getHistorical(start, today)
-            .filter { it.packageName in apps }
-            .forEach { byDay.merge(it.date, it.totalTimeMs, Long::plus) }
-        if (UsageStatsSettings.countWebsites && Websites.websitesOf(group.appExceptions).isNotEmpty()) {
-            repository.getWebsiteUsage(start, today)
-                .filter { Websites.covers(group, it.site) }
+        val appRows = repository.getHistorical(start, today, UsageSource.current(getApplication()))
+            .filter { group.appliesTo(it.packageName) }
+        appRows.forEach { byDay.merge(it.date, it.totalTimeMs, Long::plus) }
+        if (UsageStatsSettings.countWebsites && Websites.matterTo(group)) {
+            val sites = repository.getWebsiteUsage(start, today)
+            val browsers = InstalledBrowsers.find(getApplication()).readable
+                .mapTo(mutableSetOf()) { it.packageName }
+            val onSites = sites.groupBy { it.date }
+                .mapValues { (_, rows) -> rows.sumOf { it.timeMs } }
+            appRows.filter { it.packageName in browsers }.groupBy { it.date }
+                .forEach { (date, rows) ->
+                    val counted = minOf(rows.sumOf { it.totalTimeMs }, onSites[date] ?: 0L)
+                    byDay.merge(date, -counted, Long::plus)
+                }
+            sites.filter { Websites.covers(group, it.site) }
                 .forEach { byDay.merge(it.date, it.timeMs, Long::plus) }
         }
         return (0 until DAYS).map { offset ->
@@ -117,8 +134,13 @@ class GroupBudgetViewModel @Inject constructor(
         setMinutes(_minutes.value)
     }
 
+    fun setHours(hours: Int) {
+        _hours.value = hours
+        setMinutes(_minutes.value)
+    }
+
     fun setMinutes(minutes: Int) {
-        _minutes.value = minutes.coerceIn(0, maxMinutes(_period.value))
+        _minutes.value = minutes.coerceIn(0, maxMinutes(_period.value, _hours.value))
     }
 
     fun step(direction: Int) {
@@ -140,6 +162,7 @@ class GroupBudgetViewModel @Inject constructor(
             RuleGroup.NO_BUDGET
         }
         group.budgetPeriod = _period.value
+        group.budgetHours = _hours.value
         if (grayAtEnd && group.hasBudget) group.grayAfterMs = group.budgetMs
         RuleGroups.onChanged()
     }

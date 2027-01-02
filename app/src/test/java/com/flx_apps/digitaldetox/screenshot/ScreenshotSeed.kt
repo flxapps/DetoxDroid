@@ -61,6 +61,9 @@ object ScreenshotSeed {
     /** The group the rule screenshot shows, created by [seedActiveState]. */
     lateinit var feedsGroupId: String
 
+    /** The night group that shares apps with [feedsGroupId], created by [seedActiveState]. */
+    private lateinit var nightsGroupId: String
+
     fun seedActiveState() {
         DetoxDroidAccessibilityService.state.value = DetoxDroidState.Active
         // the steps need the overlay permission; without it the group screen opens on a warning
@@ -97,6 +100,7 @@ object ScreenshotSeed {
             }
         }
         feedsGroupId = RuleGroups.all.first { it.hasBudget }.id
+        nightsGroupId = RuleGroups.all.first { !it.hasBudget }.id
         DoNotDisturbFeature.isActivated = true
         PauseButtonFeature.isActivated = true
         // Unlock premium so the usage-stats timeframe selector shows without lock badges.
@@ -104,6 +108,16 @@ object ScreenshotSeed {
         // Give the opt-in "value of your time" reframing a rate, so the In Perspective card shows an
         // actual amount (in the locale's currency) instead of the setup prompt.
         UsageStatsSettings.hourlyRate = 25
+    }
+
+    /**
+     * Names the groups the way a new group from the template is named in the language of
+     * [context]. The groups are created once, in the first locale, and a German screenshot that
+     * shows "Social feeds" and "Nights off" shows names a German user never sees.
+     */
+    fun nameGroups(context: Context) {
+        RuleGroups.get(feedsGroupId)?.name = context.getString(R.string.ruleGroups_template_feeds)
+        RuleGroups.get(nightsGroupId)?.name = context.getString(R.string.ruleGroups_template_nightsOff)
     }
 
     /** Registers the fake apps with the package manager so their labels resolve to real names. */

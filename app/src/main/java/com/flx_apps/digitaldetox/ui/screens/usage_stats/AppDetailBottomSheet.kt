@@ -1,6 +1,5 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
@@ -58,7 +60,8 @@ import kotlin.time.Duration.Companion.milliseconds
 fun AppDetailContent(
     app: AppUsageStat,
     trendData: List<Pair<java.time.LocalDate, Long>> = emptyList(),
-    onFeatureChanged: () -> Unit = {}
+    onFeatureChanged: () -> Unit = {},
+    onNewGroup: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -143,36 +146,10 @@ fun AppDetailContent(
             }
             if (app.scrollIntensityScore > 0f) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = app.scrollIntensityScore.toInt().toString(),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        IconButton(
-                            onClick = {
-                                val scrollInfo = context.getString(
-                                    R.string.usageStats_scrollIntensity_detail,
-                                    app.scrollEventCount,
-                                    app.scrollsPerMinute
-                                )
-                                Toast.makeText(
-                                    context,
-                                    if (app.scrollDistanceMeters >= 1.0) {
-                                        "$scrollInfo · ${formatDistance(context, app.scrollDistanceMeters)}"
-                                    } else scrollInfo,
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            },
-                            modifier = Modifier.size(16.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = stringResource(R.string.usageStats_scrollIntensity_info),
-                                modifier = Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Text(
+                        text = app.scrollIntensityScore.toInt().toString(),
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Text(
                         text = stringResource(R.string.usageStats_scrollIntensity_score),
                         style = MaterialTheme.typography.labelSmall,
@@ -180,6 +157,26 @@ fun AppDetailContent(
                     )
                 }
             }
+        }
+        // what the score is made of, in plain sight rather than behind a tap
+        if (app.scrollIntensityScore > 0f) {
+            val scrollInfo = pluralStringResource(
+                R.plurals.usageStats_scrollIntensity_detail,
+                app.scrollEventCount,
+                app.scrollEventCount,
+                app.scrollsPerMinute
+            )
+            Text(
+                text = if (app.scrollDistanceMeters >= 1.0) {
+                    "$scrollInfo · ${formatDistance(context, app.scrollDistanceMeters)}"
+                } else scrollInfo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            )
         }
 
         if (trendData.size >= 2) {
@@ -204,7 +201,7 @@ fun AppDetailContent(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged)
+            QuickActionsSection(app = app, onFeatureChanged = onFeatureChanged, onNewGroup = onNewGroup)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -212,7 +209,9 @@ fun AppDetailContent(
 }
 
 @Composable
-private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit) {
+private fun QuickActionsSection(
+    app: AppUsageStat, onFeatureChanged: () -> Unit, onNewGroup: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
     val onToggled: () -> Unit = remember(app.packageName) {
@@ -229,6 +228,8 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
         groups.filter { FeaturesProvider.areSettingsLocked(it.id) }.mapTo(mutableSetOf()) { it.id }
     }
 
+    // DetoxDroid is in no group, see Rules.resolve
+    val canStartGroup = app.packageName != LocalContext.current.packageName
     if (groups.isEmpty() || lockedIds.size == groups.size) {
         Text(
             when {
@@ -241,6 +242,7 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (groups.isEmpty() && canStartGroup) NewGroupChip(onClick = onNewGroup)
         return
     }
 
@@ -264,7 +266,26 @@ private fun QuickActionsSection(app: AppUsageStat, onFeatureChanged: () -> Unit)
                     onClick = { scope.toggleCoverage(app, group, onToggled) })
             }
         }
+        if (canStartGroup) NewGroupChip(onClick = onNewGroup)
     }
+}
+
+/** Starts a group of its own for the app or website the sheet is about. */
+@Composable
+private fun NewGroupChip(onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(stringResource(R.string.ruleGroups_new), style = MaterialTheme.typography.labelSmall)
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(AssistChipDefaults.IconSize)
+            )
+        }
+    )
 }
 
 /** Whether [group] covers [app], which for a website asks the group's website list. */

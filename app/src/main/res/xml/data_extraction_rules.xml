@@ -10,8 +10,15 @@
 
        Whether the accessibility service was running, and the watchdog's outage count, describe
        this device. Carried over to another one they report a force stop that never happened there.
+
+       The usage statistics are never handed to anyone, a cloud included. A transfer from phone to
+       phone takes them along. SQLite keeps the latest writes in files of their own.
     -->
     <cloud-backup>
+        <exclude domain="database" path="detoxdroid-stats" />
+        <exclude domain="database" path="detoxdroid-stats-wal" />
+        <exclude domain="database" path="detoxdroid-stats-shm" />
+        <exclude domain="database" path="detoxdroid-stats-journal" />
         <exclude domain="sharedpref" path="commitment_password_prefs.xml" />
         <exclude domain="sharedpref" path="service_reliability_prefs.xml" />
     </cloud-backup>

@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -39,6 +38,7 @@ import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.screens.shizuku_setup.ShizukuSetupGoal
 import com.flx_apps.digitaldetox.ui.widgets.HyperlinkText
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.ShizukuUtils
 import com.flx_apps.digitaldetox.util.PrivilegedShell
 import kotlinx.coroutines.Dispatchers
@@ -67,15 +67,13 @@ fun PermissionsRequiredScreen(
     navViewModel: NavViewModel = NavViewModel.navViewModel()
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = {
-            Text(text = stringResource(R.string.noPermissions_title))
-        }, navigationIcon = {
+        TitleTopAppBar(title = stringResource(R.string.noPermissions_title), navigationIcon = {
             IconButton(onClick = {
                 navViewModel.onBackPress()
             }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.action_back),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -120,7 +118,7 @@ fun PermissionsRequiredScreenContent(
     ) {
         Icon(
             imageVector = Icons.Default.Info,
-            contentDescription = "Info",
+            contentDescription = null,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .size(128.dp)
@@ -202,7 +200,7 @@ fun GrantPermissionsCard(
                 Icon(
                     tint = MaterialTheme.colorScheme.primary,
                     imageVector = Icons.Default.PermDeviceInformation,
-                    contentDescription = "Info",
+                    contentDescription = null,
                     modifier = Modifier.size(32.dp)
                 )
                 Text(

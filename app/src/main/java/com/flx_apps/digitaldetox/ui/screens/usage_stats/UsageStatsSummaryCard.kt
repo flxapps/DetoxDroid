@@ -177,6 +177,7 @@ fun SummaryCardContent(
     }
 }
 
+/** A small stat tile tinted in [color]; its text is in the theme's own colors, to read on any tint. */
 @Composable
 fun DetoxMetricChip(label: String, value: String, color: Color) {
     val bgAlpha = if (isSystemInDarkTheme()) 0.25f else 0.15f
@@ -191,12 +192,12 @@ fun DetoxMetricChip(label: String, value: String, color: Color) {
             Text(
                 value,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = color
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
-                color = color.copy(alpha = 0.85f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

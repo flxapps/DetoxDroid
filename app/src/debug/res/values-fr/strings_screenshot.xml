@@ -4,13 +4,14 @@
      fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.png … 7.png from it. -->
 <resources>
     <string name="screenshot_1_title">La détox numérique, par défaut.</string>
-    <string name="screenshot_1_subtitle">DetoxDroid calme ta consommation de téléphone en douceur, toujours actif en arrière-plan.</string>
+    <string name="screenshot_1_subtitle">DetoxDroid réduit en douceur ton usage du téléphone, toujours actif en arrière-plan.</string>
 
     <string name="screenshot_2_title">Tes règles, en une phrase.</string>
-    <string name="screenshot_2_subtitle">Choisis des applis et des sites, fixe un budget et des horaires, et décide de la suite : attente, gris, pause de défilement ou verrouillage.</string>
+    <string name="screenshot_2_subtitle">Choisis des applis et des sites, fixe un budget et des horaires, et décide de la suite\u00A0: attente, gris, pause de scroll ou verrouillage.</string>
 
     <string name="screenshot_3_title">Rends ton téléphone moins tentant…</string>
     <string name="screenshot_3_subtitle">Les applis que tu choisis perdent leurs couleurs. Les fils d\'actu deviennent bien plus faciles à lâcher.</string>
+    <string name="screenshot_3_chip">Niveaux de gris</string>
 
     <string name="screenshot_4_title">…sans perdre les applis dont tu as besoin.</string>
     <string name="screenshot_4_subtitle">Cartes, appareil photo et messageries gardent toutes leurs couleurs grâce aux exceptions par appli.</string>
@@ -18,12 +19,22 @@
     <string name="screenshot_5_title">Un instant pour réfléchir.</string>
     <string name="screenshot_5_subtitle">Les applis qui distraient ne s\'ouvrent qu\'après une courte attente, juste assez pour déjouer le réflexe.</string>
 
-    <string name="screenshot_6_title">Casse le défilement infini.</string>
-    <string name="screenshot_6_subtitle">Pris en plein doomscrolling ? DetoxDroid t\'interrompt gentiment et te remet en route.</string>
+    <string name="screenshot_6_title">Brise le scroll infini.</string>
+    <string name="screenshot_6_subtitle">Pris en plein doomscrolling\u00A0? DetoxDroid t\'interrompt gentiment et te remet en route.</string>
 
     <string name="screenshot_7_title">Comprends tes habitudes.</string>
-    <string name="screenshot_7_subtitle">Vois où passe vraiment ton temps : temps d\'écran, ouvertures d\'applis, et même la distance que tu as fait défiler.</string>
+    <string name="screenshot_7_subtitle">Vois où passe vraiment ton temps\u00A0: temps d\'écran, ouvertures d\'applis, et même la distance parcourue en scrollant.</string>
 
     <string name="screenshot_8_title">Un écran d\'accueil plus calme.</string>
-    <string name="screenshot_8_subtitle">Remplace la grille d\'icônes agitée par une liste d\'applis sobre, en texte seul.</string>
+    <string name="screenshot_8_subtitle">Remplace la grille d\'icônes chargée par une liste d\'applis sobre, en texte seul.</string>
+
+    <string-array name="screenshot_8_apps">
+        <item>Téléphone</item>
+        <item>Messages</item>
+        <item>Maps</item>
+        <item>Appareil photo</item>
+        <item>Agenda</item>
+        <item>Notes</item>
+        <item>Paramètres</item>
+    </string-array>
 </resources>

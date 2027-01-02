@@ -1,7 +1,9 @@
 package com.flx_apps.digitaldetox.system_integration
 
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 
 /**
@@ -30,20 +32,27 @@ class PauseTileService : TileService() {
     }
 
     /**
-     * Updates the tile to the current state of the [DetoxDroidAccessibilityService].
+     * Updates the tile to the current state of the [DetoxDroidAccessibilityService]. It cannot be
+     * used while DetoxDroid is stopped or the pause is switched off, and says so instead of taking
+     * taps that do nothing. While paused, it says until when.
      * @see DetoxDroidAccessibilityService
      * @see DetoxDroidState
      */
     private fun updateTile() {
-        val state = when (DetoxDroidAccessibilityService.updateState()) {
-            DetoxDroidState.Inactive -> Tile.STATE_UNAVAILABLE
-            DetoxDroidState.Paused -> Tile.STATE_ACTIVE
-            DetoxDroidState.Active -> Tile.STATE_INACTIVE
-        }
-
+        val serviceState = DetoxDroidAccessibilityService.updateState()
         // qsTile is null outside the listening window
         val tile = qsTile ?: return
-        tile.state = state
+        tile.state = when {
+            serviceState == DetoxDroidState.Inactive -> Tile.STATE_UNAVAILABLE
+            !PauseButtonFeature.isActivated -> Tile.STATE_UNAVAILABLE
+            serviceState == DetoxDroidState.Paused -> Tile.STATE_ACTIVE
+            else -> Tile.STATE_INACTIVE
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = if (PauseButtonFeature.isPausing()) {
+                getString(R.string.app_brakeTile_until, PauseButtonFeature.endsAtText())
+            } else null
+        }
         tile.updateTile()
     }
 }

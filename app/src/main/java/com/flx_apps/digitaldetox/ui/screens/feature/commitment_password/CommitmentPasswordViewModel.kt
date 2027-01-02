@@ -44,6 +44,9 @@ class CommitmentPasswordViewModel @Inject constructor(
     private val _wrongPassphrase = MutableStateFlow(false)
     val wrongPassphrase: StateFlow<Boolean> = _wrongPassphrase
 
+    private val _verifying = MutableStateFlow(false)
+    val verifying: StateFlow<Boolean> = _verifying
+
     private val _isRecoveryInProgress = MutableStateFlow(false)
     val isRecoveryInProgress: StateFlow<Boolean> = _isRecoveryInProgress
 
@@ -92,18 +95,24 @@ class CommitmentPasswordViewModel @Inject constructor(
         _isRecoveryReady.value = CommitmentPasswordFeature.isRecoveryReady()
         _remainingRecoveryTime.value = CommitmentPasswordFeature.getRemainingRecoveryTime()
         _recoveryDays.value = CommitmentPasswordFeature.recoveryDays
-        _selectedFeatureIds.value = CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
+        updateSelection(CommitmentPasswordFeature.getLockables(context))
     }
 
     private fun loadLockableFeatures() {
         val features = CommitmentPasswordFeature.getLockables(context)
         _lockableFeatures.value = features
+        updateSelection(features)
+    }
 
-        val configuredIds = CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
-        if (CommitmentPasswordFeature.lockedFeatureIds.isEmpty()) {
-            _selectedFeatureIds.value = features.filter { it.lockedByDefault }.map { it.id }.toSet()
+    /**
+     * As long as nothing was chosen, the defaults are selected: they are what switching the
+     * password on locks, see [CommitmentPasswordFeature.initializeLockedFeatures].
+     */
+    private fun updateSelection(features: List<CommitmentPasswordFeature.Lockable>) {
+        _selectedFeatureIds.value = if (CommitmentPasswordFeature.lockedFeatureIds.isEmpty()) {
+            features.filter { it.lockedByDefault }.map { it.id }.toSet()
         } else {
-            _selectedFeatureIds.value = configuredIds
+            CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
         }
     }
 
@@ -191,6 +200,8 @@ class CommitmentPasswordViewModel @Inject constructor(
     fun completeRecovery() {
         viewModelScope.launch {
             if (CommitmentPasswordFeature.completeRecovery(context)) {
+                // with the recovery used up, its dialog would offer to start another one meanwhile
+                _showDialog.value = CommitmentPasswordDialog.NONE
                 CommitmentPasswordFeature.updateActivationState(false, dispatchLifecycle = true)
                 val password = CommitmentPasswordFeature.generatePassphrase()
                 _generatedPassword.value = password
@@ -214,10 +225,14 @@ class CommitmentPasswordViewModel @Inject constructor(
     }
 
     fun verifyAndDisable(onDisabled: () -> Unit) {
+        // one check at a time: each one that fails uses up a try
+        if (_verifying.value) return
+        _verifying.value = true
         viewModelScope.launch {
             val isValid = withContext(Dispatchers.Default) {
                 CommitmentPasswordFeature.verifyPassword(context, _passwordInput.value)
             }
+            _verifying.value = false
             if (isValid) {
                 CommitmentPasswordFeature.clearPasswordData(context)
                 CommitmentPasswordFeature.lockSession()

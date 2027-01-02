@@ -1,6 +1,8 @@
 package com.flx_apps.digitaldetox.util
 
 import android.provider.Settings
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -30,8 +32,42 @@ object RulesClock {
         stringPreferencesKey("rulesClock_zone"), ""
     )
 
-    /** The current time in epoch milliseconds. */
-    fun nowMs(): Long = if (autoTime()) System.currentTimeMillis() else TrustedClock.now()
+    /** The last time the network's clock was seen, and the boot it was seen in, see [sync]. */
+    private var lastKnownMs: Long by DataStoreProperty(longPreferencesKey("rulesClock_lastKnown"), 0L)
+    private var lastKnownBoot: Int by DataStoreProperty(
+        intPreferencesKey("rulesClock_lastKnownBoot"), -1
+    )
+
+    /**
+     * The current time in epoch milliseconds. A phone that lost its clock while it was off starts
+     * with a date in the past until the network sets it, and going by that would hand out a fresh
+     * budget. Until then the time carries on from the last one known.
+     */
+    fun nowMs(): Long {
+        if (!autoTime()) return TrustedClock.now()
+        val wall = TrustedClock.wallMs()
+        return if (hasLostTime(wall)) lastKnownMs + TrustedClock.elapsedMs() else wall
+    }
+
+    /**
+     * Notes the network's time, so a phone that comes back from a reboot with an older one is
+     * found out. Runs along with [TrustedClock.sync].
+     */
+    fun sync() {
+        val wall = TrustedClock.wallMs()
+        if (!autoTime() || hasLostTime(wall)) return
+        lastKnownMs = wall
+        lastKnownBoot = TrustedClock.bootCount()
+    }
+
+    /**
+     * Within one boot an earlier time is a correction. After a day without one the phone's own
+     * time counts again, in case it was the noted one that was wrong.
+     */
+    private fun hasLostTime(wall: Long): Boolean = wall < lastKnownMs &&
+            TrustedClock.elapsedMs() < LOST_TIME_MAX_MS && TrustedClock.bootCount() != lastKnownBoot
+
+    private const val LOST_TIME_MAX_MS = 24 * 60 * 60_000L
 
     /** The current local time in [zone]. */
     fun now(): LocalDateTime = localAt(nowMs())

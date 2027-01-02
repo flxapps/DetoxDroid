@@ -19,10 +19,8 @@ import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.system_integration.TodaySummary
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
-import com.flx_apps.digitaldetox.system_integration.screenTimeMs
 import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.util.DistancePerspective
-import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import com.flx_apps.digitaldetox.util.appCategory
 import com.flx_apps.digitaldetox.util.appLabel
 import com.flx_apps.digitaldetox.util.startOfDayMillis
@@ -39,6 +37,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlin.math.sqrt
 
@@ -56,6 +55,9 @@ class UsageStatsViewModel @Inject constructor(
     val appTrend: StateFlow<List<Pair<LocalDate, Long>>> = _appTrend
 
     private var lastSnapshotElapsedMs = 0L
+
+    /** The number of the newest [refresh], the only one whose numbers reach the screen. */
+    private val latestRefresh = AtomicLong()
 
     /**
      * What the user has left out of the numbers, read once per refresh so that every aggregate in
@@ -148,16 +150,18 @@ class UsageStatsViewModel @Inject constructor(
 
     /**
      * Reloads the screen. [force] additionally snapshots today's live counters into Room even if
-     * a snapshot was taken recently (used by pull-to-refresh and the initial load).
+     * a snapshot was taken recently (used by pull-to-refresh and the initial load). [pulled] shows
+     * the pull-to-refresh indicator while it runs.
      */
-    fun refresh(force: Boolean = false) {
+    fun refresh(force: Boolean = false, pulled: Boolean = false) {
+        val refreshId = latestRefresh.incrementAndGet()
         viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true) }
+            if (pulled) _uiState.update { it.copy(isRefreshing = true) }
             try {
                 withContext(Dispatchers.IO) {
                     maybeSnapshotToday(force)
                     refreshHistoryMetadata()
-                    load()
+                    load(refreshId)
                 }
             } finally {
                 _uiState.update { it.copy(isRefreshing = false) }
@@ -177,12 +181,9 @@ class UsageStatsViewModel @Inject constructor(
     }
 
     private suspend fun refreshHistoryMetadata() {
-        exclusions = UsageExclusions(getApplication())
-        source = if (UsageAccessUtil.hasUsageAccess(getApplication())) {
-            UsageSource.OS
-        } else {
-            UsageSource.SELF_MEASURED
-        }
+        // read and kept in one step, so an overlapping refresh cannot put back an older answer
+        synchronized(this) { exclusions = UsageExclusions(getApplication()) }
+        source = UsageSource.current(getApplication())
         val retentionStart = LocalDate.now().minusMonths(HISTORY_RETENTION_MONTHS)
         val historyDays = repository.getHistoricalDayCount(retentionStart, LocalDate.now(), source)
         val earliest = repository.getEarliestHistoryDate(source)
@@ -197,13 +198,22 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun load() {
+    /**
+     * Loads the numbers of the current selection. Loads can overlap, so one whose selection has
+     * changed by the time it is done drops its numbers: the change started a load of its own. So
+     * does one that a newer refresh has overtaken, which may count with other exclusions.
+     */
+    private suspend fun load(refreshId: Long) {
         val state = _uiState.value
         val today = LocalDate.now()
         when (state.timeFrame) {
-            TimeFrame.TODAY -> loadToday(today)
-            TimeFrame.CUSTOM -> loadRange(state.customStart, state.customEnd, computeDeltas = false)
+            TimeFrame.TODAY -> loadToday(refreshId, state, today)
+            TimeFrame.CUSTOM -> loadRange(
+                refreshId, state, state.customStart, state.customEnd, computeDeltas = false
+            )
             else -> loadRange(
+                refreshId,
+                state,
                 start = today.minusDays(state.timeFrame.days - 1L),
                 end = today,
                 computeDeltas = true
@@ -211,7 +221,7 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadToday(today: LocalDate) {
+    private suspend fun loadToday(refreshId: Long, state: UsageStatsUiState, today: LocalDate) {
         val zone = ZoneId.systemDefault()
         val startMs = today.startOfDayMillis(zone)
         val nowMs = System.currentTimeMillis()
@@ -267,7 +277,9 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
+            if (refreshId != latestRefresh.get() || !it.hasSameSelection(state)) return@update it
             it.copy(
+                hasLoaded = true,
                 totalScreenTime = total,
                 totalDelta = if (yesterdayTotal > 0) total - yesterdayTotal else null,
                 topApps = buildTopApps(perApp),
@@ -294,7 +306,13 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadRange(start: LocalDate, end: LocalDate, computeDeltas: Boolean) {
+    private suspend fun loadRange(
+        refreshId: Long,
+        state: UsageStatsUiState,
+        start: LocalDate,
+        end: LocalDate,
+        computeDeltas: Boolean
+    ) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
         val days = (end.toEpochDay() - start.toEpochDay() + 1).toInt().coerceAtLeast(1)
@@ -314,7 +332,7 @@ class UsageStatsViewModel @Inject constructor(
         }
         val total = byDay.sumOf { it.totalTimeMs }
 
-        val selectedDay = _uiState.value.selectedDay
+        val selectedDay = state.selectedDay
         val focusRows = if (selectedDay != null) rows.filter { it.date == selectedDay } else rows
         val allFocusRows =
             if (selectedDay != null) allRows.filter { it.date == selectedDay } else allRows
@@ -368,7 +386,7 @@ class UsageStatsViewModel @Inject constructor(
         var unlockDelta: Int? = null
         if (computeDeltas && selectedDay == null) {
             val deltas = computePreviousPeriodDeltas(
-                start, days, total, unlockCount, unlocksFromHistory, zone
+                start, days, total, unlockCount, unlocksFromHistory
             )
             totalDelta = deltas.first
             unlockDelta = deltas.second
@@ -382,7 +400,9 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
+            if (refreshId != latestRefresh.get() || !it.hasSameSelection(state)) return@update it
             it.copy(
+                hasLoaded = true,
                 totalScreenTime = total,
                 totalDelta = totalDelta,
                 topApps = buildTopApps(perApp),
@@ -507,8 +527,9 @@ class UsageStatsViewModel @Inject constructor(
 
     /**
      * Screen-time and unlock deltas vs. the period of equal length directly before [start].
-     * Short frames use the OS stats; longer frames use Room history, and only when it covers at
-     * least half of the previous period (otherwise the comparison would be wildly misleading).
+     * The previous period comes from Room: the OS has dropped most of it by now, even for a short
+     * frame. Longer frames need at least half of it covered (otherwise the comparison would be
+     * wildly misleading), short frames every day, as each missing one weighs much more there.
      * For long frames, unlock deltas additionally require that the current unlocks came from the
      * persisted device stats ([currentUnlocksFromHistory]) so both sides measure the same thing.
      */
@@ -517,13 +538,10 @@ class UsageStatsViewModel @Inject constructor(
         days: Int,
         currentTotal: Long,
         currentUnlocks: Int,
-        currentUnlocksFromHistory: Boolean,
-        zone: ZoneId
+        currentUnlocksFromHistory: Boolean
     ): Pair<Long?, Int?> {
         val prevStart = start.minusDays(days.toLong())
         val prevEnd = start.minusDays(1)
-        val prevStartMs = prevStart.startOfDayMillis(zone)
-        val prevEndMs = start.startOfDayMillis(zone)
         val minCoverageDays = (days + 1) / 2
 
         if (days > EVENT_LOG_RELIABLE_DAYS || source == UsageSource.SELF_MEASURED) {
@@ -539,9 +557,17 @@ class UsageStatsViewModel @Inject constructor(
             return totalDelta to unlockDelta
         }
 
-        val prevTotal = UsageStatsProvider.queryForPeriod(prevStartMs, prevEndMs)
-            .filterKeys { !exclusions.excludes(it) }.values.sumOf { it.screenTimeMs }
-        val prevUnlocks = UsageStatsProvider.queryEventCounts(prevStartMs, prevEndMs).unlockCount
+        // a row with counters only, or one written without usage access, says nothing about its day
+        val prevRows = repository.getHistorical(prevStart, prevEnd, source)
+            .filter { it.totalTimeMs > 0L }
+        val prevTotal = if (prevRows.distinctBy { it.date }.size == days) {
+            prevRows.filterNot { exclusions.excludes(it.packageName) }.sumOf { it.totalTimeMs }
+        } else 0L
+        val prevDeviceRows = repository.getDeviceStats(prevStart, prevEnd)
+            .filter { it.launchHourBuckets.sum() > 0 }
+        val prevUnlocks = if (prevDeviceRows.size == days) {
+            prevDeviceRows.sumOf { it.unlockCount }
+        } else 0
         return (if (prevTotal > 0) currentTotal - prevTotal else null) to
             (if (prevUnlocks > 0) currentUnlocks - prevUnlocks else null)
     }
@@ -734,8 +760,8 @@ class UsageStatsViewModel @Inject constructor(
         private const val BACKFILL_DAYS = 7
 
         /**
-         * Ranges up to this many days can rely on the OS usage stats / event log for
-         * previous-period comparisons; anything longer needs the Room history.
+         * Ranges up to this many days, counted back from today, can rely on the OS event log;
+         * anything longer, and the period before, needs the Room history.
          */
         private const val EVENT_LOG_RELIABLE_DAYS = 7
 

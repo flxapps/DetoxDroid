@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.util
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.flx_apps.digitaldetox.R
@@ -55,13 +56,15 @@ fun ApplicationInfo.isSystemApp(): Boolean {
 
 /**
  * The name the app with [packageName] goes by in the launcher, or the package name itself if the
- * app cannot be found (e.g. it was uninstalled in the meantime). A website entry of an app list
- * goes by the site or the collection it names, see [Websites.displayName].
+ * app cannot be found (e.g. it was uninstalled in the meantime). An app the lock hides keeps its
+ * name. A website entry of an app list goes by the site or the collection it names, see
+ * [Websites.displayName].
  */
 fun Context.appLabel(packageName: String): String {
     if (Websites.isWebsite(packageName)) return Websites.displayName(this, packageName)
     return runCatching {
-        packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
+        packageManager.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            .loadLabel(packageManager).toString()
     }.getOrDefault(packageName)
 }
 

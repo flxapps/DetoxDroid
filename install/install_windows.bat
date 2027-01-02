@@ -31,7 +31,7 @@ if "!APK_FILE!"=="" (
 
 if not exist "!APK_FILE!" (
     echo Downloading latest DetoxDroid APK (!APK_FILE!)...
-    powershell.exe -nologo -noprofile -command "(New-Object Net.WebClient).DownloadFile('!APK_URL!', '!APK_FILE!')"
+    powershell.exe -nologo -noprofile -command "(New-Object Net.WebClient).DownloadFile('!APK_URL!', '!APK_FILE!.part')" && move /y "!APK_FILE!.part" "!APK_FILE!" >nul
 ) else (
     echo Using existing APK: !APK_FILE!
 )

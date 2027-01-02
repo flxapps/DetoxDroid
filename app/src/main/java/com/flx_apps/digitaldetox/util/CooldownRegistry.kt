@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.util
 
+import android.os.SystemClock
+
 /**
  * Registry of app cooldowns after a doom-scrolling incident: once the user left (or was guided
  * out of) an app, re-entering it is blocked until the cooldown expires.
@@ -9,8 +11,11 @@ package com.flx_apps.digitaldetox.util
  * Instagram's reels pager, while the DM list stays usable. Surface scoping errs on the permissive
  * side: a scroll event without a surface id is only stopped by whole-app cooldowns, so harmless
  * surfaces are never locked by mistake.
+ *
+ * All end times are in [SystemClock.elapsedRealtime], so setting the phone's date or time neither
+ * lifts a cooldown nor prolongs it.
  */
-class CooldownRegistry(private val nowMs: () -> Long = { System.currentTimeMillis() }) {
+class CooldownRegistry(private val nowMs: () -> Long = { SystemClock.elapsedRealtime() }) {
 
     /** A cooldown a scroll event ran into: when it ends and whether it locks the whole app. */
     data class ActiveCooldown(val endsAtMs: Long, val wholeApp: Boolean)

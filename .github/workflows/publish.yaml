@@ -221,32 +221,50 @@ jobs:
           fi
           python3 - "$RUNNER_TEMP/release-notes.md" "$changelogs/$VERSION_CODE.txt" \
             ${previous:+"$previous"} <<'PY'
-          import pathlib, sys
+          import pathlib, re, sys
 
           src, out = (pathlib.Path(arg) for arg in sys.argv[1:3])
           previous = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
 
           # The notes open with a "### Release" heading. What follows is a section header
-          # ("New Features") per group, then its "- " items.
+          # ("New Features") per group, then its "- " items. The stores show the file as plain
+          # text, so it goes without the heading, with a plain word over each group and no pull
+          # request numbers. A store file carried over from before has the release's headers, and
+          # is read through the same names.
+          BREAKING = 'Changed'
+
+          def store_header(line):
+              if 'BREAKING' in line.upper():
+                  return BREAKING
+              if 'feature' in line.lower() or line.strip() == 'New':
+                  return 'New'
+              if 'fix' in line.lower():
+                  return 'Fixed'
+              return line.strip()
+
+          def store_item(line):
+              text = re.sub(r'\s*\(#\d+\)$', '', line[2:].strip())
+              return '- ' + text[:1].upper() + text[1:]
+
           def parse(path):
-              heading, sections = None, []
+              sections = []
               for line in path.read_text(encoding='utf-8').splitlines():
                   if line.startswith('### '):
-                      heading = line
+                      continue
                   elif line.startswith('- '):
                       if sections:
-                          sections[-1][1].append(line)
+                          sections[-1][1].append(store_item(line))
                   elif line.strip():
-                      sections.append([line, []])
-              return heading, sections
+                      sections.append([store_header(line), []])
+              return sections
 
-          heading, own = parse(src)
+          own = parse(src)
           sections = own
 
           # The previous notes give the order of the sections and this release's items lead in
           # each, so they are the last to be trimmed away.
           if previous is not None:
-              sections = parse(previous)[1]
+              sections = parse(previous)
               for header, items in own:
                   section = next((s for s in sections if s[0] == header), None)
                   if section is None:
@@ -256,7 +274,7 @@ jobs:
 
           def render():
               groups = ['\n'.join([header] + items) for header, items in sections if items]
-              return '\n\n'.join([heading] * (heading is not None) + groups) + '\n'
+              return '\n\n'.join(groups) + '\n'
 
           # counted in UTF-16 units, so an emoji outside the basic plane counts twice
           def length(text):
@@ -270,7 +288,7 @@ jobs:
               filled = [section for section in sections if section[1]]
               if not filled:
                   break
-              trimmable = [s for s in filled if 'BREAKING' not in s[0]] or filled
+              trimmable = [s for s in filled if s[0] != BREAKING] or filled
               max(trimmable, key=lambda section: len(section[1]))[1].pop()
           text = render()
 

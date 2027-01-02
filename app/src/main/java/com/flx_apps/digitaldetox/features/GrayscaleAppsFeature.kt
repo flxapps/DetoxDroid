@@ -26,8 +26,6 @@ import com.flx_apps.digitaldetox.feature_types.NeedsWriteSecureSettingsPermissio
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature.onAppOpened
-import com.flx_apps.digitaldetox.rules.GroupBudgets
-import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.ScreenFilterOverlay
@@ -36,7 +34,9 @@ import com.flx_apps.digitaldetox.ui.screens.feature.grayscale_apps.GrayscaleApps
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.RecentEvents
+import com.flx_apps.digitaldetox.util.ShizukuUtils
 import timber.log.Timber
+import java.util.concurrent.Executors
 
 const val DISPLAY_DALTONIZER_ENABLED = "accessibility_display_daltonizer_enabled"
 const val DISPLAY_DALTONIZER = "accessibility_display_daltonizer"
@@ -97,9 +97,24 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /**
      * Represents, whether the feature's effects (system grayscale and/or the screen filter) are
      * currently applied. We use this variable in order to avoid unnecessary calls to the system
-     * settings and to the window manager.
+     * settings and to the window manager. The time in grayscale runs while it is set, see
+     * [trackGrayscaleTime].
      */
     private var areEffectsActive: Boolean = false
+        set(value) {
+            field = value
+            trackGrayscaleTime()
+        }
+
+    /**
+     * Tells the usage statistics which app the screen is gray for. With every effect switched off
+     * or out of reach [areEffectsActive] is set all the same, but the screen stays in color and no
+     * time may run.
+     */
+    private fun trackGrayscaleTime() {
+        val isGray = areEffectsActive && hasPermissions(DetoxDroidApplication.appContext)
+        UsageStatsTracker.onGrayscale(if (isGray) grayApp else null)
+    }
 
     /**
      * Whether *we* currently hold the system color filter in grayscale. Tracked apart from
@@ -171,9 +186,16 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         stringPreferencesKey("${id}_extraDimRefusedOnBuild"), ""
     )
 
-    /** Whether this system refuses to let DetoxDroid switch extra dim at all. */
-    val isExtraDimRefused: Boolean
+    /** Whether this system refuses DetoxDroid's own writes to [EXTRA_DIM]. */
+    private val isExtraDimWriteRefused: Boolean
         get() = extraDimRefusedOnBuild == Build.FINGERPRINT
+
+    /**
+     * Whether extra dim is out of reach: the system refuses DetoxDroid's own writes, and there is
+     * no Shizuku to make them as the shell, which the same systems still let switch it.
+     */
+    val isExtraDimRefused: Boolean
+        get() = isExtraDimWriteRefused && !ShizukuUtils.canExecuteCommandsSilently()
 
     /**
      * Whether the extra dim filter should be turned on when the grayscale filter is active.
@@ -212,7 +234,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     /**
      * Whether the screen filter also blurs what is behind it. Requires Android 12 or newer and a
-     * device that supports cross-window blurs; where it does not, the wash runs on its own.
+     * device that supports cross-window blurs or, on One UI, Samsung's own blur; where neither
+     * works, the wash runs on its own.
      */
     var screenFilterBlur: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_screenFilterBlur"), true
@@ -248,12 +271,9 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         booleanPreferencesKey("${id}_ignoreNonFullScreenApps"), true
     )
 
-    /**
-     * Time spent past a gray threshold in the current window, for the usage statistics. Groups
-     * can overlap, so the largest of them stands for all rather than their sum.
-     */
+    /** How long the screen was gray today, for the usage statistics. */
     fun currentGrayscaleTimeMs(): Long =
-        RuleGroups.enabled().filter { it.grays }.maxOfOrNull { GroupBudgets.grayMs(it) } ?: 0L
+        UsageStatsTracker.grayscaleTimeRecorder.snapshot().values.sumOf { it.foregroundMs }
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -301,7 +321,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 Settings.Secure.getUriFor(DISPLAY_DALTONIZER), false, systemFilterObserver
             )
         }
-        val accessibilityEvent = AccessibilityEventUtil.createEvent()
+        val accessibilityEvent = DetoxDroidAccessibilityService.instance?.foregroundEvent()
+            ?: AccessibilityEventUtil.createEvent()
         // Evaluate against the actual foreground app when the service knows it: after a resume
         // (or feature toggle) no new window event arrives while the user stays inside the current
         // app, so dispatching the synthetic event's own package would leave the filter off until
@@ -360,12 +381,14 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         // an app that no group covers is only gray because of the brake, and gets the light
         // version of the blur
         val softened = braking && Rules.brakesAsOther(packageName)
+        if (shouldApplyEffects) grayApp = Rules.foreground?.app ?: packageName
         if (shouldApplyEffects != areEffectsActive) {
             // only touch the system settings and the window manager if the state should change
             isScreenFilterSoftened = softened
             setEffectsActive(context, shouldApplyEffects)
             areEffectsActive = shouldApplyEffects
         } else {
+            if (areEffectsActive) trackGrayscaleTime()
             if (areEffectsActive && softened != isScreenFilterSoftened) {
                 // gray stays, only the filter changes strength between a listed app and the rest
                 isScreenFilterSoftened = softened
@@ -375,6 +398,28 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             // for; this catches what it missed
             reassertSystemFilter(context)
         }
+    }
+
+    /** The app the effects were last wanted for, while they are on. */
+    private var grayApp: String? = null
+
+    /**
+     * A window that does not fill the screen came to rest in front. [app] is the app that fills it,
+     * or else the one the window belongs to, null when neither is known, and [isElsewhere] whether
+     * it may be another than before. Such a window leaves the effects as they are, but one
+     * that was open over an app the user has come back to keeps that app from being announced, and
+     * the gray of the app before would stay for as long as the question goes unanswered.
+     */
+    fun onDialogSettled(context: Context, app: String?, isElsewhere: Boolean) {
+        if (!areEffectsActive || !ignoreNonFullScreenApps) return
+        if (!isElsewhere || app == grayApp) return
+        val staysGray = when (app) {
+            null -> EmergencyBrakeFeature.isBraking()
+            OwnPackage -> false
+            else -> EmergencyBrakeFeature.covers(this, app) ||
+                    Rules.grayDecision(app) == Rules.GrayDecision.Gray
+        }
+        if (!staysGray) setEffectsActive(context, false)
     }
 
     /**
@@ -536,10 +581,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             putSecureInt(contentResolver, DISPLAY_DALTONIZER, defaultDaltonizer)
             isDaltonizerApplied = false
         }
-        if (isCurrentlyExtraDim) {
-            writeExtraDim(context, false)
-            isCurrentlyExtraDim = false
-        }
+        // a write that did not go through keeps the record, so the next chance tries again
+        if (isCurrentlyExtraDim && writeExtraDim(context, false)) isCurrentlyExtraDim = false
     }
 
     /**
@@ -563,19 +606,53 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /**
      * Writes [EXTRA_DIM], and records it when the system refuses (see [extraDimRefusedOnBuild]).
      * A permission taken away a moment ago throws the same [SecurityException], but says nothing
-     * about the system, so that case is left out of the record.
+     * about the system, so that case is left out of the record. Where the system refuses, the write
+     * goes through Shizuku if it can, see [writeExtraDimAsShell].
      */
     private fun writeExtraDim(context: Context, on: Boolean): Boolean {
-        if (isExtraDimRefused) return false
-        return try {
-            Settings.Secure.putInt(context.contentResolver, EXTRA_DIM, if (on) 1 else 0)
-        } catch (e: SecurityException) {
-            Timber.w(e, "grayscale: the system refuses to switch extra dim")
-            if (writeSecureSettingsPermission.hasPermissions(context)) {
+        if (!isExtraDimWriteRefused) {
+            try {
+                return Settings.Secure.putInt(context.contentResolver, EXTRA_DIM, if (on) 1 else 0)
+            } catch (e: SecurityException) {
+                Timber.w(e, "grayscale: the system refuses to switch extra dim")
+                if (!writeSecureSettingsPermission.hasPermissions(context)) return false
                 extraDimRefusedOnBuild = Build.FINGERPRINT
             }
-            false
         }
+        return writeExtraDimAsShell(on)
+    }
+
+    /**
+     * Writes run one after the other here, see [writeExtraDimAsShell]. The thread only starts with
+     * the first of them.
+     */
+    private val extraDimShell by lazy { Executors.newSingleThreadExecutor() }
+
+    /** The extra dim state last handed to [extraDimShell]. */
+    @Volatile
+    private var extraDimShellTarget: Boolean? = null
+
+    /**
+     * Writes [EXTRA_DIM] as the shell, through Shizuku. A command takes a moment and app switches
+     * do not wait for it, so the writes queue up on [extraDimShell], and one that a newer write has
+     * overtaken by the time its turn comes is dropped: only the last state asked for has to reach
+     * the system. True once the write is queued.
+     *
+     * A write that fails leaves the screen in a state nobody knows, and it is taken as dimmed then,
+     * so the next switch-off tries again instead of being skipped as already done.
+     */
+    private fun writeExtraDimAsShell(on: Boolean): Boolean {
+        if (!ShizukuUtils.canExecuteCommandsSilently()) return false
+        extraDimShellTarget = on
+        extraDimShell.execute {
+            if (extraDimShellTarget != on) return@execute
+            if (ShizukuUtils.runCommandBlocking("settings put secure $EXTRA_DIM ${if (on) 1 else 0}")) {
+                return@execute
+            }
+            Timber.w("grayscale: Shizuku could not switch extra dim %s", if (on) "on" else "off")
+            mainHandler.post { if (extraDimShellTarget == on) isCurrentlyExtraDim = true }
+        }
+        return true
     }
 
     /**

@@ -54,6 +54,18 @@ class RuleGroupViewModel @Inject constructor(
     }
 
     /**
+     * Adds a copy of the group, see [RuleGroups.duplicate].
+     * @return the id of the copy, or null when the group is gone
+     */
+    fun duplicate(): GroupId? {
+        val group = group ?: return null
+        val copy = RuleGroups.duplicate(groupId, GroupTexts.name(getApplication(), group))
+            ?: return null
+        RuleGroups.onChanged()
+        return copy.id
+    }
+
+    /**
      * Switches [step] on or off. A step switched on whose feature is missing a permission goes on
      * anyway and is reported, so the screen can offer the permission; it takes hold once granted.
      * @return the feature that is missing a permission, or null

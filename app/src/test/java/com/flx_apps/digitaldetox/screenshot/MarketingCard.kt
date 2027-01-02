@@ -159,11 +159,16 @@ fun HeroCard(
             )
             Spacer(Modifier.height(40.dp))
             // No bottom margin and no bottom radius: the screen rises out of the card's own edge.
+            // It is laid out at phone height and cut, like a Bleed panel: squeezed into the window
+            // instead, the screen would put its floating button over the list right at the cut.
             Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Gutter).clipToBounds()) {
                 Panel(
                     style = style,
                     shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight(Alignment.Top, unbounded = true)
+                        .requiredHeight(BLEED_LAYOUT_HEIGHT),
                     content = content,
                 )
             }

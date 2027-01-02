@@ -5,8 +5,10 @@ import android.content.Intent
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
+import com.flx_apps.digitaldetox.system_integration.AppSuspender
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
@@ -51,8 +53,11 @@ class HomeViewModel @Inject constructor(
     fun toggleDetoxDroidIsRunning(justAgreed: Boolean = false): DetoxDroidState? {
         Timber.d("state = ${detoxDroidState.value}")
 
+        // a paused DetoxDroid is running too: the button stops it, and the password guards that
+        val shouldBeRunning = detoxDroidState.value == DetoxDroidState.Inactive
+
         // Block stopping DetoxDroid while Commitment Password is active and locked
-        if (detoxDroidState.value == DetoxDroidState.Active
+        if (!shouldBeRunning
             && CommitmentPasswordFeature.isActivated
             && !CommitmentPasswordFeature.isSessionUnlocked()
         ) {
@@ -61,12 +66,11 @@ class HomeViewModel @Inject constructor(
         }
 
         // stopping DetoxDroid would end a brake on the spot
-        if (detoxDroidState.value != DetoxDroidState.Inactive && EmergencyBrakeFeature.isBraking()) {
+        if (!shouldBeRunning && EmergencyBrakeFeature.isBraking()) {
             setSnackbarState(HomeScreenSnackbarState.BrakeRunning)
             return null
         }
 
-        val shouldBeRunning = detoxDroidState.value != DetoxDroidState.Active
         kotlin.runCatching {
             if (shouldBeRunning && AccessibilityServiceController.activate(application)) {
                 return DetoxDroidState.Active
@@ -103,6 +107,10 @@ class HomeViewModel @Inject constructor(
         // switched off the regular way, so the system tears the service down itself: calling its
         // onDestroy from here would leave it bound and half torn down if the uninstall is cancelled
         kotlin.runCatching { AccessibilityServiceController.deactivate(application) }
+        // The service stops later, and by then device owner is gone, which showing hidden apps
+        // again needs. Suspensions outlive the uninstall as well, so both are handed back first.
+        kotlin.runCatching { DisableAppsFeature.reactivateAllApps(application) }
+        kotlin.runCatching { AppSuspender.releaseAll() }
         kotlin.runCatching { DetoxDroidDeviceAdminReceiver.revokePermission(application) }
         val intent = Intent(Intent.ACTION_DELETE)
         intent.data = "package:${application.packageName}".toUri()

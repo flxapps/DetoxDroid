@@ -26,6 +26,9 @@ object RuleGroups {
     private const val ID_PREFIX = "group_"
     private const val ORDER_SEPARATOR = ","
 
+    /** The number [uniqueName] puts behind a name. */
+    private val TRAILING_NUMBER = Regex(" \\d+$")
+
     /**
      * Stands for every group at once: what the onboarding and the brake ask about when they mean
      * all of them, and what the commitment password's lock list held before groups could be
@@ -68,9 +71,6 @@ object RuleGroups {
     fun active(atDateTime: LocalDateTime = RulesClock.now()): List<RuleGroup> =
         groups.filter { it.isActiveAt(atDateTime) }
 
-    /** Whether any switched-on group has [step], which is when the step's feature has work. */
-    fun usesStep(step: Step): Boolean = groups.any { it.isEnabled && it.hasStep(step) }
-
     /**
      * Adds a group and hands it to [configure] before anything can see it. The caller calls
      * [onChanged] once it is done with it.
@@ -105,6 +105,23 @@ object RuleGroups {
         var n = 2
         while ("$name $n" in taken) n++
         return "$name $n"
+    }
+
+    /**
+     * Adds a copy of the group with [id]: the same rule under the next free name after [name],
+     * counting its own time from nothing. The caller calls [onChanged].
+     * @return the copy, or null when there is no such group
+     */
+    @Synchronized
+    fun duplicate(id: GroupId, name: String): RuleGroup? {
+        val source = get(id) ?: return null
+        // a copy of "Feeds 2" is "Feeds 3" where there is a "Feeds", rather than "Feeds 2 2"
+        val base = name.replace(TRAILING_NUMBER, "")
+        val copyName = uniqueName(if (groups.any { it.name == base }) base else name)
+        return create {
+            source.copyRuleTo(this)
+            this.name = copyName
+        }
     }
 
     /**

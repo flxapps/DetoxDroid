@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.schedule
 
+import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -28,21 +30,29 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.feature_types.isScheduled
+import com.flx_apps.digitaldetox.util.RulesClock
+import com.flx_apps.digitaldetox.util.clockText
+import com.flx_apps.digitaldetox.util.textLocale
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
@@ -56,7 +66,10 @@ private val ReferenceMonday: LocalDate = LocalDate.of(2024, 1, 1)
 /** The hours the axis below the bars is labelled with. */
 private val AxisHours = listOf(0, 6, 12, 18, 24)
 
-private val DayLabelWidth = 40.dp
+/** The least room the day names get before the bars, and the gap they keep to them. */
+private val MinDayLabelWidth = 40.dp
+private val DayLabelGap = 6.dp
+
 private val BarHeight = 14.dp
 
 /** How far the mark for the current moment reaches past today's bar, above and below. */
@@ -89,17 +102,31 @@ internal fun orderedWeekDays(locale: Locale): List<DayOfWeek> {
     return (0L until 7L).map { firstDay.plus(it) }
 }
 
-/** An hour of the day, 0 to 24, as a short label, "18" or "6 PM" as the [locale] tells time. */
-internal fun hourLabel(hour: Int, locale: Locale): String {
-    val usesAmPm = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
-        null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale
-    ).contains('a')
-    return if (usesAmPm) {
-        DateTimeFormatter.ofPattern("h a", locale).format(LocalTime.of(hour % 24, 0))
-    } else {
-        hour.toString()
+/**
+ * How wide the widest day name of the week is in [style], at the font size the phone is set to.
+ * Measured in bold, which is how the days that stand out are written.
+ */
+@Composable
+internal fun widestDayName(
+    nameStyle: TextStyle, locale: Locale, style: androidx.compose.ui.text.TextStyle
+): Dp {
+    val textMeasurer = rememberTextMeasurer()
+    val boldStyle = style.copy(fontWeight = FontWeight.Bold)
+    val width = DayOfWeek.entries.maxOf { day ->
+        textMeasurer.measure(
+            text = day.getDisplayName(nameStyle, locale), style = boldStyle, maxLines = 1
+        ).size.width
     }
+    return with(LocalDensity.current) { width.toDp() }
 }
+
+/** An hour of the day, 0 to 24, as a short label: "18", or "6 PM" where [is24Hour] is off. */
+internal fun hourLabel(hour: Int, locale: Locale, is24Hour: Boolean): String =
+    if (is24Hour) {
+        hour.toString()
+    } else {
+        DateTimeFormatter.ofPattern("h a", locale).format(LocalTime.of(hour % 24, 0))
+    }
 
 /** Whether a schedule has its feature active right now, and until when. */
 internal sealed interface ScheduleStatus {
@@ -127,13 +154,20 @@ internal fun scheduleStatus(
     return if (active) ScheduleStatus.AlwaysActive else null
 }
 
-/** The current time, updated at every full minute. */
+/**
+ * The current time on the clock the rules go by ([RulesClock]), so what the screens say a schedule
+ * is doing is what it does, updated at every full minute and when the screen comes back: what is
+ * left of a budget has moved on while another app was open.
+ */
 @Composable
 internal fun rememberCurrentMinute(): LocalDateTime {
-    val now by produceState(LocalDateTime.now()) {
-        while (true) {
-            delay(60_000L - System.currentTimeMillis() % 60_000L)
-            value = LocalDateTime.now()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val now by produceState(RulesClock.now(), lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = RulesClock.now()
+                delay(60_000L - RulesClock.nowMs() % 60_000L)
+            }
         }
     }
     return now
@@ -164,6 +198,9 @@ fun WeekScheduleOverview(
     val now = rememberCurrentMinute()
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val nowColor = MaterialTheme.colorScheme.onSurface
+    val dayLabelStyle = MaterialTheme.typography.labelMedium
+    val dayLabelWidth = (widestDayName(TextStyle.SHORT, locale, dayLabelStyle) + DayLabelGap)
+        .coerceAtLeast(MinDayLabelWidth)
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -183,14 +220,14 @@ fun WeekScheduleOverview(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = day.getDisplayName(TextStyle.SHORT, locale),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = dayLabelStyle,
                         fontWeight = if (isToday) FontWeight.Bold else null,
                         color = if (isToday) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.width(DayLabelWidth)
+                        modifier = Modifier.width(dayLabelWidth)
                     )
                     Canvas(
                         modifier = Modifier
@@ -236,7 +273,7 @@ fun WeekScheduleOverview(
             }
             HourAxis(
                 locale = locale,
-                modifier = Modifier.padding(start = DayLabelWidth, top = 4.dp)
+                modifier = Modifier.padding(start = dayLabelWidth, top = 4.dp)
             )
         }
     }
@@ -245,7 +282,8 @@ fun WeekScheduleOverview(
 /** What the schedule is doing right now, behind a dot that is filled while the feature runs. */
 @Composable
 private fun ScheduleStatusLine(status: ScheduleStatus, now: LocalDateTime) {
-    val locale = Locale.getDefault()
+    val context = LocalContext.current
+    val locale = context.textLocale()
     val text = when (status) {
         ScheduleStatus.AlwaysActive -> stringResource(
             id = R.string.feature_settings_schedule_hint_activeAllTheTime
@@ -253,12 +291,12 @@ private fun ScheduleStatusLine(status: ScheduleStatus, now: LocalDateTime) {
 
         is ScheduleStatus.ActiveUntil -> stringResource(
             id = R.string.feature_settings_schedule_status_activeUntil,
-            momentText(status.until, now, locale)
+            momentText(context, status.until, now, locale)
         )
 
         is ScheduleStatus.InactiveUntil -> stringResource(
             id = R.string.feature_settings_schedule_status_inactiveUntil,
-            momentText(status.until, now, locale)
+            momentText(context, status.until, now, locale)
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -283,8 +321,10 @@ private fun ScheduleStatusLine(status: ScheduleStatus, now: LocalDateTime) {
 }
 
 /** A moment within the coming week: its time, and its day as well unless that is today. */
-internal fun momentText(at: LocalDateTime, now: LocalDateTime, locale: Locale): String {
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at)
+internal fun momentText(
+    context: Context, at: LocalDateTime, now: LocalDateTime, locale: Locale
+): String {
+    val time = at.toLocalTime().clockText(context)
     return if (at.toLocalDate() == now.toLocalDate()) {
         time
     } else {
@@ -295,11 +335,12 @@ internal fun momentText(at: LocalDateTime, now: LocalDateTime, locale: Locale): 
 /** The hour labels under the bars, each centered on the moment it names. */
 @Composable
 private fun HourAxis(locale: Locale, modifier: Modifier = Modifier) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Layout(
         content = {
             AxisHours.forEach {
                 Text(
-                    text = hourLabel(it, locale),
+                    text = hourLabel(it, locale, is24Hour),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

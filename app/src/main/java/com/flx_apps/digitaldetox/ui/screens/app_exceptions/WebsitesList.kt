@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -59,6 +60,7 @@ import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.IconCard
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListSectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionListItem
+import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.websites.InstalledBrowsers
 import com.flx_apps.digitaldetox.websites.WebsiteCollection
 import com.flx_apps.digitaldetox.websites.Websites
@@ -228,12 +230,30 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             invalid = true
         }
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = {
+    AddWebsiteField(
+        text = text,
+        invalid = invalid,
+        enabled = enabled,
+        onTextChange = {
             text = it
             invalid = false
         },
+        onSubmit = ::submit
+    )
+}
+
+/** The same field for a screen that holds the typed [text] itself, to add it on its own button. */
+@Composable
+internal fun AddWebsiteField(
+    text: String,
+    invalid: Boolean,
+    enabled: Boolean,
+    onTextChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onTextChange,
         enabled = enabled,
         singleLine = true,
         label = { Text(stringResource(id = R.string.websites_add_label)) },
@@ -243,7 +263,7 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             { Text(stringResource(id = R.string.websites_add_invalid)) }
         } else null,
         trailingIcon = {
-            IconButton(onClick = ::submit, enabled = enabled && text.isNotBlank()) {
+            IconButton(onClick = onSubmit, enabled = enabled && text.isNotBlank()) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(id = R.string.websites_add_action)
@@ -256,7 +276,7 @@ internal fun AddWebsiteField(enabled: Boolean, onAdd: (String) -> Boolean) {
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
         ),
-        keyboardActions = KeyboardActions(onDone = { submit() }),
+        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -411,7 +431,7 @@ private fun BrowsersNote(browsers: InstalledBrowsers, nameUnreadable: Boolean = 
 /** [names] as a sentence of the app's language would list them: "Chrome, Edge and Firefox". */
 @Composable
 internal fun joinedNames(names: List<String>): String =
-    ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
+    ListFormatter.getInstance(LocalContext.current.textLocale()).format(names)
 
 /**
  * What a collection row says under its name: the best-known sites of a list that opens with

@@ -2,13 +2,14 @@ package com.flx_apps.digitaldetox.ui.screens.feature.pause_button
 
 import android.os.Build
 import android.view.KeyEvent
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Accessibility
@@ -27,10 +28,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,6 +50,7 @@ import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.screens.feature.AddQuickSettingsTile
 import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 import com.flx_apps.digitaldetox.util.KeyEventUtil
+import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.NotificationHelper
 import com.flx_apps.digitaldetox.util.observeAsState
 
@@ -133,15 +139,13 @@ private fun AffectedFeaturesDialog(viewModel: PauseButtonFeatureSettingsViewMode
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                viewModel.setFeatureAffectedByPause(feature.id, !affected)
-                            }
+                            .toggleable(value = affected, role = Role.Checkbox, onValueChange = {
+                                viewModel.setFeatureAffectedByPause(feature.id, it)
+                            })
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = affected, onCheckedChange = {
-                            viewModel.setFeatureAffectedByPause(feature.id, it)
-                        })
+                        Checkbox(checked = affected, onCheckedChange = null)
                         Text(
                             text = stringResource(id = feature.texts.title),
                             modifier = Modifier.padding(start = 8.dp),
@@ -299,6 +303,11 @@ fun TimeBetweenPausesDialog(
 fun PickHardwareKeyDialog(
     viewModel: PauseButtonFeatureSettingsViewModel = viewModel()
 ) {
+    // the dialog can stay open while the user is in another app, where the keys have to work
+    LifecycleResumeEffect(viewModel) {
+        viewModel.startListeningForHardwareKey()
+        onPauseOrDispose { viewModel.stopListeningForHardwareKey() }
+    }
     val selectedKey = viewModel.newHardwareKeySelection.collectAsState().value
     val dialogText = selectedKey.takeIf { it != KeyEvent.KEYCODE_UNKNOWN }?.let {
         stringResource(
@@ -307,8 +316,7 @@ fun PickHardwareKeyDialog(
         )
     } ?: stringResource(id = R.string.feature_pause_fromHardwareButton_noButtonPressed)
     AlertDialog(
-        // dismissing (tap outside/back) must go through hideHardwareKeyDialog: it removes the
-        // service's key-event listener, which otherwise keeps swallowing every hardware key
+        // dismissing (tap outside/back) keeps the previously configured key, like cancel
         onDismissRequest = { viewModel.hideHardwareKeyDialog(null) },
         title = { Text(text = stringResource(id = R.string.feature_pause_fromHardwareButton_press)) },
         text = { Text(text = dialogText) },
@@ -355,11 +363,23 @@ private fun PauseFromNotificationTile(viewModel: PauseButtonFeatureSettingsViewM
     val lifecycleEvent = LocalLifecycleOwner.current.lifecycle.observeAsState().value
     LaunchedEffect(lifecycleEvent) { readNotificationsEnabled() }
 
+    val activity = LocalActivity.current
+    fun shouldShowRationale() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+        activity, NotificationHelper.getNotificationPermission()
+    )
+    // true after a first denial, when the system still shows its dialog a second time
+    var rationaleBeforeRequest by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         readNotificationsEnabled()
-        if (isGranted) viewModel.openNotificationSettings()
+        if (isGranted) {
+            viewModel.openNotificationSettings()
+        } else if (!rationaleBeforeRequest && !shouldShowRationale()) {
+            // after a permanent denial the system turns the request down without a dialog, only
+            // the app's notification settings can still allow them
+            NavigationUtil.openAppNotificationSettings(context)
+        }
     }
 
     SimpleListTile(
@@ -377,6 +397,7 @@ private fun PauseFromNotificationTile(viewModel: PauseButtonFeatureSettingsViewM
             if (NotificationHelper.hasNotificationPermission(context)) {
                 viewModel.openNotificationSettings()
             } else {
+                rationaleBeforeRequest = shouldShowRationale()
                 permissionLauncher.launch(NotificationHelper.getNotificationPermission())
             }
         })

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Backup rules for Android 9 to 11. Android 12 and above read data_extraction_rules.xml.
+   See https://developer.android.com/guide/topics/data/autobackup
+-->
+<full-backup-content>
+    <!--
+       The usage statistics are never handed to anyone, a cloud included, so databases only go
+       along in a transfer from phone to phone. Only an include can ask for that, and with one include in place everything
+       else that is to be kept needs its own.
+    -->
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="." />
+    <include domain="database" path="." requireFlags="deviceToDeviceTransfer" />
+    <!--
+       The commitment passphrase is sealed with a key that lives in this device's keystore, and
+       keystore keys are never part of a backup. Restoring the file on its own leaves a keyset
+       that nothing can decrypt.
+    -->
+    <exclude domain="sharedpref" path="commitment_password_prefs.xml" />
+    <!--
+       Whether the accessibility service was running, and the watchdog's outage count, describe
+       this device. Restored onto another one they report a force stop that never happened there.
+    -->
+    <exclude domain="sharedpref" path="service_reliability_prefs.xml" />
+</full-backup-content>

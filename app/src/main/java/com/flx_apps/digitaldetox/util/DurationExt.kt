@@ -6,6 +6,7 @@ import kotlin.time.Duration
 
 /** "2 h 5 min" / "5 min" — the standard duration format for stats values. */
 fun Duration.toHrMinString(context: Context): String {
+    if (isNegative()) return "-${absoluteValue.toHrMinString(context)}"
     val hours = this.inWholeHours
     val minutes = this.inWholeMinutes % 60
     return if (hours > 0) {
@@ -25,8 +26,8 @@ fun Duration.toShortDurationString(context: Context): String {
             context.getString(R.string.duration_hoursMinutes, hours, minutes)
         }
         totalSeconds >= 60 -> context.getString(R.string.duration_minutes, totalSeconds / 60)
-        totalSeconds > 0 -> "${totalSeconds}s"
-        else -> "<1s"
+        totalSeconds > 0 -> context.getString(R.string.duration_seconds_short, totalSeconds)
+        else -> context.getString(R.string.duration_underASecond)
     }
 }
 
@@ -46,7 +47,7 @@ fun formatCountdown(context: Context, milliseconds: Long): String {
     }
 }
 
-/** "2h" / "45m" — single-unit format for cramped spots like chart axis labels. */
+/** "2h" / "45m" — single-unit format where a rough figure will do. */
 fun formatDurationMsShort(context: Context, ms: Long): String {
     val totalMinutes = ms / 60000
     val hours = totalMinutes / 60

@@ -36,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +49,7 @@ import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.SheetSetting
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.ui.widgets.labelRes
 import timber.log.Timber
 import kotlin.math.roundToInt
@@ -80,8 +80,8 @@ fun <P : WidgetPart> WidgetStyleScreen(
     BackHandler(onBack = onBack)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(id = R.string.widget_style_title)) },
+            TitleTopAppBar(
+                title = stringResource(id = R.string.widget_style_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

@@ -71,6 +71,7 @@
                 android:paddingHorizontal="4dp" />
 
             <TextView
+                android:id="@+id/widget_today_vs_usual_label"
                 style="@style/WidgetToday.Label.Stat"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"
@@ -106,6 +107,7 @@
                 android:text="@string/widget_today_preview_unlocks" />
 
             <TextView
+                android:id="@+id/widget_today_unlocks_label"
                 style="@style/WidgetToday.Label.Stat"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"
@@ -141,6 +143,7 @@
                 android:text="@string/widget_today_preview_scrolled" />
 
             <TextView
+                android:id="@+id/widget_today_scrolled_label"
                 style="@style/WidgetToday.Label.Stat"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"

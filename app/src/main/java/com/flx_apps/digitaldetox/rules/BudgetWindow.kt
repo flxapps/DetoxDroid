@@ -14,9 +14,17 @@ import java.time.temporal.ChronoUnit
  */
 object BudgetWindow {
     /**
+     * How many hours an hourly budget's window may last. They all go into 24, so without a
+     * schedule the last window of a day ends at midnight.
+     */
+    val HOURS = listOf(1, 2, 3, 4, 6)
+
+    /**
      * When the window that [now] falls in began.
      *
-     * [BudgetPeriod.HOUR] begins at the full hour. [BudgetPeriod.DAY] begins when the group's
+     * [BudgetPeriod.HOUR] begins at the full hour. Over [hours] hours, the windows are counted
+     * from the full hour the day's window began in (see below), so a night schedule from 22:00
+     * cut into three hours runs 22:00, 01:00, 04:00. [BudgetPeriod.DAY] begins when the group's
      * schedule opened: when the rules were last all off before [now]. A rule that opens while
      * another is still on continues the same stretch, and a rule that spans midnight and is in its
      * early-morning half started yesterday. A stretch longer than a day (the nights running into a
@@ -25,9 +33,14 @@ object BudgetWindow {
      * so is a stretch that never ends, which is counted per calendar day.
      */
     fun startOf(
-        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime
+        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime, hours: Int = 1
     ): LocalDateTime {
-        if (period == BudgetPeriod.HOUR) return now.truncatedTo(ChronoUnit.HOURS)
+        if (period == BudgetPeriod.HOUR) {
+            val hour = now.truncatedTo(ChronoUnit.HOURS)
+            if (hours <= 1) return hour
+            val from = startOf(rules, BudgetPeriod.DAY, now).truncatedTo(ChronoUnit.HOURS)
+            return from.plusHours(ChronoUnit.HOURS.between(from, hour) / hours * hours)
+        }
         val midnight = now.toLocalDate().atStartOfDay()
         var start = rules.mapNotNull { it.startOfActiveStretch(now) }.minOrNull() ?: return midnight
         while (true) {
@@ -57,15 +70,36 @@ object BudgetWindow {
 
     /**
      * The next moment after [now] at which the window changes, or null when it never does within
-     * a week, which no rule can express.
+     * a week, which no rule can express. Windows of a few [hours] also change where the day's does.
      */
     fun nextChangeAfter(
-        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime
+        rules: Collection<FeatureScheduleRule>, period: BudgetPeriod, now: LocalDateTime, hours: Int = 1
     ): LocalDateTime? {
-        if (period == BudgetPeriod.HOUR) return now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        if (period == BudgetPeriod.HOUR) {
+            val next = startOf(rules, period, now, hours).plusHours(hours.coerceAtLeast(1).toLong())
+            if (hours <= 1) return next
+            return listOfNotNull(next, nextChangeAfter(rules, BudgetPeriod.DAY, now)).min()
+        }
         val midnight = now.toLocalDate().plusDays(1).atStartOfDay()
         return listOfNotNull(rules.nextTransitionAfter(now), midnight).min()
     }
+
+    /**
+     * Whether a day's window from [start] is the one before the one from [storedStart]: the time
+     * zone led back over midnight, and what was used goes along into the day before. Anything
+     * further off is a clock that was wrong.
+     */
+    fun ledBackOverMidnight(start: LocalDateTime, storedStart: LocalDateTime): Boolean =
+        start.toLocalDate() == storedStart.toLocalDate().minusDays(1)
+
+    /**
+     * Whether the day after [storedStart]'s is the one that was left when the time zone led back
+     * at [ledBackAtMs], so that crossing the border to and fro hands out no second budget. A day
+     * that begins ([startMs]) only after that moment is a new one, wherever it is spent.
+     */
+    fun isSameDayAgain(
+        start: LocalDateTime, storedStart: LocalDateTime, startMs: Long, ledBackAtMs: Long
+    ): Boolean = start.toLocalDate() == storedStart.toLocalDate().plusDays(1) && startMs <= ledBackAtMs
 
     /**
      * When this rule's current stretch of activity began, or null while it is not active. An

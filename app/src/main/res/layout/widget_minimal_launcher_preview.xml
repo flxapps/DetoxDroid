@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows: three lines in the widget's style, with made-up apps, in the
+     theme it starts with -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:theme="@style/WidgetTheme.System">
+
+    <TextView
+        style="@style/WidgetMinimalLauncher.PreviewLine"
+        android:text="@string/widget_minimalLauncher_preview_phone" />
+
+    <TextView
+        style="@style/WidgetMinimalLauncher.PreviewLine"
+        android:text="@string/widget_minimalLauncher_preview_messages" />
+
+    <TextView
+        style="@style/WidgetMinimalLauncher.PreviewLine"
+        android:text="@string/widget_minimalLauncher_preview_camera" />
+</LinearLayout>

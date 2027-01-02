@@ -1,6 +1,7 @@
 package com.flx_apps.digitaldetox.widgets
 
 import android.content.Context
+import android.os.Parcelable
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -11,12 +12,14 @@ import com.flx_apps.digitaldetox.data.DataStore
 import com.flx_apps.digitaldetox.data.editLocked
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings.ThemeMode
 import kotlinx.coroutines.flow.first
+import kotlinx.parcelize.Parcelize
 
 /**
  * How a widget looks: its theme, and how much of the wallpaper its background covers, in percent.
  * Each placed widget has its own, see [WidgetSettingsStore].
  */
-data class WidgetStyle(val theme: ThemeMode, val backgroundOpacity: Int) {
+@Parcelize
+data class WidgetStyle(val theme: ThemeMode, val backgroundOpacity: Int) : Parcelable {
 
     /**
      * [content] in the frame of this style. The frame carries the theme, which is where the

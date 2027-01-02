@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.data.repository
 
+import android.content.Context
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DailyAppUsage
 import com.flx_apps.digitaldetox.data.DailyAppUsageDao
@@ -14,11 +15,11 @@ import com.flx_apps.digitaldetox.data.SelfMeasuredAppUsage
 import com.flx_apps.digitaldetox.data.SelfMeasuredAppUsageDao
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
-import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.util.ForegroundTimeRecorder
+import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import com.flx_apps.digitaldetox.util.startOfDayMillis
 import com.flx_apps.digitaldetox.websites.Websites
 import kotlinx.coroutines.sync.Mutex
@@ -34,7 +35,14 @@ import javax.inject.Singleton
  * access.
  * @see ForegroundTimeRecorder
  */
-enum class UsageSource { OS, SELF_MEASURED }
+enum class UsageSource {
+    OS, SELF_MEASURED;
+
+    companion object {
+        fun current(context: Context): UsageSource =
+            if (UsageAccessUtil.hasUsageAccess(context)) OS else SELF_MEASURED
+    }
+}
 
 /** Coordinates historical usage stats between the OS UsageStatsManager and the Room DAO. */
 @Singleton
@@ -86,6 +94,7 @@ class UsageStatsRepository @Inject constructor(
         val breakCounts = BreakDoomScrollingFeature.breakCounter.snapshot()
         val blockCounts = DisableAppsFeature.blockCounter.snapshot()
 
+        finishCountersOfDayBefore(FinishedCounters.take())
         resetCounterBaselinesIfNeeded(today)
         val existing = dao.getForDate(today).associateBy { it.packageName }
         // blocks and breaks on a website are counted under its entry ("web:youtube.com"), which is
@@ -151,9 +160,9 @@ class UsageStatsRepository @Inject constructor(
             )
         )
 
-        snapshotGrayscaleToday()
         finishDayBefore(today)
-    }.also { snapshotSelfMeasuredToday() }.also { snapshotWebsitesToday() }
+    }.also { snapshotGrayscaleToday() }.also { snapshotSelfMeasuredToday() }
+        .also { snapshotWebsitesToday() }
 
     /**
      * Completes the rows of the day before [today] from the event log, once, when the day has
@@ -190,16 +199,43 @@ class UsageStatsRepository @Inject constructor(
             )
         }
         dao.upsertAll(rows)
+
+        // a log that has already lost the start of the day must not lower what was saved
+        val saved = deviceStatsDao.getRange(last, last).firstOrNull()
+        if (saved != null && (events.unlockCount < saved.unlockCount ||
+                    events.hourBuckets.sum() < saved.launchHourBuckets.sum())
+        ) return
+        deviceStatsDao.upsert(
+            DailyDeviceStats(
+                date = last,
+                unlockCount = events.unlockCount,
+                unlockHourBuckets = events.unlockHourBuckets,
+                launchHourBuckets = events.hourBuckets
+            )
+        )
     }
 
-    private suspend fun snapshotGrayscaleToday() {
+    /**
+     * Writes today's time in grayscale to its own table, the way [snapshotSelfMeasuredToday] does
+     * for apps: the day before is completed first, and nothing is written for today before the
+     * persisted value is folded in.
+     */
+    private suspend fun snapshotGrayscaleToday() = snapshotMutex.withLock {
         val today = LocalDate.now()
-        val liveGrayscaleMs = GrayscaleAppsFeature.currentGrayscaleTimeMs()
-        val existingMs = grayscaleDao.getForDate(today) ?: 0L
-        val mergedMs = maxOf(liveGrayscaleMs, existingMs)
+        val recorder = UsageStatsTracker.grayscaleTimeRecorder
+        recorder.takeFinishedDay(today)?.let { (day, times) -> saveGrayscaleTime(day, times) }
+        if (!recorder.isComplete(today)) return@withLock
+        saveGrayscaleTime(today, recorder.snapshot(today))
+    }
+
+    private suspend fun saveGrayscaleTime(
+        day: LocalDate, times: Map<String, ForegroundTimeRecorder.AppTime>
+    ) {
+        val liveMs = times.values.sumOf { it.foregroundMs }
+        val mergedMs = maxOf(liveMs, grayscaleDao.getForDate(day) ?: 0L)
         // don't litter the table with all-zero rows on days without grayscale usage
         if (mergedMs == 0L) return
-        grayscaleDao.upsert(DailyGrayscaleStats(date = today, grayscaleTimeMs = mergedMs))
+        grayscaleDao.upsert(DailyGrayscaleStats(date = day, grayscaleTimeMs = mergedMs))
     }
 
     /**
@@ -213,16 +249,23 @@ class UsageStatsRepository @Inject constructor(
         scrollCounts = UsageStatsTracker.scrollEventCounter.snapshot(),
         scrollDistances = UsageStatsTracker.scrollDistanceCounter.snapshot(),
         breakCounts = BreakDoomScrollingFeature.breakCounter.snapshot(),
-        blockCounts = DisableAppsFeature.blockCounter.snapshot()
+        blockCounts = DisableAppsFeature.blockCounter.snapshot(),
+        finishedDays = FinishedCounters::take
     )
 
+    /**
+     * @param finishedDays what the counters came to on the day before, taken under the lock so no
+     * other snapshot moves the baselines on in between, see [finishCountersOfDayBefore]
+     */
     internal suspend fun snapshotCounters(
         scrollCounts: Map<String, Int>,
         scrollDistances: Map<String, Int>,
         breakCounts: Map<String, Int>,
-        blockCounts: Map<String, Int>
+        blockCounts: Map<String, Int>,
+        finishedDays: () -> FinishedCounters = { FinishedCounters() }
     ) = snapshotMutex.withLock {
         val today = LocalDate.now()
+        finishCountersOfDayBefore(finishedDays())
         resetCounterBaselinesIfNeeded(today)
         // only packages with live counter values need a write; everything else is already correct
         val packageNames = buildSet {
@@ -270,7 +313,63 @@ class UsageStatsRepository @Inject constructor(
             )
         }
         dao.upsertAll(rows)
-    }.also { snapshotSelfMeasuredToday() }.also { snapshotWebsitesToday() }
+    }.also { snapshotGrayscaleToday() }.also { snapshotSelfMeasuredToday() }
+        .also { snapshotWebsitesToday() }
+
+    /**
+     * Completes the rows of the day the live counters counted before they moved on to a new one,
+     * with what they gained after its last snapshot. Runs before the baselines move on as well:
+     * until then they say how much of each count those rows hold already.
+     */
+    private suspend fun finishCountersOfDayBefore(finished: FinishedCounters) {
+        val days = with(finished) { listOfNotNull(scrolls, distances, breaks, blocks) }
+            .map { it.first }.toSet()
+        for (day in days) {
+            fun countsOf(counts: Pair<LocalDate, Map<String, Int>>?) =
+                counts?.takeIf { it.first == day }?.second.orEmpty()
+            val scrollCounts = countsOf(finished.scrolls)
+            val scrollDistances = countsOf(finished.distances)
+            val breakCounts = countsOf(finished.breaks)
+            val blockCounts = countsOf(finished.blocks)
+            // baselines kept for another day say nothing about this one's rows
+            val baselinesApply = counterBaselineDate == day
+            fun finish(pkg: String, finalCount: Int, persisted: Int, baselines: Map<String, Int>) =
+                persisted + (finalCount - (if (baselinesApply) baselines[pkg] ?: 0 else 0))
+                    .coerceAtLeast(0)
+            val packageNames = buildSet {
+                addAll(scrollCounts.keys)
+                addAll(scrollDistances.keys)
+                addAll(Websites.appsOf(breakCounts.keys))
+                addAll(Websites.appsOf(blockCounts.keys))
+            }
+            if (packageNames.isEmpty()) continue
+            val existing = dao.getForDate(day).associateBy { it.packageName }
+            dao.upsertAll(packageNames.map { pkg ->
+                val prior = existing[pkg]
+                DailyAppUsage(
+                    rowId = DailyAppUsage.createRowId(day, pkg),
+                    date = day,
+                    packageName = pkg,
+                    totalTimeMs = prior?.totalTimeMs ?: 0L,
+                    sessionCount = prior?.sessionCount ?: 0,
+                    launchCount = prior?.launchCount ?: 0,
+                    scrollCount = finish(
+                        pkg, scrollCounts[pkg] ?: 0, prior?.scrollCount ?: 0, scrollCounterBaselines
+                    ),
+                    scrollDistancePx = finish(
+                        pkg, scrollDistances[pkg] ?: 0, prior?.scrollDistancePx ?: 0,
+                        scrollDistanceBaselines
+                    ),
+                    breakCount = finish(
+                        pkg, breakCounts[pkg] ?: 0, prior?.breakCount ?: 0, breakCounterBaselines
+                    ),
+                    blockCount = finish(
+                        pkg, blockCounts[pkg] ?: 0, prior?.blockCount ?: 0, blockCounterBaselines
+                    )
+                )
+            })
+        }
+    }
 
     private fun resetCounterBaselinesIfNeeded(today: LocalDate) {
         if (counterBaselineDate == today) return
@@ -391,10 +490,26 @@ class UsageStatsRepository @Inject constructor(
      * folded into the live ones ([restoreTodayCounters]) the live values only grow, so a plain
      * overwrite is correct. Before that a snapshot holds seconds where the table holds the day,
      * and is skipped.
+     *
+     * The day before is completed first, once the live values have moved on from it: with the
+     * larger of live and persisted value, since the live one may only hold what this process saw.
      */
     suspend fun snapshotSelfMeasuredToday() = snapshotMutex.withLock {
         val today = LocalDate.now()
         val recorder = UsageStatsTracker.foregroundTimeRecorder
+        recorder.takeFinishedDay(today)?.let { (day, times) ->
+            val persisted = selfMeasuredDao.getForDate(day).associateBy { it.packageName }
+            selfMeasuredDao.upsertAll(times.map { (packageName, time) ->
+                val prior = persisted[packageName]
+                SelfMeasuredAppUsage(
+                    rowId = SelfMeasuredAppUsage.createRowId(day, packageName),
+                    date = day,
+                    packageName = packageName,
+                    foregroundTimeMs = maxOf(time.foregroundMs, prior?.foregroundTimeMs ?: 0L),
+                    launchCount = maxOf(time.launchCount, prior?.launchCount ?: 0)
+                )
+            })
+        }
         if (!recorder.isComplete(today)) return@withLock
         val live = recorder.snapshot(today)
         if (live.isEmpty()) return@withLock
@@ -416,6 +531,19 @@ class UsageStatsRepository @Inject constructor(
     suspend fun snapshotWebsitesToday() = snapshotMutex.withLock {
         val today = LocalDate.now()
         val recorder = UsageStatsTracker.websiteTimeRecorder
+        recorder.takeFinishedDay(today)?.let { (day, times) ->
+            val persisted = websiteDao.getForDate(day).associateBy { it.site }
+            websiteDao.upsertAll(times.map { (site, time) ->
+                val prior = persisted[site]
+                DailyWebsiteUsage(
+                    rowId = DailyWebsiteUsage.createRowId(day, site),
+                    date = day,
+                    site = site,
+                    timeMs = maxOf(time.foregroundMs, prior?.timeMs ?: 0L),
+                    visitCount = maxOf(time.launchCount, prior?.visitCount ?: 0)
+                )
+            })
+        }
         if (!recorder.isComplete(today)) return@withLock
         val live = recorder.snapshot(today)
         if (live.isEmpty()) return@withLock
@@ -490,6 +618,11 @@ class UsageStatsRepository @Inject constructor(
             },
             today = today
         )
+        // the table holds the day's sum and not the apps, so it goes in under a name of its own
+        UsageStatsTracker.grayscaleTimeRecorder.restore(
+            mapOf("" to ForegroundTimeRecorder.AppTime(grayscaleDao.getForDate(today) ?: 0L, 0)),
+            today = today
+        )
     }
 
     private fun restoreCounter(
@@ -505,6 +638,24 @@ class UsageStatsRepository @Inject constructor(
         // the delta of genuinely new events on top of the persisted count
         for (pkg in counts.keys) {
             baselines[pkg] = counter.countFor(pkg)
+        }
+    }
+
+    /** What each live counter came to on the day it counted before the current one. */
+    internal data class FinishedCounters(
+        val scrolls: Pair<LocalDate, Map<String, Int>>? = null,
+        val distances: Pair<LocalDate, Map<String, Int>>? = null,
+        val breaks: Pair<LocalDate, Map<String, Int>>? = null,
+        val blocks: Pair<LocalDate, Map<String, Int>>? = null
+    ) {
+        companion object {
+            /** Collects them from the counters, once, see [DailyAppCounter.takeFinishedDay]. */
+            fun take() = FinishedCounters(
+                scrolls = UsageStatsTracker.scrollEventCounter.takeFinishedDay(),
+                distances = UsageStatsTracker.scrollDistanceCounter.takeFinishedDay(),
+                breaks = BreakDoomScrollingFeature.breakCounter.takeFinishedDay(),
+                blocks = DisableAppsFeature.blockCounter.takeFinishedDay()
+            )
         }
     }
 

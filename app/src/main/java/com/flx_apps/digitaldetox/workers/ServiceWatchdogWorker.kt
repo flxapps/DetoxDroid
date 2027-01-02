@@ -21,6 +21,8 @@ import com.flx_apps.digitaldetox.util.NotificationHelper
 import com.flx_apps.digitaldetox.util.hasWriteSecureSettings
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -58,8 +60,11 @@ class ServiceWatchdogWorker @AssistedInject constructor(
 
         if (isBound) {
             // Safety net for the one-shot boundary wake-up: WorkManager can drop it, and a missed
-            // schedule boundary leaves a feature running past its window.
-            runCatching { FeaturesProvider.applyScheduleTransitions() }.onFailure {
+            // schedule boundary leaves a feature running past its window. On the main thread,
+            // where the service reads and starts the same features.
+            runCatching {
+                withContext(Dispatchers.Main) { FeaturesProvider.applyScheduleTransitions() }
+            }.onFailure {
                 Timber.w(it, "ServiceWatchdogWorker: could not apply schedule transitions")
             }
             ServiceReliabilityScheduler.scheduleNextScheduleBoundary(appContext)

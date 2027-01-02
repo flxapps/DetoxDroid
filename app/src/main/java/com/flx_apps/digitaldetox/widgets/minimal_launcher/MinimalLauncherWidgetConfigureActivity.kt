@@ -50,8 +50,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +64,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -98,6 +103,16 @@ private data class SelectedAppWithInfo(
     val selectedApp: WidgetSelectedApp,
     val appInfo: LaunchableAppInfo,
 )
+
+/**
+ * Keeps the selection when the activity is recreated. Not a `listSaver`: that one saves nothing for
+ * an empty list, and a selection that was cleared would come back.
+ */
+private val SelectedAppsSaver =
+    Saver<SnapshotStateList<WidgetSelectedApp>, ArrayList<WidgetSelectedApp>>(
+        save = { ArrayList(it) },
+        restore = { it.toMutableStateList() },
+    )
 
 /** Two cells square, the size the widget is placed at. */
 private val PREVIEW_SIZE_UNKNOWN = SizeF(180f, 180f)
@@ -175,7 +190,7 @@ private fun MinimalLauncherWidgetConfigureScreen(
         )
     }
 
-    val selectedApps = remember(initiallySelectedApps) {
+    val selectedApps = rememberSaveable(initiallySelectedApps, saver = SelectedAppsSaver) {
         mutableStateListOf<WidgetSelectedApp>().apply { addAll(initiallySelectedApps) }
     }
 
@@ -187,8 +202,8 @@ private fun MinimalLauncherWidgetConfigureScreen(
     var renameTargetPackage by rememberSaveable { mutableStateOf<String?>(null) }
     var renameText by rememberSaveable { mutableStateOf("") }
 
-    var style by remember(initialStyle) { mutableStateOf(initialStyle) }
-    var parts by remember(initialParts) { mutableStateOf(initialParts) }
+    var style by rememberSaveable(initialStyle) { mutableStateOf(initialStyle) }
+    var parts by rememberSaveable(initialParts) { mutableStateOf(initialParts) }
     var showStyleScreen by rememberSaveable { mutableStateOf(false) }
 
     val availableCategories = remember(appLoadState.apps) {
@@ -216,15 +231,6 @@ private fun MinimalLauncherWidgetConfigureScreen(
         }
     }
 
-    fun moveSelected(packageName: String, delta: Int) {
-        val currentIndex = selectedIndexOf(packageName)
-        if (currentIndex == -1) return
-        val targetIndex = (currentIndex + delta).coerceIn(0, selectedApps.lastIndex)
-        if (targetIndex == currentIndex) return
-        val movedItem = selectedApps.removeAt(currentIndex)
-        selectedApps.add(targetIndex, movedItem)
-    }
-
     val selectedByPackage = selectedApps.associateBy { it.packageName }
     val appByPackage = appLoadState.apps.associateBy { it.packageName }
 
@@ -250,7 +256,7 @@ private fun MinimalLauncherWidgetConfigureScreen(
         return matchesSearch(appInfo)
     }
 
-    val selectedSectionItems = selectedApps.mapNotNull { selectedApp ->
+    fun shownSelectedApps(): List<SelectedAppWithInfo> = selectedApps.mapNotNull { selectedApp ->
         val appInfo = appByPackage[selectedApp.packageName] ?: return@mapNotNull null
         val displayLabel = selectedApp.customLabel?.ifBlank { null } ?: appInfo.appName
         if (!matchesSearch(appInfo, displayLabel)) {
@@ -258,6 +264,24 @@ private fun MinimalLauncherWidgetConfigureScreen(
         }
         SelectedAppWithInfo(selectedApp = selectedApp, appInfo = appInfo)
     }
+
+    // counts in rows on the screen: the selection also holds apps that are uninstalled or that the
+    // search hides. Those keep their places, only the two rows trade theirs, so a step back undoes a
+    // step. A drag keeps the callback it started with, so the rows are read anew each time.
+    fun moveSelected(packageName: String, delta: Int) {
+        val shownPackages = shownSelectedApps().map { it.selectedApp.packageName }
+        val currentRow = shownPackages.indexOf(packageName)
+        if (currentRow == -1) return
+        val targetRow = (currentRow + delta).coerceIn(0, shownPackages.lastIndex)
+        if (targetRow == currentRow) return
+        val currentIndex = selectedIndexOf(packageName)
+        val targetIndex = selectedIndexOf(shownPackages[targetRow])
+        val movedItem = selectedApps[currentIndex]
+        selectedApps[currentIndex] = selectedApps[targetIndex]
+        selectedApps[targetIndex] = movedItem
+    }
+
+    val selectedSectionItems = shownSelectedApps()
 
     val unselectedSectionItems = appLoadState.apps.filter { appInfo ->
         if (selectedByPackage.containsKey(appInfo.packageName)) return@filter false
@@ -613,7 +637,8 @@ private fun LazyItemScope.SelectedAppListItem(
                 checked = true,
                 onCheckedChange = { checked ->
                     if (!checked) onUnchecked()
-                }
+                },
+                modifier = Modifier.semantics { contentDescription = displayLabel }
             )
         }
     }

@@ -8,6 +8,7 @@ import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.rules.Rules
+import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.util.TrustedClock
 
 /**
@@ -27,6 +28,7 @@ class ScreenTurnedOffReceiver : BroadcastReceiver() {
         // keeps the last moment the clock knew recent, which it falls back on after a reboot that
         // lost the time
         TrustedClock.sync()
+        RulesClock.sync()
         UsageStatsTracker.onScreenTurnedOff()
         // the widget on the lock screen should show the stretch of use that just ended
         context?.let { ScreenTimeSurfaces.refreshAfterScreenOff(it) }

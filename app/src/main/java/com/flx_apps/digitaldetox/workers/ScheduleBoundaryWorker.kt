@@ -27,10 +27,12 @@ class ScheduleBoundaryWorker @AssistedInject constructor(
         Timber.i("ScheduleBoundaryWorker: applying schedule transitions")
         runCatching {
             // on the main thread, where the service and the brake's own timer run it as well, so
-            // the features hear of a brake's end from one thread; releasing it applies the
-            // transitions on its own
-            val released = withContext(Dispatchers.Main) { EmergencyBrakeFeature.settle(appContext) }
-            if (!released) FeaturesProvider.applyScheduleTransitions()
+            // the features hear of a brake's end or a schedule boundary from one thread;
+            // releasing the brake applies the transitions on its own
+            withContext(Dispatchers.Main) {
+                val released = EmergencyBrakeFeature.settle(appContext)
+                if (!released) FeaturesProvider.applyScheduleTransitions()
+            }
             // a schedule opening or closing blocks apps or hands them back, which the launcher
             // widget shows
             withContext(Dispatchers.Main) { ScreenTimeSurfaces.invalidate(appContext) }

@@ -87,6 +87,7 @@
                 android:gravity="start" />
 
             <TextView
+                android:id="@+id/widget_today_unlocks_label"
                 style="@style/WidgetToday.Label.Stat"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"
@@ -128,6 +129,7 @@
                 android:gravity="start" />
 
             <TextView
+                android:id="@+id/widget_today_scrolled_label"
                 style="@style/WidgetToday.Label.Stat"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"

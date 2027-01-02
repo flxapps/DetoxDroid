@@ -24,6 +24,16 @@ class DisableAppsFeatureSettingsViewModel @Inject constructor(application: Appli
     private val _operationMode = MutableStateFlow(DisableAppsFeature.operationMode)
     val operationMode = _operationMode.asStateFlow()
 
+    private val _warnsBeforeLock = MutableStateFlow(DisableAppsFeature.warnsBeforeLock)
+
+    /** Whether a lock is announced a few minutes ahead, see [DisableAppsFeature.warnsBeforeLock]. */
+    val warnsBeforeLock = _warnsBeforeLock.asStateFlow()
+
+    fun setWarnsBeforeLock(on: Boolean) {
+        DisableAppsFeature.warnsBeforeLock = on
+        _warnsBeforeLock.value = on
+    }
+
     /**
      * Changes the operation mode of the feature.
      * @param mode The new operation mode.

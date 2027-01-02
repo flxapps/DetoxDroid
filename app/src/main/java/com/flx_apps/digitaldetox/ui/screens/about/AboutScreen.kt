@@ -1,7 +1,12 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
@@ -35,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,10 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.LocalActivity
@@ -62,6 +70,7 @@ import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityServi
 import com.flx_apps.digitaldetox.system_integration.ReliabilitySettings
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.premium.PremiumSupport
+import com.flx_apps.digitaldetox.premium.monthlyFirst
 import com.flx_apps.digitaldetox.ui.screens.premium.BitcoinAddressDialog
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
@@ -70,13 +79,18 @@ import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.DebugLog
+import com.flx_apps.digitaldetox.util.openUriOrShow
+import com.flx_apps.digitaldetox.util.textLocale
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val activity = LocalActivity.current
     val websiteLink = stringResource(id = R.string.about_website_link)
     val reportIssueLink = stringResource(id = R.string.about_reportIssue_link)
@@ -90,7 +104,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     val contactSubtitle = stringResource(id = R.string.about_contact_subtitle)
     // Donation links come from the flavor's PremiumSupport: Ko-Fi/Liberapay in FOSS, none on
     // Google Play (external payment links would violate Play's anti-steering rules).
-    val supportLinkItems = PremiumSupport.supportLinks.map {
+    val supportLinkItems = PremiumSupport.supportLinks.monthlyFirst().map {
         Triple(it.icon, stringResource(it.labelRes) to stringResource(it.subtitleRes), stringResource(it.urlRes))
     }
     val premiumTitle = stringResource(id = R.string.navigation_premium)
@@ -125,8 +139,8 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(id = R.string.navigation_about)) },
+            TitleTopAppBar(
+                title = stringResource(id = R.string.navigation_about),
                 navigationIcon = {
                     IconButton(onClick = { navViewModel.onBackPress() }) {
                         Icon(
@@ -138,11 +152,12 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             )
         }
     ) { paddingValues ->
+        val side = readableSidePadding()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
         ) {
             item {
                 Column(
@@ -188,6 +203,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                 SectionHeader(settingsSection)
                 SettingsGroup {
                     ThemeTile()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LanguageTile()
                     SwitchTile(
                         icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.Notifications,
                         title = keepAliveTitle,
@@ -233,7 +249,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                             icon = icon,
                             title = texts.first,
                             subtitle = texts.second,
-                            onClick = { uriHandler.openUri(url) }
+                            onClick = { uriHandler.openUriOrShow(context, url) }
                         )
                     }
                     PremiumSupport.bitcoinAddress?.let { address ->
@@ -258,23 +274,23 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                         icon = Icons.Default.Language,
                         title = websiteTitle,
                         subtitle = websiteSubtitle,
-                        onClick = { uriHandler.openUri(websiteLink) }
+                        onClick = { uriHandler.openUriOrShow(context, websiteLink) }
                     )
                     LinkTile(
                         icon = Icons.Default.BugReport,
                         title = reportIssueTitle,
-                        onClick = { uriHandler.openUri(reportIssueLink) }
+                        onClick = { uriHandler.openUriOrShow(context, reportIssueLink) }
                     )
                     LinkTile(
                         icon = Icons.Default.Code,
                         title = githubTitle,
-                        onClick = { uriHandler.openUri(githubLink) }
+                        onClick = { uriHandler.openUriOrShow(context, githubLink) }
                     )
                     LinkTile(
                         icon = Icons.Default.AlternateEmail,
                         title = contactTitle,
                         subtitle = contactSubtitle,
-                        onClick = { uriHandler.openUri(contactLink) }
+                        onClick = { uriHandler.openUriOrShow(context, contactLink) }
                     )
                     SwitchTile(
                         icon = Icons.Default.Terminal,
@@ -374,9 +390,40 @@ private fun SwitchTile(
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = {
-            Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+            Switch(checked = checked, enabled = enabled, onCheckedChange = null)
         },
-        modifier = Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }
+        // one switch to a screen reader, named by the title
+        modifier = Modifier.toggleable(
+            value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange
+        )
+    )
+}
+
+/**
+ * The app's language, picked in the system's per-app language settings, which list every
+ * language the app ships. Those exist from Android 13 on.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageTile() {
+    val context = LocalContext.current
+    // the language the strings are in: a phone set to a language the app has no strings for
+    // shows it in English
+    val locale = remember(LocalConfiguration.current) { context.textLocale() }
+    LinkTile(
+        icon = Icons.Default.Language,
+        title = stringResource(id = R.string.about_language),
+        subtitle = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) },
+        onClick = {
+            val app = Uri.fromParts("package", context.packageName, null)
+            // the app's system settings carry the language as well, where the page of its own
+            // is missing
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, app))
+            }.recoverCatching {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+            }
+        }
     )
 }
 

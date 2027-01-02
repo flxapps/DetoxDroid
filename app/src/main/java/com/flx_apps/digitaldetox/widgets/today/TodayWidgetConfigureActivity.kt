@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
@@ -65,8 +66,8 @@ class TodayWidgetConfigureActivity : ComponentActivity() {
                     )
                 }
                 saved?.let { (initialStyle, initialParts) ->
-                    var style by remember { mutableStateOf(initialStyle) }
-                    var parts by remember { mutableStateOf(initialParts) }
+                    var style by rememberSaveable { mutableStateOf(initialStyle) }
+                    var parts by rememberSaveable { mutableStateOf(initialParts) }
                     WidgetStyleScreen(
                         style = style,
                         onStyleChange = { style = it },

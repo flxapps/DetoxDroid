@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.rules
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.DetoxDroidApplication
@@ -39,6 +40,9 @@ object GroupBudgets {
 
         /** The window [usedMs] belongs to, see [windowKeyOf]. */
         var windowKey: String by DataStoreProperty(stringPreferencesKey("${id}_budgetWindow"), "")
+
+        /** When the time zone last led back over midnight and the count went along, or 0. */
+        var ledBackAtMs: Long by DataStoreProperty(longPreferencesKey("${id}_budgetLedBackAt"), 0L)
 
         /** When the running session started, in wall-clock ms, or 0 without one. */
         var sessionSinceMs: Long = 0L
@@ -101,16 +105,6 @@ object GroupBudgets {
         group.grays && (group.graysFromStart || usedMs(group, nowMs) >= group.grayAfterMs)
 
     /**
-     * The time spent past the gray threshold in the current window, for the usage statistics'
-     * "in grayscale". 0 for a group that does not turn gray.
-     */
-    fun grayMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long = when {
-        !group.grays -> 0L
-        group.graysFromStart -> usedMs(group, nowMs)
-        else -> (usedMs(group, nowMs) - group.grayAfterMs).coerceAtLeast(0L)
-    }
-
-    /**
      * The groups whose app or website is in front changed. Sessions start for the ones that now
      * cover it and end for the ones that no longer do; then the next threshold is armed.
      */
@@ -122,6 +116,9 @@ object GroupBudgets {
         // group that lost its budget while covered has nothing left to count either
         states.forEach { (id, state) ->
             if (id !in budgetedIds) endSession(id, state, nowMs)
+        }
+        if (states.values.none { it.sessionSinceMs > 0L }) {
+            clockAheadMs = nowMs - SystemClock.elapsedRealtime()
         }
         budgeted.forEach { group ->
             val state = stateOf(group)
@@ -138,6 +135,23 @@ object GroupBudgets {
     }
 
     /**
+     * How far the clock runs ahead of the time since boot, as of the running sessions' start. A
+     * jump of it is not time spent, see [onClockMoved].
+     */
+    private var clockAheadMs: Long? = null
+
+    /** The phone's clock was set: the running sessions move along, so the jump is not counted. */
+    @Synchronized
+    fun onClockMoved(nowMs: Long = RulesClock.nowMs()) {
+        val before = clockAheadMs ?: return
+        val aheadMs = nowMs - SystemClock.elapsedRealtime()
+        clockAheadMs = aheadMs
+        states.values.forEach { state ->
+            if (state.sessionSinceMs > 0L) state.sessionSinceMs += aheadMs - before
+        }
+    }
+
+    /**
      * Ends every running session: the screen went off, DetoxDroid paused or stopped. Nothing is in
      * front of a screen that is off, and a paused DetoxDroid sees no more app switches that could
      * end the session later.
@@ -148,6 +162,7 @@ object GroupBudgets {
         mainHandler.removeCallbacks(thresholdCheck)
         mainHandler.removeCallbacks(checkpoint)
         checkpointPending = false
+        clockAheadMs = null
     }
 
     /** Drops what is kept for a group that is gone. */
@@ -196,16 +211,36 @@ object GroupBudgets {
      */
     private fun rollWindow(group: RuleGroup, state: State, nowMs: Long) {
         val now = RulesClock.localAt(nowMs)
-        val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now)
+        val start = BudgetWindow.startOf(group.scheduleRules, group.budgetPeriod, now, group.budgetHours)
         val key = windowKeyOf(start, group.budgetPeriod)
         if (key == state.windowKey) return
-        state.usedMs = 0L
+        val storedStart = if (group.budgetPeriod == BudgetPeriod.DAY) dayStartOf(state.windowKey) else null
         state.windowKey = key
+        if (storedStart != null) {
+            if (BudgetWindow.ledBackOverMidnight(start, storedStart)) {
+                state.ledBackAtMs = nowMs
+                return
+            }
+            if (BudgetWindow.isSameDayAgain(start, storedStart, RulesClock.epochMsOf(start), state.ledBackAtMs)) return
+        }
+        state.usedMs = 0L
+        state.ledBackAtMs = 0L
         if (state.sessionSinceMs > 0L) {
             state.sessionSinceMs = maxOf(state.sessionSinceMs, RulesClock.epochMsOf(start))
         }
     }
 
+    /** The start in a day's stored key, or null for a key of another period or none. */
+    private fun dayStartOf(key: String): LocalDateTime? {
+        val stored = key.removePrefix("${BudgetPeriod.DAY}:")
+        if (stored == key) return null
+        return runCatching { LocalDateTime.parse(stored) }.getOrNull()
+    }
+
+    /**
+     * The hours of an hourly window are left out: a window that began at the same moment holds the
+     * same time used, however long it goes on, so changing them keeps the count where it can.
+     */
     private fun windowKeyOf(start: LocalDateTime, period: BudgetPeriod) = "$period:$start"
 
     /**

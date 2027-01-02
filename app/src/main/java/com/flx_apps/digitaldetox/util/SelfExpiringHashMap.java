@@ -187,7 +187,11 @@ public class SelfExpiringHashMap<K, V> implements Map<K, V> {
     public boolean renewKey(K key) {
         ExpiringKey<K> delayedKey = expiringKeys.get((K) key);
         if (delayedKey != null) {
+            // the queue only sorts on insertion: a key renewed in place would stay at the head and
+            // keep the expired keys behind it from being cleaned up
+            delayQueue.remove(delayedKey);
             delayedKey.renew();
+            delayQueue.offer(delayedKey);
             return true;
         }
         return false;

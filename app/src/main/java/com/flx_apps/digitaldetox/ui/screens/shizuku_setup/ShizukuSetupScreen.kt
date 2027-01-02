@@ -3,8 +3,11 @@ package com.flx_apps.digitaldetox.ui.screens.shizuku_setup
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.IconCard
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.ShizukuUtils
 import com.flx_apps.digitaldetox.util.observeAsState
@@ -58,7 +61,7 @@ import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
  * (the view model polls the Shizuku state) and finishes any pending grayscale activation. What it
  * is for is the [goal], which also picks the wording.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ShizukuSetupScreen(
     goal: ShizukuSetupGoal,
@@ -76,7 +79,7 @@ fun ShizukuSetupScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(id = goal.titleRes)) },
+        TitleTopAppBar(title = stringResource(id = goal.titleRes),
             navigationIcon = {
                 IconButton(onClick = { navViewModel.onBackPress() }) {
                     Icon(
@@ -157,14 +160,12 @@ fun ShizukuSetupScreen(
                 ),
                 active = setupState == ShizukuSetupState.INSTALLED_NOT_RUNNING
             ) {
-                Row {
+                // wraps, because the two do not fit side by side on a narrow phone
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { openShizukuApp(context) }) {
                         Text(stringResource(id = R.string.shizukuSetup_step2_openShizuku))
                     }
-                    OutlinedButton(
-                        onClick = { NavigationUtil.openDeveloperSettings(context) },
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
+                    OutlinedButton(onClick = { NavigationUtil.openDeveloperSettings(context) }) {
                         Text(stringResource(id = R.string.shizukuSetup_step2_openDeveloperSettings))
                     }
                 }

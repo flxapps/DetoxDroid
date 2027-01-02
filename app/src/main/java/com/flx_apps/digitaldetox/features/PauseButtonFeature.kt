@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.OneMinuteInMs
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -25,11 +26,10 @@ import com.flx_apps.digitaldetox.system_integration.PauseInteractionService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
 import com.flx_apps.digitaldetox.ui.screens.feature.pause_button.PauseButtonFeatureSettingsSection
 import com.flx_apps.digitaldetox.util.TrustedClock
+import com.flx_apps.digitaldetox.util.clockText
 import timber.log.Timber
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
 
 /**
@@ -130,7 +130,7 @@ object PauseButtonFeature : Feature(), LockableFeature {
     /** The end of the running pause as a time of day, e.g. "21:30". */
     fun endsAtText(): String =
         Instant.ofEpochMilli(pauseUntil).atZone(ZoneId.systemDefault()).toLocalTime()
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+            .clockText(DetoxDroidApplication.appContext)
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -167,10 +167,10 @@ object PauseButtonFeature : Feature(), LockableFeature {
         lastPauseEndsAt = TrustedClock.now() + pauseDuration
         mainHandler.removeCallbacks(autoResumeRunnable)
         mainHandler.postDelayed(autoResumeRunnable, pauseDuration + 250)
+        val pauseMinutes = TimeUnit.MILLISECONDS.toMinutes(pauseDuration).toInt()
         Toast.makeText(
-            context, context.getString(
-                R.string.app_quickSettingsTile_paused,
-                TimeUnit.MILLISECONDS.toMinutes(pauseDuration)
+            context, context.resources.getQuantityString(
+                R.plurals.app_quickSettingsTile_paused, pauseMinutes, pauseMinutes
             ), Toast.LENGTH_SHORT
         ).show()
 
@@ -180,6 +180,8 @@ object PauseButtonFeature : Feature(), LockableFeature {
 
     fun togglePause(context: Context) {
         if (!isActivated) return
+        // a pause that ran out unnoticed still says "Resume" on the notification and the tile
+        if (settle()) return
         if (isPausing()) {
             resume()
             return
@@ -200,7 +202,10 @@ object PauseButtonFeature : Feature(), LockableFeature {
                 (timeBetweenPausesDuration - timeSincePauseEnd + OneMinuteInMs - 1) / OneMinuteInMs
             Toast.makeText(
                 context,
-                context.getString(R.string.app_quickSettingsTile_noPause, minutesUntilNextPause),
+                context.resources.getQuantityString(
+                    R.plurals.app_quickSettingsTile_noPause,
+                    minutesUntilNextPause.toInt(), minutesUntilNextPause
+                ),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -210,7 +215,9 @@ object PauseButtonFeature : Feature(), LockableFeature {
 
     fun pauseFeatures(context: Context, stop: Boolean = false) {
         if (!isActivated && !stop) return
-        if (!stop) beginPause(context) // a user pause; a stop just suspends the features
+        // a user pause; a stop just suspends the features, and ends a running pause with them, or
+        // DetoxDroid would come up paused when it is started again
+        if (stop) endPause() else beginPause(context)
         FeaturesProvider.featureList.forEach {
             // call onPause() only for active features; this feature manages itself via beginPause
             if (it == this || !it.isActive()) return@forEach
@@ -224,12 +231,16 @@ object PauseButtonFeature : Feature(), LockableFeature {
         DetoxDroidAccessibilityService.updateState()
     }
 
-    fun resume() {
+    private fun endPause() {
         // the "minimum time between pauses" counts from the actual end of the pause, an early
         // one included
         if (isPausing()) lastPauseEndsAt = TrustedClock.now()
         pauseEndsAtElapsed = 0L
         mainHandler.removeCallbacks(autoResumeRunnable)
+    }
+
+    fun resume() {
+        endPause()
         DetoxDroidAccessibilityService.instance?.let { service ->
             // restart the features the pause suspended; exempt features were never paused
             FeaturesProvider.activeFeatures.forEach {
@@ -242,6 +253,17 @@ object PauseButtonFeature : Feature(), LockableFeature {
         DetoxDroidAccessibilityService.updateState()
         // the app in front counts again, and the features judge it as if it had just come up
         Rules.reevaluateForeground()
+    }
+
+    /**
+     * Ends a pause whose time is up. Its timer stands still while the phone sleeps, so this is
+     * asked again whenever the phone is picked up or an app is opened.
+     * @return whether there was one to end
+     */
+    fun settle(): Boolean {
+        if (pauseEndsAtElapsed == 0L || isPausing()) return false
+        resume()
+        return true
     }
 
     fun isPausing(): Boolean = SystemClock.elapsedRealtime() < pauseEndsAtElapsed

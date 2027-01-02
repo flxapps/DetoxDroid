@@ -51,7 +51,8 @@ class PullBrakeActivity : Activity() {
             DetoxDroidAccessibilityService.instance == null -> getString(R.string.feature_brake_status_notRunning)
             !EmergencyBrakeFeature.isActivated -> getString(R.string.feature_brake_status_notActivated)
             else -> {
-                EmergencyBrakeFeature.pull(applicationContext)
+                // pulling again would extend a running brake and withdraw a request to end it
+                if (!EmergencyBrakeFeature.isBraking()) EmergencyBrakeFeature.pull(applicationContext)
                 getString(R.string.home_state_braking, EmergencyBrakeFeature.endsAtText())
             }
         }

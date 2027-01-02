@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
@@ -43,10 +43,11 @@ import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.Password
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
+import com.flx_apps.digitaldetox.util.clockText
+import com.flx_apps.digitaldetox.util.textLocale
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -85,9 +86,10 @@ fun FeatureScheduleScreen(
         val editedRule = scheduleViewModel.dialogRule.collectAsState(null).value
         val settingsLocked = LocalSettingsLocked.current
         Scaffold(topBar = {
-            TopAppBar(navigationIcon = { AppBarBackButton() }, title = {
-                Text(text = stringResource(id = R.string.feature_settings_schedule))
-            })
+            TitleTopAppBar(
+                navigationIcon = { AppBarBackButton() },
+                title = stringResource(id = R.string.feature_settings_schedule)
+            )
         }) { padding ->
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 24.dp),
@@ -200,19 +202,23 @@ private fun ScheduleRuleRow(
 private fun WeekDayLetters(days: List<DayOfWeek>, accent: Color, modifier: Modifier = Modifier) {
     val locale = Locale.getDefault()
     val shownDays = days.ifEmpty { DayOfWeek.entries }
+    val letterStyle = MaterialTheme.typography.labelLarge
+    // wider than usual where a large font would push the letters into each other
+    val letterWidth = (widestDayName(TextStyle.NARROW, locale, letterStyle) + 4.dp)
+        .coerceAtLeast(18.dp)
     Row(modifier = modifier) {
         orderedWeekDays(locale).forEach { day ->
             val included = day in shownDays
             Text(
                 text = day.getDisplayName(TextStyle.NARROW, locale),
-                style = MaterialTheme.typography.labelLarge,
+                style = letterStyle,
                 fontWeight = if (included) FontWeight.Bold else FontWeight.Normal,
                 color = if (included) {
                     accent
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 },
-                modifier = Modifier.width(18.dp)
+                modifier = Modifier.width(letterWidth)
             )
         }
     }
@@ -223,7 +229,7 @@ fun weekDaysText(context: Context, daysOfWeek: List<DayOfWeek>): String {
     if (daysOfWeek.isEmpty() || daysOfWeek.toSet().size == 7) {
         return context.getString(R.string.feature_settings_schedule_everyDay)
     }
-    return dayRangesText(daysOfWeek, Locale.getDefault())
+    return dayRangesText(daysOfWeek, context.textLocale())
 }
 
 /**
@@ -262,8 +268,7 @@ internal fun dayRangesText(days: Collection<DayOfWeek>, locale: Locale): String 
  */
 fun timeSpanText(context: Context, start: LocalTime, end: LocalTime): String {
     if (start == end) return context.getString(R.string.feature_settings_schedule_allDay)
-    val dtf = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-    val span = "${dtf.format(start)} - ${dtf.format(end)}"
+    val span = "${start.clockText(context)} - ${end.clockText(context)}"
     return if (start.isAfter(end)) {
         "$span ${context.getString(R.string.feature_settings_schedule_nextDay)}"
     } else {

@@ -69,6 +69,10 @@ fun DurationPickerDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             NumberPicker(
+                modifier = Modifier.pickerSemantics(
+                    title = titleText, value = hours, range = 0..maxHours,
+                    stateText = { context.resources.getQuantityString(R.plurals.duration_hours_long, it, it) }
+                ) { hours = it },
                 value = hours,
                 onValueChange = { hours = it },
                 range = 0..maxHours,
@@ -77,6 +81,10 @@ fun DurationPickerDialog(
                 textStyle = textStyle
             )
             NumberPicker(
+                modifier = Modifier.pickerSemantics(
+                    title = titleText, value = minutes, range = 0 until 60 step minutesStep,
+                    stateText = { context.resources.getQuantityString(R.plurals.duration_minutes_long, it, it) }
+                ) { minutes = it },
                 value = minutes,
                 onValueChange = { minutes = it },
                 range = 0 until 60 step minutesStep,

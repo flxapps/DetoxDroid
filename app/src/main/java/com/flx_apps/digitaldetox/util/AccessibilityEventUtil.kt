@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.util
 
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 class AccessibilityEventUtil {
     companion object {
@@ -69,5 +70,16 @@ class AccessibilityEventUtil {
          * keeps refilling is how some apps keep people going.
          */
         fun isTextFieldScrollEvent(source: AccessibilityNodeInfo): Boolean = source.isEditable
+
+        /**
+         * Returns true if the scroll event with this [source] comes from a keyboard: its word
+         * suggestions or its emoji. The keyboard sends them under its own package, which a group of
+         * all apps but a few covers like any app. Told by the kind of window, as the package can be
+         * an app with feeds of its own (the Google app serves voice typing).
+         */
+        fun isKeyboardScrollEvent(source: AccessibilityNodeInfo): Boolean {
+            val window = source.window ?: return false
+            return (window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD).also { window.recycle() }
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.premium.PremiumManager
 
 /**
  * FOSS bottom section of the locked premium sheet: the external donation links plus the
@@ -35,14 +36,14 @@ fun PremiumLockedSheetActions(onUnlock: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SupportButtons(uriHandler)
-        // both unlock the same way; they only differ in what they say
+        // both unlock; "Already donated" also has the unlocked sheet lead with the monthly link
         FlowRow(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
         ) {
-            TextButton(onClick = onUnlock) {
+            TextButton(onClick = { PremiumManager.unlock(afterDonating = true) }) {
                 Text(stringResource(R.string.premium_action_donatedUnlock))
             }
             TextButton(onClick = onUnlock) {

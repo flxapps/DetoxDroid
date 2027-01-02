@@ -14,16 +14,18 @@
      will auto-discover it and generate that language. No code changes needed. -->
 <resources>
     <string name="screenshot_1_title">Digital detox, your new default.</string>
-    <string name="screenshot_1_subtitle">DetoxDroid quietly winds down your smartphone use — always working in the background.</string>
+    <string name="screenshot_1_subtitle">DetoxDroid quietly winds down your phone use. It runs in the background, nothing to start.</string>
 
     <string name="screenshot_2_title">Your rules, in plain words.</string>
     <string name="screenshot_2_subtitle">Pick apps and websites, set a budget and a time, and choose what happens: a wait, gray, a scroll break or a lock.</string>
 
     <string name="screenshot_3_title">Make your phone less distracting…</string>
-    <string name="screenshot_3_subtitle">The apps you pick lose their colour. Feeds get a lot easier to put down.</string>
+    <string name="screenshot_3_subtitle">The apps you pick lose their color. Feeds get a lot easier to put down.</string>
+    <!-- The pill over the wipe in screenshot 3 and on the feature graphic, naming the filter. -->
+    <string name="screenshot_3_chip">Grayscale on</string>
 
     <string name="screenshot_4_title">…without losing the apps you need.</string>
-    <string name="screenshot_4_subtitle">Keep maps, camera and messengers in full colour with per-app exceptions.</string>
+    <string name="screenshot_4_subtitle">Keep maps, camera and messengers in full color with per-app exceptions.</string>
 
     <string name="screenshot_5_title">A moment to think twice.</string>
     <string name="screenshot_5_subtitle">Distracting apps open only after a short wait, long enough to catch the reflex.</string>
@@ -32,8 +34,20 @@
     <string name="screenshot_6_subtitle">Caught doomscrolling? DetoxDroid gently interrupts and sends you on your way.</string>
 
     <string name="screenshot_7_title">Understand your habits.</string>
-    <string name="screenshot_7_subtitle">See where your time really goes — screen time, app opens, even how far you\'ve scrolled.</string>
+    <string name="screenshot_7_subtitle">See where your time really goes: screen time, app opens, even how far you\'ve scrolled.</string>
 
     <string name="screenshot_8_title">A calmer home screen.</string>
     <string name="screenshot_8_subtitle">Swap the busy icon grid for a quiet, text-only app list.</string>
+
+    <!-- The launcher scene of screenshot 8: the phone's own apps, named as the phone names them
+         in this language. -->
+    <string-array name="screenshot_8_apps">
+        <item>Phone</item>
+        <item>Messages</item>
+        <item>Maps</item>
+        <item>Camera</item>
+        <item>Calendar</item>
+        <item>Notes</item>
+        <item>Settings</item>
+    </string-array>
 </resources>

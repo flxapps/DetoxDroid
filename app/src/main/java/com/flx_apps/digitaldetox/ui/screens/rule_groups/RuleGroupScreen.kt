@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -77,6 +79,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -120,8 +123,11 @@ import com.flx_apps.digitaldetox.ui.screens.schedule.scheduleStatus
 import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.NumberPickerDialog
+import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.appLabel
+import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.observeAsState
+import com.flx_apps.digitaldetox.util.textLocale
 import com.flx_apps.digitaldetox.websites.Websites
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -216,6 +222,17 @@ fun RuleGroupScreen(
                             enabled = !locked,
                             onClick = { menuOpen = false; renaming = true }
                         )
+                        // a copy can only add to what the group does, so a locked group has it too
+                        DropdownMenuItem(
+                            text = { Text(stringResource(id = R.string.ruleGroups_duplicate)) },
+                            leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                viewModel.duplicate()?.let {
+                                    navViewModel.openRoute(NavigationRoutes.RuleGroup(it))
+                                }
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(id = R.string.ruleGroups_delete)) },
                             leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
@@ -229,9 +246,10 @@ fun RuleGroupScreen(
         }
     ) { padding ->
         PasswordLockGate(featureId = groupId, showBanner = false) {
+            val side = readableSidePadding()
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(padding)
             ) {
@@ -275,7 +293,14 @@ fun RuleGroupScreen(
                         }
                     }) }
                 }
-                item { key(revision) { OverlapNote(group = group) } }
+                item {
+                    key(revision) {
+                        Column {
+                            NewAppsNote(group = group)
+                            OverlapNote(group = group)
+                        }
+                    }
+                }
                 item {
                     key(revision) { TodayCard(
                         group = group,
@@ -285,8 +310,7 @@ fun RuleGroupScreen(
                 item {
                     key(revision) { StepsCard(
                         group = group,
-                        picking = picking,
-                        onPickingChange = { picking = it },
+                        onPick = { picking = it },
                         onToggle = { step, on ->
                             val missing = viewModel.setStep(step, on)
                             if (missing != null) {
@@ -304,9 +328,6 @@ fun RuleGroupScreen(
                                 }
                             }
                         },
-                        onWait = viewModel::setWaitMs,
-                        onGrayAfter = viewModel::setGrayAfterMs,
-                        onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
                         onOpenFeature = { feature ->
                             navViewModel.openRoute(NavigationRoutes.ManageFeature(feature.id))
                         }
@@ -339,6 +360,17 @@ fun RuleGroupScreen(
         }
     }
 
+    // out here and not in the steps card: the list leaves out a card that is scrolled out of view
+    key(revision) {
+        StepValueDialog(
+            group = group,
+            step = picking,
+            onWait = viewModel::setWaitMs,
+            onGrayAfter = viewModel::setGrayAfterMs,
+            onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
+            onDismiss = { picking = null }
+        )
+    }
     if (renaming) {
         RenameDialog(
             name = group.name,
@@ -573,6 +605,18 @@ private fun SentenceCard(group: RuleGroup, onPart: (SentencePart) -> Unit) {
     }
 }
 
+/** Says that apps installed later join the group, which the sentence has no place for. */
+@Composable
+private fun NewAppsNote(group: RuleGroup) {
+    if (!group.addsNewApps || !group.canHoldBackApps) return
+    Text(
+        text = stringResource(id = R.string.ruleGroups_newApps_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 28.dp)
+    )
+}
+
 /**
  * Names the other groups that cover apps of this one. Every group that covers an app applies to
  * it, so an overlap is not a mistake, but it is worth seeing.
@@ -582,7 +626,7 @@ private fun OverlapNote(group: RuleGroup) {
     val context = LocalContext.current
     val overlaps = remember(group, RuleGroups.changes.collectAsState().value) {
         if (!group.canHoldBackApps) return@remember emptyList()
-        val apps = Websites.appsOf(group.appExceptions)
+        val apps = Websites.appsOf(group.appExceptions).filter { GroupTexts.isInstalled(context, it) }
         RuleGroups.enabled().filter { it.id != group.id }.mapNotNull { other ->
             val shared = apps.filter { other.appliesTo(it) }.map { context.appLabel(it) }.sorted()
             if (shared.isEmpty()) null else other to shared
@@ -624,12 +668,16 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
     GroupCard(onClick = onClick) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(
-                    id = when (group.budgetPeriod) {
-                        BudgetPeriod.DAY -> R.string.ruleGroups_today
-                        BudgetPeriod.HOUR -> R.string.ruleGroups_thisHour
-                    }
-                ),
+                text = when {
+                    group.budgetPeriod == BudgetPeriod.DAY -> stringResource(id = R.string.ruleGroups_today)
+                    group.budgetHours <= 1 -> stringResource(id = R.string.ruleGroups_thisHour)
+                    else -> stringResource(
+                        id = R.string.ruleGroups_since,
+                        BudgetWindow.startOf(
+                            group.scheduleRules, group.budgetPeriod, now, group.budgetHours
+                        ).toLocalTime().clockText(context)
+                    )
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -655,7 +703,8 @@ private fun TodayCard(group: RuleGroup, onClick: () -> Unit) {
             Text(
                 text = if (until != null) {
                     stringResource(
-                        id = R.string.ruleGroups_status_offUntil, momentText(until, now, Locale.getDefault())
+                        id = R.string.ruleGroups_status_offUntil,
+                        momentText(context, until, now, context.textLocale())
                     )
                 } else {
                     stringResource(id = R.string.state_off)
@@ -805,14 +854,9 @@ private fun BudgetShapeBar(group: RuleGroup, usedMs: Long) {
 private fun StepsCard(
     group: RuleGroup,
     onToggle: (Step, Boolean) -> Unit,
-    onWait: (Long) -> Unit,
-    onGrayAfter: (Long) -> Unit,
-    onScrollBreakAfter: (Long) -> Unit,
-    picking: Step?,
-    onPickingChange: (Step?) -> Unit,
+    onPick: (Step) -> Unit,
     onOpenFeature: (Feature) -> Unit,
 ) {
-    val context = LocalContext.current
     val locked = LocalSettingsLocked.current
     var showingHowItWorks by rememberSaveable { mutableStateOf(false) }
     GroupCard(contentPadding = PaddingValues(vertical = 16.dp)) {
@@ -840,7 +884,7 @@ private fun StepsCard(
                 subtitle = stepSubtitle(group, step, available),
                 hasValue = hasValue,
                 onToggle = { onToggle(step, it) },
-                onClick = { if (hasValue) onPickingChange(step) },
+                onClick = { if (hasValue) onPick(step) },
             )
         }
         HorizontalDivider(
@@ -855,14 +899,27 @@ private fun StepsCard(
             onDismiss = { showingHowItWorks = false }
         )
     }
-    when (picking) {
+}
+
+/** The picker for the value of [step], or nothing while no value is being picked. */
+@Composable
+private fun StepValueDialog(
+    group: RuleGroup,
+    step: Step?,
+    onWait: (Long) -> Unit,
+    onGrayAfter: (Long) -> Unit,
+    onScrollBreakAfter: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    when (step) {
         Step.WAIT -> NumberPickerDialog(
             titleText = stringResource(id = Step.WAIT.titleRes),
             initialValue = (group.waitBeforeOpeningMs / 1000L).toInt(),
             range = WaitChoicesSeconds,
             label = { context.getString(R.string.duration_seconds_short, it) },
             onValueSelected = { onWait(it * 1000L) },
-            onDismissRequest = { onPickingChange(null) }
+            onDismissRequest = onDismiss
         )
 
         Step.GRAY -> {
@@ -881,7 +938,7 @@ private fun StepsCard(
                     else context.getString(R.string.ruleGroups_step_gray_fromMinutes, it)
                 },
                 onValueSelected = { onGrayAfter(it * 60_000L) },
-                onDismissRequest = { onPickingChange(null) }
+                onDismissRequest = onDismiss
             )
         }
 
@@ -891,7 +948,7 @@ private fun StepsCard(
             range = 1..60,
             label = { context.getString(R.string.duration_minutes, it) },
             onValueSelected = { onScrollBreakAfter(it * 60_000L) },
-            onDismissRequest = { onPickingChange(null) }
+            onDismissRequest = onDismiss
         )
 
         else -> {}
@@ -924,7 +981,8 @@ private fun stepSubtitle(group: RuleGroup, step: Step, available: Boolean): Stri
         Step.LOCK -> when {
             !group.locks -> stringResource(id = R.string.ruleGroups_step_lock_off)
             group.hasBudget -> GroupTexts.lockOn(
-                context, group.budgetMs, group.budgetPeriod, group.scheduleRules.isNotEmpty()
+                context, group.budgetMs, group.budgetPeriod, group.scheduleRules.isNotEmpty(),
+                group.budgetHours
             )
 
             else -> stringResource(id = R.string.ruleGroups_step_lock_always)
@@ -1200,12 +1258,15 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
             }
             return@GroupCard
         }
+        // the bar, its hours and the day dots draw what the line above says in words, which is
+        // what a screen reader gets: seven narrow letters with no state would say less
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 14.dp)
                 .height(24.dp)
+                .clearAndSetSemantics {}
         ) {
             (0 until 24).forEach { hour ->
                 val active = todayRanges.any { it.first < (hour + 1) * 60 && it.last >= hour * 60 }
@@ -1220,10 +1281,11 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
         }
         Row(modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)) {
+            .padding(top = 4.dp)
+            .clearAndSetSemantics {}) {
             listOf(0, 12, 24).forEachIndexed { index, hour ->
                 Text(
-                    text = hourLabel(hour % 24, locale).let { if (hour == 24) "24" else it },
+                    text = hourLabel(hour, locale, DateFormat.is24HourFormat(context)),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -1237,7 +1299,9 @@ private fun ScheduleCard(group: RuleGroup, onClick: () -> Unit) {
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .clearAndSetSemantics {}
         ) {
             orderedWeekDays(locale).forEach { day ->
                 val active = rules.isEmpty() || activeMinutes(rules, day).isNotEmpty()

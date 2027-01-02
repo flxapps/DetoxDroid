@@ -53,9 +53,14 @@ sealed class NavigationRoutes : Parcelable {
         val groupId: GroupId
     ) : NavigationRoutes()
 
-    /** The short setup for a new group: a template, what counts, how strict. */
+    /**
+     * The short setup for a new group: a template, what counts, how strict. Opened for one app or
+     * website ([forEntry], as a group lists it), it skips the template and starts with that.
+     */
     @Parcelize
-    data object NewRuleGroup : NavigationRoutes()
+    data class NewRuleGroup(
+        val forEntry: String? = null
+    ) : NavigationRoutes()
 
     @Parcelize
     data class PermissionsRequired(

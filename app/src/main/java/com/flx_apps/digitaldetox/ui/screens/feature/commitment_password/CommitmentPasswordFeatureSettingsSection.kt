@@ -215,6 +215,7 @@ private fun FeatureSelectionSection(
     }
 }
 
+/** Open while locked: a recovery is for whoever can't unlock, and its wait guards the reset. */
 @Composable
 private fun RecoveryStatusTile(viewModel: CommitmentPasswordViewModel) {
     val isRecoveryInProgress by viewModel.isRecoveryInProgress.collectAsState()
@@ -227,6 +228,7 @@ private fun RecoveryStatusTile(viewModel: CommitmentPasswordViewModel) {
             leadingIcon = Icons.Default.CheckCircle,
             titleText = stringResource(R.string.feature_commitmentPassword_recovery_ready),
             subtitleText = stringResource(R.string.feature_commitmentPassword_recovery_ready_message),
+            allowClickWhenLocked = true,
             onClick = { viewModel.showRecoveryDialog() })
     } else {
         val remainingRecoveryTime by viewModel.remainingRecoveryTime.collectAsState()
@@ -237,6 +239,7 @@ private fun RecoveryStatusTile(viewModel: CommitmentPasswordViewModel) {
                 R.string.feature_commitmentPassword_recovery_timeRemaining,
                 formatCountdown(LocalContext.current, remainingRecoveryTime)
             ),
+            allowClickWhenLocked = true,
             onClick = { viewModel.showRecoveryDialog() })
     }
 }
@@ -340,6 +343,7 @@ private fun UnlockToDisableDialog(
         passphrase = viewModel.passwordInput.collectAsState().value,
         onPassphraseChange = { viewModel.onPasswordInputChanged(it) },
         wrongPassphrase = viewModel.wrongPassphrase.collectAsState().value,
+        verifying = viewModel.verifying.collectAsState().value,
         onConfirm = { viewModel.verifyAndDisable(onFeatureStateChanged) },
         onDismiss = { viewModel.dismissDialog() }
     )

@@ -7,10 +7,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.DataStorePropertyTransformer
@@ -33,6 +39,8 @@ import com.flx_apps.digitaldetox.system_integration.OverlayService
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.AppDisabledOverlayService
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.DisableAppsFeatureSettingsSection
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningActivity
+import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningOverlayService
+import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.lockNotice
 import com.flx_apps.digitaldetox.util.DailyAppCounter
 import com.flx_apps.digitaldetox.websites.Websites
 import timber.log.Timber
@@ -122,6 +130,14 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     )
 
     /**
+     * Whether a lock that is about to take hold on what is in front is announced a few minutes
+     * ahead, see [LockHeadsUp].
+     */
+    var warnsBeforeLock: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_warnsBeforeLock"), true
+    )
+
+    /**
      * Per-app count of app-open blocks triggered today. Resets automatically at midnight and is
      * persisted into the usage-stats database by the snapshot worker.
      */
@@ -135,8 +151,33 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         stringSetPreferencesKey("${id}_hiddenApps"), emptySet()
     )
 
+    /** How long the block screen gets to turn up on the screen, and how often that is looked at. */
+    private const val HIDDEN_CHECK_MS = 300L
+    private const val HIDDEN_LOOKS = 2
+    private const val UNCLEAR_LOOKS = 10
+
     /** The subject the block screen was last put over, while it may still be up. */
     private var blockScreenOver: String? = null
+
+    /**
+     * How long the way home from a locked app takes at most. The app keeps the focus for a moment
+     * and can send a last window event, and a block screen for either would come up over the home
+     * screen.
+     */
+    private const val LEAVING_MS = 1500L
+
+    private var leavingApp: String? = null
+    private var leavingSinceMs = 0L
+
+    /** The block screen over [app] was closed, and the home screen is on its way. */
+    fun onLeavingApp(app: String) {
+        leavingApp = app
+        leavingSinceMs = SystemClock.elapsedRealtime()
+    }
+
+    /** Whether [app] is still on its way off the screen, see [LEAVING_MS]. */
+    fun isLeaving(app: String): Boolean = app == leavingApp &&
+            SystemClock.elapsedRealtime() - leavingSinceMs < LEAVING_MS
 
     /** Whether locks are enforced right now: DetoxDroid runs and the feature is neither off nor paused. */
     private fun isEnforcing(): Boolean = DetoxDroidAccessibilityService.instance != null &&
@@ -245,6 +286,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     override fun onPause(context: Context) {
         waitedForApps.clear()
+        LockHeadsUp.cancel()
+        WaitBeforeOpeningOverlayService.stop(context)
         // nothing takes a block screen down while the feature is paused or has nothing left to
         // lock (a brake that ends), and it would stay over an app nothing locks any more
         if (blockScreenOver != null) {
@@ -317,6 +360,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onAppOpened(
         context: Context, packageName: String, accessibilityEvent: AccessibilityEvent
     ) {
+        // whatever was let through before is no longer what is in front, or is judged again
+        LockHeadsUp.cancel()
+        // a wait drawn over the app before must not stay over this one
+        if (!WaitBeforeOpeningOverlayService.isUpOver(packageName)) {
+            WaitBeforeOpeningOverlayService.stop(context)
+        }
         val leaving = leavingWebsite
         leavingWebsite = null
         if (packageName == leaving) {
@@ -324,6 +373,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             return
         }
         val decision = Rules.lockDecision(packageName)
+        if (decision !is Rules.LockDecision.Wait) WaitBeforeOpeningOverlayService.stop(context)
         if (decision !is Rules.LockDecision.Locked && blockScreenOver != null) {
             blockScreenOver = null
             context.stopService(Intent(context, AppDisabledOverlayService::class.java))
@@ -333,6 +383,9 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 // a suspended app cannot report its own window events, so a budget that reset
                 // or a window that closed reaches the locked apps on the next other app
                 releaseSuspendedAppsIfEntitled()
+                // a group outside its schedule covers nothing yet, and one that locks from its
+                // first minute takes the app in front with it when it opens
+                LockHeadsUp.watch(packageName)
             }
 
             is Rules.LockDecision.Wait -> {
@@ -344,15 +397,23 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                         label = DetoxDroidAccessibilityService.instance?.currentWebsiteName()
                             ?.takeIf { Websites.isWebsite(packageName) }
                     )
+                } else {
+                    LockHeadsUp.watch(packageName)
                 }
             }
 
             is Rules.LockDecision.Open -> {
                 // the groups count the time and come back through reevaluateForeground when the
-                // budget runs out
+                // budget runs out; until then the lock is announced as it comes near
+                LockHeadsUp.watch(packageName)
             }
 
-            is Rules.LockDecision.Locked -> enforceOn(context, packageName)
+            is Rules.LockDecision.Locked -> if (isLeaving(packageName)) {
+                // judged again until the way home is over, in case the app is there to stay
+                DetoxDroidAccessibilityService.instance?.checkLockedAppInFront()
+            } else {
+                enforceOn(context, packageName)
+            }
         }
     }
 
@@ -392,9 +453,77 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
     private fun showBlockScreen(context: Context, packageName: String) {
         blockScreenOver = packageName
-        context.startService(Intent(context, AppDisabledOverlayService::class.java).apply {
+        val intent = Intent(context, AppDisabledOverlayService::class.java).apply {
             putExtra(OverlayService.EXTRA_RUNNING_APP_PACKAGE_NAME, packageName)
-        })
+        }
+        // refused while the phone is not fully awake: out of the locked app all the same
+        if (!OverlayService.start(context, intent)) {
+            onBlockScreenGone(wasShown = false)
+            return
+        }
+        lookForBlockScreen()
+    }
+
+    /** What lay over the locked app may be gone now, such as the notification shade. */
+    fun onWindowsChanged() {
+        if (blockScreenOver != null && !hiddenCheckPending) lookForBlockScreen()
+    }
+
+    private fun lookForBlockScreen() {
+        hiddenLooks = 0
+        unclearLooks = 0
+        lookAgain()
+    }
+
+    private fun lookAgain() {
+        mainHandler.removeCallbacks(hiddenCheck)
+        hiddenCheckPending = true
+        mainHandler.postDelayed(hiddenCheck, HIDDEN_CHECK_MS)
+    }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** How often in a row the block screen was not found on the screen, see [leaveIfHidden]. */
+    private var hiddenLooks = 0
+
+    /** How often it could not be told, which ends the looking until the windows change. */
+    private var unclearLooks = 0
+
+    private var hiddenCheckPending = false
+
+    private val hiddenCheck = Runnable { leaveIfHidden() }
+
+    /**
+     * An app can have the system keep every other app's window off its own screens. The Android
+     * settings do, and the block screen over them is there without being seen. Where it does not
+     * turn up, the lock leads home instead and says why in a toast.
+     */
+    private fun leaveIfHidden() {
+        hiddenCheckPending = false
+        val over = blockScreenOver ?: return
+        when (AppDisabledOverlayService.isHidden()) {
+            false -> return
+            null -> {
+                hiddenLooks = 0
+                if (++unclearLooks < UNCLEAR_LOOKS) lookAgain()
+                return
+            }
+            true -> if (++hiddenLooks < HIDDEN_LOOKS) {
+                lookAgain()
+                return
+            }
+        }
+        Timber.i("%s keeps the block screen off its own screen, going home", over)
+        val context = DetoxDroidApplication.appContext
+        val notice = lockNotice(context, over)
+        AppDisabledOverlayService.leaveHidden()
+        Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
+    }
+
+    /** The small window [app] was still playing in is closed because the app is locked. */
+    fun onSmallWindowClosed(context: Context, app: String) {
+        blockCounter.increment(app)
+        Toast.makeText(context, lockNotice(context, app), Toast.LENGTH_LONG).show()
     }
 
     /**
@@ -403,6 +532,9 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onScreenTurnedOff(context: Context?) {
         waitedForApps.clear()
         leavingWebsite = null
+        LockHeadsUp.cancel()
+        // leaving the phone abandons the wait, the app gets a new one when the screen is back on
+        context?.let(WaitBeforeOpeningOverlayService::stop)
         releaseSuspendedAppsIfEntitled()
     }
 

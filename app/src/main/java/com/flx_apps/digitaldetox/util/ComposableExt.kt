@@ -9,7 +9,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
 /**
- * @see <a href="https://stackoverflow.com/a/69061897">https://stackoverflow.com/a/69061897</a>
+ * The latest event of this lifecycle as state, so a composable can react to the screen being
+ * resumed or paused. Starts at [Lifecycle.Event.ON_ANY] until the first event arrives.
  */
 @Composable
 fun Lifecycle.observeAsState(): State<Lifecycle.Event> {
