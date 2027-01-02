@@ -155,8 +155,9 @@ class NewRuleGroupViewModel @Inject constructor(
 
     /** Lists the apps for [draft], its own first. */
     private fun showRows(draft: GroupDraft, installed: List<RankedAppRow>) {
-        val (picked, rest) = installed.partition { it.packageName in draft.apps }
-        _rows.value = picked + rest.take(DistractingAppsHeuristic.MAX_DISPLAYED_APPS)
+        val (picked, others) = installed.partition { it.packageName in draft.apps }
+        val rest = others.take(DistractingAppsHeuristic.MAX_DISPLAYED_APPS)
+        _rows.value = picked + rest
         // a pick the ranking left out (the phone's own dialer, a system app without usage) has
         // to be on the list all the same, or it could not be unticked
         val unranked = draft.apps - picked.mapTo(mutableSetOf()) { it.packageName }
@@ -176,9 +177,9 @@ class NewRuleGroupViewModel @Inject constructor(
                             preChecked = true,
                         )
                     }
-                if (_draft.value?.template == draft.template) {
-                    _rows.update { rows -> rows?.let { picked + extra + it.drop(picked.size) } }
-                }
+                // built anew, not from the rows on show: the same template chosen twice gets here
+                // twice, and no app may be on the list more than once
+                if (_draft.value?.template == draft.template) _rows.value = picked + extra + rest
             }
         }
     }
