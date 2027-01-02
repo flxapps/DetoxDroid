@@ -51,7 +51,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.core.os.bundleOf
 import androidx.compose.runtime.collectAsState
@@ -79,6 +78,7 @@ import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.theme.brandTone
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.OptionChip
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppSelectionListItem
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.Websites
@@ -111,7 +111,7 @@ fun NewRuleGroupScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            TitleTopAppBar(
                 navigationIcon = {
                     IconButton(onClick = goBack) {
                         Icon(
@@ -120,17 +120,13 @@ fun NewRuleGroupScreen(
                         )
                     }
                 },
-                title = {
-                    Text(
-                        stringResource(
-                            id = when (step) {
-                                NewGroupStep.TEMPLATE -> R.string.ruleGroups_new
-                                NewGroupStep.WHAT -> R.string.ruleGroups_setup_what
-                                NewGroupStep.HOW -> R.string.ruleGroups_setup_how
-                            }
-                        )
-                    )
-                }
+                title = stringResource(
+                    id = when (step) {
+                        NewGroupStep.TEMPLATE -> R.string.ruleGroups_new
+                        NewGroupStep.WHAT -> R.string.ruleGroups_setup_what
+                        NewGroupStep.HOW -> R.string.ruleGroups_setup_how
+                    }
+                )
             )
         },
         bottomBar = {

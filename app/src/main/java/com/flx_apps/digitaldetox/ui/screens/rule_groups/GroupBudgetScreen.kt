@@ -32,7 +32,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -62,6 +61,7 @@ import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.OptionChip
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.toHrMinString
 import java.time.format.TextStyle
 import java.util.Locale
@@ -94,9 +94,9 @@ fun GroupBudgetScreen(
         val locked = LocalSettingsLocked.current
         Scaffold(
             topBar = {
-                TopAppBar(
+                TitleTopAppBar(
                     navigationIcon = { AppBarBackButton() },
-                    title = { Text(stringResource(id = R.string.ruleGroups_budget_title)) }
+                    title = stringResource(id = R.string.ruleGroups_budget_title)
                 )
             },
             bottomBar = {

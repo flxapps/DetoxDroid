@@ -33,7 +33,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -60,6 +59,7 @@ import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
@@ -151,8 +151,8 @@ fun UsageStatsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.usageStats_title)) },
+            TitleTopAppBar(
+                title = stringResource(R.string.usageStats_title),
                 navigationIcon = {
                     IconButton(onClick = { navViewModel.onBackPress() }) {
                         Icon(

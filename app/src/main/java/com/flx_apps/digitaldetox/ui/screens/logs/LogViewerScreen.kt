@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -67,6 +68,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,8 +88,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -174,14 +178,22 @@ fun LogViewerScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
+            // the bar has a fixed height, and a large font size needs more than that for its texts
+            var titleHeight by remember { mutableIntStateOf(0) }
+            val barHeight = with(LocalDensity.current) { titleHeight.toDp() + 8.dp }
             TopAppBar(
+                expandedHeight = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, barHeight),
                 title = {
-                    if (searchOpen) {
-                        SearchField(
-                            query = query, onQueryChange = { query = it }, onClose = closeSearch
-                        )
-                    } else {
-                        Column {
+                    Column(
+                        modifier = Modifier
+                            .wrapContentHeight(unbounded = true)
+                            .onSizeChanged { titleHeight = it.height }
+                    ) {
+                        if (searchOpen) {
+                            SearchField(
+                                query = query, onQueryChange = { query = it }, onClose = closeSearch
+                            )
+                        } else {
                             Text(text = stringResource(id = R.string.debugLog_title))
                             state?.let { EntryCount(it) }
                         }

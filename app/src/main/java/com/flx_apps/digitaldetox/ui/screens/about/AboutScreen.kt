@@ -41,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +79,7 @@ import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.ui.widgets.readableSidePadding
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.textLocale
@@ -137,8 +137,8 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(id = R.string.navigation_about)) },
+            TitleTopAppBar(
+                title = stringResource(id = R.string.navigation_about),
                 navigationIcon = {
                     IconButton(onClick = { navViewModel.onBackPress() }) {
                         Icon(

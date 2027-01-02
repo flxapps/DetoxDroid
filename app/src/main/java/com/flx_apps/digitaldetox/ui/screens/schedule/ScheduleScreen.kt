@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -43,6 +42,7 @@ import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.Password
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
 import com.flx_apps.digitaldetox.ui.widgets.AppBarBackButton
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.clockText
 import com.flx_apps.digitaldetox.util.textLocale
 import java.time.DayOfWeek
@@ -85,9 +85,10 @@ fun FeatureScheduleScreen(
         val editedRule = scheduleViewModel.dialogRule.collectAsState(null).value
         val settingsLocked = LocalSettingsLocked.current
         Scaffold(topBar = {
-            TopAppBar(navigationIcon = { AppBarBackButton() }, title = {
-                Text(text = stringResource(id = R.string.feature_settings_schedule))
-            })
+            TitleTopAppBar(
+                navigationIcon = { AppBarBackButton() },
+                title = stringResource(id = R.string.feature_settings_schedule)
+            )
         }) { padding ->
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 24.dp),

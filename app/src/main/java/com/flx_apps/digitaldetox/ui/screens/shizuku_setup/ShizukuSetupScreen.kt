@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.IconCard
+import com.flx_apps.digitaldetox.ui.widgets.TitleTopAppBar
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.ShizukuUtils
 import com.flx_apps.digitaldetox.util.observeAsState
@@ -79,7 +79,7 @@ fun ShizukuSetupScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(id = goal.titleRes)) },
+        TitleTopAppBar(title = stringResource(id = goal.titleRes),
             navigationIcon = {
                 IconButton(onClick = { navViewModel.onBackPress() }) {
                     Icon(
