@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -298,6 +299,11 @@ fun TimeBetweenPausesDialog(
 fun PickHardwareKeyDialog(
     viewModel: PauseButtonFeatureSettingsViewModel = viewModel()
 ) {
+    // the dialog can stay open while the user is in another app, where the keys have to work
+    LifecycleResumeEffect(viewModel) {
+        viewModel.startListeningForHardwareKey()
+        onPauseOrDispose { viewModel.stopListeningForHardwareKey() }
+    }
     val selectedKey = viewModel.newHardwareKeySelection.collectAsState().value
     val dialogText = selectedKey.takeIf { it != KeyEvent.KEYCODE_UNKNOWN }?.let {
         stringResource(
@@ -306,8 +312,7 @@ fun PickHardwareKeyDialog(
         )
     } ?: stringResource(id = R.string.feature_pause_fromHardwareButton_noButtonPressed)
     AlertDialog(
-        // dismissing (tap outside/back) must go through hideHardwareKeyDialog: it removes the
-        // service's key-event listener, which otherwise keeps swallowing every hardware key
+        // dismissing (tap outside/back) keeps the previously configured key, like cancel
         onDismissRequest = { viewModel.hideHardwareKeyDialog(null) },
         title = { Text(text = stringResource(id = R.string.feature_pause_fromHardwareButton_press)) },
         text = { Text(text = dialogText) },

@@ -123,13 +123,26 @@ class PauseButtonFeatureSettingsViewModel @Inject constructor(application: Appli
             ).show()
             return
         }
-        // we want to pick a hardware key, so we have to listen for key events
         _newHardwareKeySelection.value = _hardwareKey.value
+        setVisibilityOfDialog(PauseButtonFeatureSettingsViewModelDialog.PICK_HARDWARE_KEY)
+    }
+
+    /**
+     * Listens for key events to pick a hardware key. This swallows every hardware key on the
+     * device, so it may only last while the hardware key dialog is in the foreground.
+     */
+    fun startListeningForHardwareKey() {
         DetoxDroidAccessibilityService.instance?.onKeyEventListener = { event ->
             _newHardwareKeySelection.value = event.keyCode
             true
         }
-        setVisibilityOfDialog(PauseButtonFeatureSettingsViewModelDialog.PICK_HARDWARE_KEY)
+    }
+
+    /**
+     * Gives the hardware keys back to the system.
+     */
+    fun stopListeningForHardwareKey() {
+        DetoxDroidAccessibilityService.instance?.onKeyEventListener = null
     }
 
     /**
@@ -143,7 +156,7 @@ class PauseButtonFeatureSettingsViewModel @Inject constructor(application: Appli
         }
         // clear the listener only after the key is persisted — its setter re-evaluates whether
         // the service still needs to filter hardware key events at all
-        DetoxDroidAccessibilityService.instance?.onKeyEventListener = null
+        stopListeningForHardwareKey()
         setVisibilityOfDialog(PauseButtonFeatureSettingsViewModelDialog.NONE)
     }
 
