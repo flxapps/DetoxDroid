@@ -567,7 +567,8 @@ private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
                             val dist = kotlin.math.sqrt(dx * dx + dy * dy)
                             val strokePx = 32.dp.toPx()
                             val minDim = if (canvasSize.width < canvasSize.height) canvasSize.width else canvasSize.height
-                            val outerRadius = (minDim - strokePx) / 2f
+                            // the stroke reaches to the edge of the canvas
+                            val outerRadius = minDim / 2f
                             val innerRadius = outerRadius - strokePx
                             if (dist >= innerRadius && dist <= outerRadius) {
                                 var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat() + 90f
