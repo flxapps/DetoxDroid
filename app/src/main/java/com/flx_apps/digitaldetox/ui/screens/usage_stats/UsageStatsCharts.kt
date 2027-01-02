@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -70,6 +71,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
 
@@ -161,10 +163,13 @@ fun ByDayBarChart(
             .coerceAtLeast(BY_DAY_MIN_GUTTER)
     }
 
-    // Every n-th bar gets an axis label so they don't overlap on long ranges.
-    val labelStep = if (dailyUsage.size > 14) dailyUsage.size / 7 else 1
-    val dayFormatter = remember(dailyUsage.size) {
-        DateTimeFormatter.ofPattern(if (dailyUsage.size > 14) "d" else "E", Locale.getDefault())
+    // The days' axis labels, the preferred ones first: their names, or the letters where those are
+    // too wide. Long ranges have the day of the month.
+    val dayLabels = remember(dailyUsage) {
+        (if (dailyUsage.size > 14) listOf("d") else listOf("E", "EEEEE")).map { pattern ->
+            val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+            dailyUsage.map { it.date.format(formatter) }
+        }
     }
 
     Box {
@@ -212,6 +217,17 @@ fun ByDayBarChart(
             val slotWidth = chartWidth / barCount
             val barWidth = (slotWidth - 2.dp.toPx()).coerceAtMost(24.dp.toPx()).coerceAtLeast(1f)
 
+            val labelGap = AXIS_LABEL_GAP.toPx()
+            val shownLabels = textMeasurer.firstFitting(dayLabels, labelStyle, slotWidth - labelGap)
+            val labelWidth = textMeasurer.widest(shownLabels, labelStyle)
+            // the first label stays clear of the lowest grid line's, which reaches down beside it
+            val labelsLeft = textMeasurer.measure(gridLabels.last(), labelStyle).size.width + labelGap
+            val firstLabelShift =
+                (labelsLeft - (chartLeft + (slotWidth - labelWidth) / 2f)).coerceAtLeast(0f)
+            // Every n-th bar gets an axis label so they don't overlap on long ranges.
+            val labelStep = ceil((labelWidth + labelGap + firstLabelShift) / slotWidth).toInt()
+                .coerceAtLeast(if (barCount > 14) barCount / 7 else 1)
+
             var selectedBarTop: Offset? = null
             for ((index, du) in dailyUsage.withIndex()) {
                 val fraction = du.totalTimeMs.toFloat() / maxValue
@@ -232,11 +248,11 @@ fun ByDayBarChart(
                 // the last bar always has its label, so the ones just before it make room
                 val fromEnd = barCount - 1 - index
                 if (labelStep > 1 && fromEnd != 0 && (index % labelStep != 0 || fromEnd < labelStep)) continue
-                val textLayoutResult = textMeasurer.measure(du.date.format(dayFormatter), style = labelStyle)
+                val textLayoutResult = textMeasurer.measure(shownLabels[index], style = labelStyle)
                 drawText(
                     textLayoutResult = textLayoutResult,
                     topLeft = Offset(
-                        x + barWidth / 2 - textLayoutResult.size.width / 2f,
+                        (x + barWidth / 2 - textLayoutResult.size.width / 2f).coerceAtLeast(labelsLeft),
                         chartBottom + 6.dp.toPx()
                     ),
                 )
@@ -289,6 +305,19 @@ fun ByDayBarChart(
 }
 
 private val BY_DAY_MIN_GUTTER = 44.dp
+
+/** The least distance between two labels beside each other on an axis. */
+private val AXIS_LABEL_GAP = 4.dp
+
+/** How wide the widest of [labels] is in [style], at the font size the phone is set to. */
+private fun TextMeasurer.widest(
+    labels: List<String>, style: androidx.compose.ui.text.TextStyle
+): Int = labels.distinct().maxOf { measure(it, style).size.width }
+
+/** The first of [candidates] whose labels are all at most [maxWidth] wide, or else the last one. */
+private fun TextMeasurer.firstFitting(
+    candidates: List<List<String>>, style: androidx.compose.ui.text.TextStyle, maxWidth: Float
+): List<String> = candidates.firstOrNull { widest(it, style) <= maxWidth } ?: candidates.last()
 
 private const val GRID_LINES = 4
 private const val MINUTE_MS = 60_000L
@@ -408,7 +437,10 @@ fun WeekdayAveragesChart(averagesFromMonday: FloatArray) {
     val weekdayAverages = remember(averagesFromMonday) {
         weekDays.map { averagesFromMonday[it.value - 1] }
     }
-    val dayLabels = weekDays.map { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+    // the names, or the letters where those are too wide
+    val dayLabels = listOf(TextStyle.SHORT, TextStyle.NARROW).map { nameStyle ->
+        weekDays.map { it.getDisplayName(nameStyle, Locale.getDefault()) }
+    }
     val maxValue = (weekdayAverages.maxOrNull() ?: 0f).coerceAtLeast(1f)
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
@@ -448,6 +480,8 @@ fun WeekdayAveragesChart(averagesFromMonday: FloatArray) {
         val chartHeight = size.height - 12.dp.toPx() - labelHeight
         val slotWidth = size.width / barCount
         val barWidth = slotWidth / 2
+        val shownLabels =
+            textMeasurer.firstFitting(dayLabels, labelStyle, slotWidth - AXIS_LABEL_GAP.toPx())
 
         for (index in weekdayAverages.indices) {
             val avg = weekdayAverages[index]
@@ -462,7 +496,7 @@ fun WeekdayAveragesChart(averagesFromMonday: FloatArray) {
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
             )
 
-            val dayLayoutResult = textMeasurer.measure(dayLabels[index], style = labelStyle)
+            val dayLayoutResult = textMeasurer.measure(shownLabels[index], style = labelStyle)
             drawText(
                 textLayoutResult = dayLayoutResult,
                 topLeft = Offset(
