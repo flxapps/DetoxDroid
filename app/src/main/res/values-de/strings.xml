@@ -1182,6 +1182,7 @@
     <string name="about_bitcoin_copy">Adresse kopieren</string>
     <string name="about_bitcoin_copied">Adresse kopiert</string>
     <string name="about_bitcoin_openWallet">Wallet öffnen</string>
+    <string name="about_link_noApp">Dafür ist auf diesem Handy keine App da: %1$s</string>
     <string name="about_bitcoin_noWallet">Auf diesem Handy ist keine Bitcoin-Wallet. Kopier einfach die Adresse.</string>
     <string name="about_section_project">Projekt &amp; Kontakt</string>
     <string name="about_version">Version %1$s</string>

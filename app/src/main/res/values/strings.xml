@@ -1220,6 +1220,7 @@
     <string name="about_bitcoin_copy">Copy address</string>
     <string name="about_bitcoin_copied">Address copied</string>
     <string name="about_bitcoin_openWallet">Open wallet</string>
+    <string name="about_link_noApp">No app on this phone opens this: %1$s</string>
     <string name="about_bitcoin_noWallet">There\'s no Bitcoin wallet on this phone. Copy the address instead.</string>
     <string name="about_section_project">Project &amp; contact</string>
     <string name="about_version">Version %1$s</string>

@@ -1257,6 +1257,7 @@
     <string name="about_bitcoin_copy">Copier l\'adresse</string>
     <string name="about_bitcoin_copied">Adresse copiée</string>
     <string name="about_bitcoin_openWallet">Ouvrir le portefeuille</string>
+    <string name="about_link_noApp">Aucune appli de ce téléphone ne peut ouvrir ceci : %1$s</string>
     <string name="about_bitcoin_noWallet">Il n\'y a pas de portefeuille Bitcoin sur ce téléphone. Copie plutôt l\'adresse.</string>
     <string name="about_section_project">Projet et contact</string>
     <string name="about_version">Version %1$s</string>

@@ -59,6 +59,7 @@ import com.flx_apps.digitaldetox.premium.PremiumSupport
 import com.flx_apps.digitaldetox.premium.monthlyFirst
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
+import com.flx_apps.digitaldetox.util.openUriOrShow
 
 /**
  * App-global host for the premium bottom sheet. Rendered once near the navigation root; it observes
@@ -375,6 +376,7 @@ internal fun SupportButtons(
     highlightFirst: Boolean = true,
     monthlyFirst: Boolean = false,
 ) {
+    val context = LocalContext.current
     val links = PremiumSupport.supportLinks.let { if (monthlyFirst) it.monthlyFirst() else it }
     links.forEachIndexed { index, link ->
         val url = stringResource(link.urlRes)
@@ -387,9 +389,15 @@ internal fun SupportButtons(
             .fillMaxWidth()
             .padding(top = if (index == 0) 0.dp else 8.dp)
         if (index == 0 && highlightFirst) {
-            Button(onClick = { uriHandler.openUri(url) }, modifier = modifier) { content() }
+            Button(
+                onClick = { uriHandler.openUriOrShow(context, url) },
+                modifier = modifier
+            ) { content() }
         } else {
-            FilledTonalButton(onClick = { uriHandler.openUri(url) }, modifier = modifier) {
+            FilledTonalButton(
+                onClick = { uriHandler.openUriOrShow(context, url) },
+                modifier = modifier
+            ) {
                 content()
             }
         }

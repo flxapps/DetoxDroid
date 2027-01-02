@@ -1258,6 +1258,7 @@
     <string name="about_bitcoin_copy">Copiar dirección</string>
     <string name="about_bitcoin_copied">Dirección copiada</string>
     <string name="about_bitcoin_openWallet">Abrir monedero</string>
+    <string name="about_link_noApp">Ninguna app de este teléfono puede abrir esto: %1$s</string>
     <string name="about_bitcoin_noWallet">No hay ningún monedero de Bitcoin en este teléfono. Copia la dirección.</string>
     <string name="about_section_project">Proyecto y contacto</string>
     <string name="about_version">Versión %1$s</string>

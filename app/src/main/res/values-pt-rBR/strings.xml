@@ -1258,6 +1258,7 @@
     <string name="about_bitcoin_copy">Copiar endereço</string>
     <string name="about_bitcoin_copied">Endereço copiado</string>
     <string name="about_bitcoin_openWallet">Abrir carteira</string>
+    <string name="about_link_noApp">Nenhum app neste celular abre isto: %1$s</string>
     <string name="about_bitcoin_noWallet">Não há carteira Bitcoin neste celular. Copie o endereço.</string>
     <string name="about_section_project">Projeto e contato</string>
     <string name="about_version">Versão %1$s</string>
