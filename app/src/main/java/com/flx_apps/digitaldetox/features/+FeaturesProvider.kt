@@ -129,11 +129,13 @@ object FeaturesProvider {
      */
     fun startOrStopFeature(feature: Feature) {
         reloadActiveFeatures()
-        if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
-            // if DetoxDroid is running, call onStart() or onPause() for the feature
-            if (feature.isActive()) feature.onStart(DetoxDroidApplication.appContext) else feature.onPause(
-                DetoxDroidApplication.appContext
-            )
+        val state = DetoxDroidAccessibilityService.updateState()
+        // if DetoxDroid is running, call onStart() or onPause() for the feature. A pause only keeps
+        // it from starting: one that is exempt from pauses still runs and has to be stopped
+        if (feature.isActive()) {
+            if (state == DetoxDroidState.Active) feature.onStart(DetoxDroidApplication.appContext)
+        } else if (state != DetoxDroidState.Inactive) {
+            feature.onPause(DetoxDroidApplication.appContext)
         }
         // the Pause feature decides whether the notification shows and whether it offers a pause
         DetoxDroidAccessibilityService.instance?.updateForegroundNotification()

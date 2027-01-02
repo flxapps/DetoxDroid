@@ -428,8 +428,12 @@ object Rules {
             val activeBefore = FeaturesProvider.activeFeatures
             FeaturesProvider.reloadActiveFeatures()
             val activeAfter = FeaturesProvider.activeFeatures
-            if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
+            val state = DetoxDroidAccessibilityService.updateState()
+            // during a pause as well: a feature exempt from it still runs and has to be stopped
+            if (state != DetoxDroidState.Inactive) {
                 activeBefore.filter { it !in activeAfter }.forEach { it.onPause(context) }
+            }
+            if (state == DetoxDroidState.Active) {
                 activeAfter.filter { it !in activeBefore }.forEach { it.onStart(context) }
             }
             lastActiveGroupIds = RuleGroups.active().mapTo(mutableSetOf()) { it.id }
