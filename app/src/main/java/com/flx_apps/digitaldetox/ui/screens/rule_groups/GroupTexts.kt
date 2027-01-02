@@ -1,6 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.icu.text.ListFormatter
 import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
@@ -264,7 +265,11 @@ object GroupTexts {
         else -> ListFormatter.getInstance(DetoxDroidApplication.appContext.textLocale()).format(items)
     }
 
-    /** Whether [packageName] is still installed; the lists outlive the apps they name. */
-    private fun Context.isInstalled(packageName: String): Boolean =
-        runCatching { packageManager.getApplicationInfo(packageName, 0) }.isSuccess
+    /**
+     * Whether [packageName] is still installed; the lists outlive the apps they name. An app the
+     * lock hides counts as installed, though the system only finds it with the flag.
+     */
+    private fun Context.isInstalled(packageName: String): Boolean = runCatching {
+        packageManager.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+    }.isSuccess
 }
