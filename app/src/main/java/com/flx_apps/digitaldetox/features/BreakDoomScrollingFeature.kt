@@ -241,6 +241,13 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
     private val lastBreakScreenMs = HashMap<String, Long>()
 
     /**
+     * Set while [pullBrake] runs. The brake has every feature look at the app in front again, but
+     * the break screen is about to close and lead home: asking for it once more would keep it up
+     * over the home screen.
+     */
+    private var pullingFromBreakScreen = false
+
+    /**
      * Feeds every scroll event into both doom-scrolling triggers (see the class docs): the
      * app-level intensity session and the per-scroll-view endless-screen heuristic. Whichever
      * finds sustained doom scrolling first (≥ [timeUntilWarning], or the much shorter probation
@@ -501,7 +508,13 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
      * were caught.
      */
     fun pullBrake(context: Context, packageName: String) {
-        if (!EmergencyBrakeFeature.pull(context)) return
+        pullingFromBreakScreen = true
+        val pulled = try {
+            EmergencyBrakeFeature.pull(context)
+        } finally {
+            pullingFromBreakScreen = false
+        }
+        if (!pulled) return
         cooldowns.start(packageName, null, EmergencyBrakeFeature.remainingMs())
         lastCooldownScopes[packageName] = null
     }
@@ -594,6 +607,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         packageName: String,
         cooldown: CooldownRegistry.ActiveCooldown
     ) {
+        if (pullingFromBreakScreen) return
         val now = SystemClock.elapsedRealtime()
         if (now - (lastBreakScreenMs[packageName] ?: 0L) < COOLDOWN_SCREEN_THROTTLE_MS) return
 
