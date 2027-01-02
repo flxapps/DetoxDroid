@@ -310,8 +310,7 @@ fun RuleGroupScreen(
                 item {
                     key(revision) { StepsCard(
                         group = group,
-                        picking = picking,
-                        onPickingChange = { picking = it },
+                        onPick = { picking = it },
                         onToggle = { step, on ->
                             val missing = viewModel.setStep(step, on)
                             if (missing != null) {
@@ -329,9 +328,6 @@ fun RuleGroupScreen(
                                 }
                             }
                         },
-                        onWait = viewModel::setWaitMs,
-                        onGrayAfter = viewModel::setGrayAfterMs,
-                        onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
                         onOpenFeature = { feature ->
                             navViewModel.openRoute(NavigationRoutes.ManageFeature(feature.id))
                         }
@@ -364,6 +360,17 @@ fun RuleGroupScreen(
         }
     }
 
+    // out here and not in the steps card: the list leaves out a card that is scrolled out of view
+    key(revision) {
+        StepValueDialog(
+            group = group,
+            step = picking,
+            onWait = viewModel::setWaitMs,
+            onGrayAfter = viewModel::setGrayAfterMs,
+            onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
+            onDismiss = { picking = null }
+        )
+    }
     if (renaming) {
         RenameDialog(
             name = group.name,
@@ -847,14 +854,9 @@ private fun BudgetShapeBar(group: RuleGroup, usedMs: Long) {
 private fun StepsCard(
     group: RuleGroup,
     onToggle: (Step, Boolean) -> Unit,
-    onWait: (Long) -> Unit,
-    onGrayAfter: (Long) -> Unit,
-    onScrollBreakAfter: (Long) -> Unit,
-    picking: Step?,
-    onPickingChange: (Step?) -> Unit,
+    onPick: (Step) -> Unit,
     onOpenFeature: (Feature) -> Unit,
 ) {
-    val context = LocalContext.current
     val locked = LocalSettingsLocked.current
     var showingHowItWorks by rememberSaveable { mutableStateOf(false) }
     GroupCard(contentPadding = PaddingValues(vertical = 16.dp)) {
@@ -882,7 +884,7 @@ private fun StepsCard(
                 subtitle = stepSubtitle(group, step, available),
                 hasValue = hasValue,
                 onToggle = { onToggle(step, it) },
-                onClick = { if (hasValue) onPickingChange(step) },
+                onClick = { if (hasValue) onPick(step) },
             )
         }
         HorizontalDivider(
@@ -897,14 +899,27 @@ private fun StepsCard(
             onDismiss = { showingHowItWorks = false }
         )
     }
-    when (picking) {
+}
+
+/** The picker for the value of [step], or nothing while no value is being picked. */
+@Composable
+private fun StepValueDialog(
+    group: RuleGroup,
+    step: Step?,
+    onWait: (Long) -> Unit,
+    onGrayAfter: (Long) -> Unit,
+    onScrollBreakAfter: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    when (step) {
         Step.WAIT -> NumberPickerDialog(
             titleText = stringResource(id = Step.WAIT.titleRes),
             initialValue = (group.waitBeforeOpeningMs / 1000L).toInt(),
             range = WaitChoicesSeconds,
             label = { context.getString(R.string.duration_seconds_short, it) },
             onValueSelected = { onWait(it * 1000L) },
-            onDismissRequest = { onPickingChange(null) }
+            onDismissRequest = onDismiss
         )
 
         Step.GRAY -> {
@@ -923,7 +938,7 @@ private fun StepsCard(
                     else context.getString(R.string.ruleGroups_step_gray_fromMinutes, it)
                 },
                 onValueSelected = { onGrayAfter(it * 60_000L) },
-                onDismissRequest = { onPickingChange(null) }
+                onDismissRequest = onDismiss
             )
         }
 
@@ -933,7 +948,7 @@ private fun StepsCard(
             range = 1..60,
             label = { context.getString(R.string.duration_minutes, it) },
             onValueSelected = { onScrollBreakAfter(it * 60_000L) },
-            onDismissRequest = { onPickingChange(null) }
+            onDismissRequest = onDismiss
         )
 
         else -> {}
