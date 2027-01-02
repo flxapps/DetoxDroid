@@ -92,18 +92,24 @@ class CommitmentPasswordViewModel @Inject constructor(
         _isRecoveryReady.value = CommitmentPasswordFeature.isRecoveryReady()
         _remainingRecoveryTime.value = CommitmentPasswordFeature.getRemainingRecoveryTime()
         _recoveryDays.value = CommitmentPasswordFeature.recoveryDays
-        _selectedFeatureIds.value = CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
+        updateSelection(CommitmentPasswordFeature.getLockables(context))
     }
 
     private fun loadLockableFeatures() {
         val features = CommitmentPasswordFeature.getLockables(context)
         _lockableFeatures.value = features
+        updateSelection(features)
+    }
 
-        val configuredIds = CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
-        if (CommitmentPasswordFeature.lockedFeatureIds.isEmpty()) {
-            _selectedFeatureIds.value = features.filter { it.lockedByDefault }.map { it.id }.toSet()
+    /**
+     * As long as nothing was chosen, the defaults are selected: they are what switching the
+     * password on locks, see [CommitmentPasswordFeature.initializeLockedFeatures].
+     */
+    private fun updateSelection(features: List<CommitmentPasswordFeature.Lockable>) {
+        _selectedFeatureIds.value = if (CommitmentPasswordFeature.lockedFeatureIds.isEmpty()) {
+            features.filter { it.lockedByDefault }.map { it.id }.toSet()
         } else {
-            _selectedFeatureIds.value = configuredIds
+            CommitmentPasswordFeature.getConfiguredLockedFeatureIds()
         }
     }
 
