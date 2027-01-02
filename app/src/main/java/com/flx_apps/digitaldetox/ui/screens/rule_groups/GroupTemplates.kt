@@ -144,7 +144,11 @@ data class GroupDraft(
     val scrollBreakAfterMs: Long,
     val locks: Boolean,
     val schedule: SchedulePreset,
-) : Parcelable
+) : Parcelable {
+    /** Whether the setup offers the lock and the wait: for selected apps, or with a website listed. */
+    val canHoldBack: Boolean
+        get() = listType == AppExceptionListType.ONLY_LIST || websites.isNotEmpty()
+}
 
 /**
  * What each template picks and sets. The apps come from [KnownApps] and the store's categories,

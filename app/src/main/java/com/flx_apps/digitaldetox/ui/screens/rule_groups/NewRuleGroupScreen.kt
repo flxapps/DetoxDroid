@@ -444,9 +444,8 @@ private fun HowStep(draft: GroupDraft, viewModel: NewRuleGroupViewModel) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)
             )
-            val canHoldBack = draft.listType == AppExceptionListType.ONLY_LIST || draft.websites.isNotEmpty()
             Step.entries.forEach { step ->
-                val available = (step != Step.LOCK && step != Step.WAIT) || canHoldBack
+                val available = (step != Step.LOCK && step != Step.WAIT) || draft.canHoldBack
                 val on = when (step) {
                     Step.WAIT -> draft.waitMs > 0L
                     Step.GRAY -> draft.grayAfterMs >= 0L

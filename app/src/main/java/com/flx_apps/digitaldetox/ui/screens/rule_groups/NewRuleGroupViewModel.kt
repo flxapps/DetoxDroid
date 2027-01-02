@@ -305,10 +305,11 @@ class NewRuleGroupViewModel @Inject constructor(
             scheduleRules = draft.schedule.rules()
             budgetMs = draft.budgetMs
             budgetPeriod = draft.period
-            waitBeforeOpeningMs = draft.waitMs
+            // a lock or a wait left over from a website that was unticked again shows as off
+            waitBeforeOpeningMs = if (draft.canHoldBack) draft.waitMs else 0L
             grayAfterMs = draft.grayAfterMs
             scrollBreakAfterMs = draft.scrollBreakAfterMs
-            locks = draft.locks
+            locks = draft.locks && draft.canHoldBack
         }
         RuleGroups.onChanged()
         return group.id
