@@ -327,9 +327,11 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
 
     private fun release(context: Context) {
         Timber.i("Brake released")
+        // before anything works out again what is in front
+        val wasLocked = Rules.foreground?.brake == BrakeMode.LOCK
         val activeBefore = FeaturesProvider.activeFeatures
         clearRunningState()
-        apply(context, activeBefore)
+        apply(context, activeBefore, wasLocked)
     }
 
     private fun clearRunningState() {
@@ -346,8 +348,9 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
      * start or stop, and then every running one looks at the app in front again: no window event
      * is on its way while the user stays where they are.
      * @param activeBefore the features that were active before the brake changed
+     * @param wasLocked whether the brake kept the app in front locked until now
      */
-    private fun apply(context: Context, activeBefore: Set<Feature>) {
+    private fun apply(context: Context, activeBefore: Set<Feature>, wasLocked: Boolean = false) {
         refresh(context)
         val service = DetoxDroidAccessibilityService.instance ?: return
         if (PauseButtonFeature.isPausing()) {
@@ -363,10 +366,16 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
         } else {
             FeaturesProvider.applyScheduleTransitions()
         }
-        carryToFeatures(context, service)
+        carryToFeatures(context, service, wasLocked)
     }
 
-    private fun carryToFeatures(context: Context, service: DetoxDroidAccessibilityService) {
+    /**
+     * @param opening whether the app in front only opens now, because the brake kept it locked, and
+     * so gets its wait. Otherwise it is in use already.
+     */
+    private fun carryToFeatures(
+        context: Context, service: DetoxDroidAccessibilityService, opening: Boolean = false
+    ) {
         if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Active) return
         // what is in front was worked out before the brake changed
         Rules.refreshForeground()
@@ -376,7 +385,9 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
                 // in a browser, each feature gets the website it lists, as on an app switch
                 val foreground = service.foregroundFor(it)
                 if (foreground.isNotEmpty() && it is OnAppOpenedSubscriptionFeature) {
-                    it.onAppOpened(context, foreground, AccessibilityEventUtil.createEvent())
+                    val event = AccessibilityEventUtil.createEvent()
+                    if (opening) it.onAppOpened(context, foreground, event)
+                    else service.whileRedispatching { it.onAppOpened(context, foreground, event) }
                 }
             }.onFailure { e -> Timber.w(e, "Could not carry the brake to ${it.id}") }
         }

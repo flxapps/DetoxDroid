@@ -988,16 +988,24 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         watchWebsites(app)
         val foreground = Rules.onForeground(app, pageInFront(app))
         dispatchedSubject = foreground.subject
-        redispatching = true
-        try {
-            dispatchToFeatures(foreground.subject, foregroundEvent())
-        } finally {
-            redispatching = false
-        }
+        whileRedispatching { dispatchToFeatures(foreground.subject, foregroundEvent()) }
         updateWindowEvents(watchesFocus())
     }
 
-    /** True while [redispatchForegroundApp] hands the app in front to the features once more. */
+    /**
+     * Runs [block], which hands the app in front to the features once more. They can tell it from
+     * an app being opened by [isRedispatching].
+     */
+    fun whileRedispatching(block: () -> Unit) {
+        redispatching = true
+        try {
+            block()
+        } finally {
+            redispatching = false
+        }
+    }
+
+    /** True while [whileRedispatching] hands the app in front to the features once more. */
     @Volatile
     private var redispatching = false
 
