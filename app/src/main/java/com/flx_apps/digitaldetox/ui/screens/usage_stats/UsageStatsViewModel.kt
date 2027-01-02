@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlin.math.sqrt
 
@@ -55,6 +56,9 @@ class UsageStatsViewModel @Inject constructor(
     val appTrend: StateFlow<List<Pair<LocalDate, Long>>> = _appTrend
 
     private var lastSnapshotElapsedMs = 0L
+
+    /** The number of the newest [refresh], the only one whose numbers reach the screen. */
+    private val latestRefresh = AtomicLong()
 
     /**
      * What the user has left out of the numbers, read once per refresh so that every aggregate in
@@ -151,13 +155,14 @@ class UsageStatsViewModel @Inject constructor(
      * the pull-to-refresh indicator while it runs.
      */
     fun refresh(force: Boolean = false, pulled: Boolean = false) {
+        val refreshId = latestRefresh.incrementAndGet()
         viewModelScope.launch {
             if (pulled) _uiState.update { it.copy(isRefreshing = true) }
             try {
                 withContext(Dispatchers.IO) {
                     maybeSnapshotToday(force)
                     refreshHistoryMetadata()
-                    load()
+                    load(refreshId)
                 }
             } finally {
                 _uiState.update { it.copy(isRefreshing = false) }
@@ -177,7 +182,8 @@ class UsageStatsViewModel @Inject constructor(
     }
 
     private suspend fun refreshHistoryMetadata() {
-        exclusions = UsageExclusions(getApplication())
+        // read and kept in one step, so an overlapping refresh cannot put back an older answer
+        synchronized(this) { exclusions = UsageExclusions(getApplication()) }
         source = UsageSource.current(getApplication())
         val retentionStart = LocalDate.now().minusMonths(HISTORY_RETENTION_MONTHS)
         val historyDays = repository.getHistoricalDayCount(retentionStart, LocalDate.now(), source)
@@ -195,17 +201,19 @@ class UsageStatsViewModel @Inject constructor(
 
     /**
      * Loads the numbers of the current selection. Loads can overlap, so one whose selection has
-     * changed by the time it is done drops its numbers: the change started a load of its own.
+     * changed by the time it is done drops its numbers: the change started a load of its own. So
+     * does one that a newer refresh has overtaken, which may count with other exclusions.
      */
-    private suspend fun load() {
+    private suspend fun load(refreshId: Long) {
         val state = _uiState.value
         val today = LocalDate.now()
         when (state.timeFrame) {
-            TimeFrame.TODAY -> loadToday(state, today)
+            TimeFrame.TODAY -> loadToday(refreshId, state, today)
             TimeFrame.CUSTOM -> loadRange(
-                state, state.customStart, state.customEnd, computeDeltas = false
+                refreshId, state, state.customStart, state.customEnd, computeDeltas = false
             )
             else -> loadRange(
+                refreshId,
                 state,
                 start = today.minusDays(state.timeFrame.days - 1L),
                 end = today,
@@ -214,7 +222,7 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadToday(state: UsageStatsUiState, today: LocalDate) {
+    private suspend fun loadToday(refreshId: Long, state: UsageStatsUiState, today: LocalDate) {
         val zone = ZoneId.systemDefault()
         val startMs = today.startOfDayMillis(zone)
         val nowMs = System.currentTimeMillis()
@@ -270,7 +278,7 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
-            if (!it.hasSameSelection(state)) return@update it
+            if (refreshId != latestRefresh.get() || !it.hasSameSelection(state)) return@update it
             it.copy(
                 hasLoaded = true,
                 totalScreenTime = total,
@@ -300,7 +308,11 @@ class UsageStatsViewModel @Inject constructor(
     }
 
     private suspend fun loadRange(
-        state: UsageStatsUiState, start: LocalDate, end: LocalDate, computeDeltas: Boolean
+        refreshId: Long,
+        state: UsageStatsUiState,
+        start: LocalDate,
+        end: LocalDate,
+        computeDeltas: Boolean
     ) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
@@ -389,7 +401,7 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
-            if (!it.hasSameSelection(state)) return@update it
+            if (refreshId != latestRefresh.get() || !it.hasSameSelection(state)) return@update it
             it.copy(
                 hasLoaded = true,
                 totalScreenTime = total,
