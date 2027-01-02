@@ -38,13 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
@@ -203,34 +206,62 @@ fun RuleGroupCard(group: RuleGroup, onClick: () -> Unit, modifier: Modifier = Mo
                     modifier = Modifier.alpha(graphicsAlpha)
                 )
             }
-            // what the group does, the budget line and when it counts, on one line: the budget
-            // keeps its words, the schedule takes what is left and wraps once before it is cut
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                StepIcons(group = group, modifier = Modifier.alpha(graphicsAlpha))
-                if (group.hasBudget) {
+            // what the group does, the budget line and when it counts, on one line: the schedule
+            // takes what the budget leaves, and goes below where it would need more than two lines
+            // there or its longest word does not fit
+            val textMeasurer = rememberTextMeasurer()
+            val scheduleStyle = MaterialTheme.typography.bodySmall
+            Layout(
+                content = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StepIcons(group = group, modifier = Modifier.alpha(graphicsAlpha))
+                        if (group.hasBudget) {
+                            Text(
+                                text = stringResource(
+                                    id = R.string.ruleGroups_card_usedOf,
+                                    GroupTexts.duration(context, usedMs.coerceAtMost(group.budgetMs)),
+                                    GroupTexts.duration(context, group.budgetMs)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
                     Text(
-                        text = stringResource(
-                            id = R.string.ruleGroups_card_usedOf,
-                            GroupTexts.duration(context, usedMs.coerceAtMost(group.budgetMs)),
-                            GroupTexts.duration(context, group.budgetMs)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = scheduleText,
+                        style = scheduleStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 8.dp)
+                        textAlign = TextAlign.End
                     )
-                }
-                Text(
-                    text = scheduleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { (budgetMeasurable, scheduleMeasurable), constraints ->
+                val width = constraints.maxWidth
+                val budget = budgetMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val widthBeside = (width - budget.width - 12.dp.roundToPx()).coerceAtLeast(0)
+                val fitsBeside =
+                    scheduleMeasurable.minIntrinsicWidth(Constraints.Infinity) <= widthBeside &&
+                        textMeasurer.measure(
+                            text = scheduleText,
+                            style = scheduleStyle,
+                            constraints = Constraints.fixedWidth(widthBeside)
+                        ).lineCount <= 2
+                val schedule = scheduleMeasurable.measure(
+                    Constraints.fixedWidth(if (fitsBeside) widthBeside else width)
                 )
+                if (fitsBeside) {
+                    val height = maxOf(budget.height, schedule.height)
+                    layout(width, height) {
+                        budget.placeRelative(0, (height - budget.height) / 2)
+                        schedule.placeRelative(width - widthBeside, (height - schedule.height) / 2)
+                    }
+                } else {
+                    layout(width, budget.height + schedule.height) {
+                        budget.placeRelative(0, 0)
+                        schedule.placeRelative(0, budget.height)
+                    }
+                }
             }
         }
     }
