@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import com.flx_apps.digitaldetox.MainActivity
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.system_integration.TodaySummary
@@ -94,7 +95,7 @@ internal class TodayWidgetViews(
 
     private fun total(text: String) = RemoteViews(packageName, R.layout.widget_today_total).apply {
         setTextViewText(R.id.widget_today_screen_time, text)
-        bindCaption()
+        bindCaption(R.string.home_screenTime_today)
     }
 
     /** The stats stacked, with one line below: the comparison with a usual day, or the distance's. */
@@ -141,6 +142,7 @@ internal class TodayWidgetViews(
 
             bindStats(parts)
             if (vsUsualTile != null) setTextViewText(R.id.widget_today_vs_usual_value, vsUsualTile)
+            bindLabel(R.id.widget_today_vs_usual_label, R.string.widget_today_vsUsual_label)
             setViewVisibility(R.id.widget_today_vs_usual_group, visibleIf(vsUsualTile != null))
             bindLine(R.id.widget_today_vs_usual, vsUsualLine)
             val hasList = appCount > 0 || budgetLines.isNotEmpty() || comparisonLine != null
@@ -166,20 +168,31 @@ internal class TodayWidgetViews(
 
     private fun RemoteViews.bindStats(parts: Set<TodayWidgetPart>) {
         setTextViewText(R.id.widget_today_screen_time, screenTime)
-        bindCaption()
+        bindCaption(R.string.widget_today_screenTime)
         val showUnlocks = TodayWidgetPart.Unlocks in parts && unlocks != null
         if (showUnlocks) setTextViewText(R.id.widget_today_unlocks, unlocks)
+        bindLabel(R.id.widget_today_unlocks_label, R.string.usageStats_unlocks_short)
         setViewVisibility(R.id.widget_today_unlocks_group, visibleIf(showUnlocks))
         val showScrolled = TodayWidgetPart.Scrolled in parts
         if (showScrolled) setTextViewText(R.id.widget_today_scrolled, scrolled)
+        bindLabel(R.id.widget_today_scrolled_label, R.string.widget_today_scrolled)
         setViewVisibility(R.id.widget_today_scrolled_group, visibleIf(showScrolled))
     }
 
-    /** The label under the screen time, or in its place that DetoxDroid is off. */
-    private fun RemoteViews.bindCaption() {
+    /** The label [captionRes] under the screen time, or in its place that DetoxDroid is off. */
+    private fun RemoteViews.bindCaption(@StringRes captionRes: Int) {
+        bindLabel(R.id.widget_today_caption, captionRes)
+        bindLabel(R.id.widget_today_off, R.string.widget_today_off)
         setViewVisibility(R.id.widget_today_caption, visibleIf(detoxDroidRunning))
         setViewVisibility(R.id.widget_today_off, visibleIf(!detoxDroidRunning))
     }
+
+    /**
+     * Words a label in the app's language. The text in the layout is looked up by the launcher,
+     * which gets it in the phone's language even where another one is chosen for DetoxDroid.
+     */
+    private fun RemoteViews.bindLabel(@IdRes viewId: Int, @StringRes textRes: Int) =
+        setTextViewText(viewId, context.getString(textRes))
 
     /** Shows [text] in the view with [viewId], or hides it without any. */
     private fun RemoteViews.bindLine(@IdRes viewId: Int, text: String?) {
