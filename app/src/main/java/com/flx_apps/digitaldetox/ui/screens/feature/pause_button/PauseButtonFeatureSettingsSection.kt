@@ -2,6 +2,7 @@ package com.flx_apps.digitaldetox.ui.screens.feature.pause_button
 
 import android.os.Build
 import android.view.KeyEvent
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -27,11 +28,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -47,6 +50,7 @@ import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
 import com.flx_apps.digitaldetox.ui.screens.feature.AddQuickSettingsTile
 import com.flx_apps.digitaldetox.ui.widgets.SimpleListTile
 import com.flx_apps.digitaldetox.util.KeyEventUtil
+import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.NotificationHelper
 import com.flx_apps.digitaldetox.util.observeAsState
 
@@ -359,11 +363,23 @@ private fun PauseFromNotificationTile(viewModel: PauseButtonFeatureSettingsViewM
     val lifecycleEvent = LocalLifecycleOwner.current.lifecycle.observeAsState().value
     LaunchedEffect(lifecycleEvent) { readNotificationsEnabled() }
 
+    val activity = LocalActivity.current
+    fun shouldShowRationale() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+        activity, NotificationHelper.getNotificationPermission()
+    )
+    // true after a first denial, when the system still shows its dialog a second time
+    var rationaleBeforeRequest by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         readNotificationsEnabled()
-        if (isGranted) viewModel.openNotificationSettings()
+        if (isGranted) {
+            viewModel.openNotificationSettings()
+        } else if (!rationaleBeforeRequest && !shouldShowRationale()) {
+            // after a permanent denial the system turns the request down without a dialog, only
+            // the app's notification settings can still allow them
+            NavigationUtil.openAppNotificationSettings(context)
+        }
     }
 
     SimpleListTile(
@@ -381,6 +397,7 @@ private fun PauseFromNotificationTile(viewModel: PauseButtonFeatureSettingsViewM
             if (NotificationHelper.hasNotificationPermission(context)) {
                 viewModel.openNotificationSettings()
             } else {
+                rationaleBeforeRequest = shouldShowRationale()
                 permissionLauncher.launch(NotificationHelper.getNotificationPermission())
             }
         })
