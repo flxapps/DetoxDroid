@@ -160,7 +160,7 @@ class UsageStatsViewModel @Inject constructor(
                     load()
                 }
             } finally {
-                _uiState.update { it.copy(isRefreshing = false, hasLoaded = true) }
+                _uiState.update { it.copy(isRefreshing = false) }
             }
         }
     }
@@ -193,13 +193,20 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Loads the numbers of the current selection. Loads can overlap, so one whose selection has
+     * changed by the time it is done drops its numbers: the change started a load of its own.
+     */
     private suspend fun load() {
         val state = _uiState.value
         val today = LocalDate.now()
         when (state.timeFrame) {
-            TimeFrame.TODAY -> loadToday(today)
-            TimeFrame.CUSTOM -> loadRange(state.customStart, state.customEnd, computeDeltas = false)
+            TimeFrame.TODAY -> loadToday(state, today)
+            TimeFrame.CUSTOM -> loadRange(
+                state, state.customStart, state.customEnd, computeDeltas = false
+            )
             else -> loadRange(
+                state,
                 start = today.minusDays(state.timeFrame.days - 1L),
                 end = today,
                 computeDeltas = true
@@ -207,7 +214,7 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadToday(today: LocalDate) {
+    private suspend fun loadToday(state: UsageStatsUiState, today: LocalDate) {
         val zone = ZoneId.systemDefault()
         val startMs = today.startOfDayMillis(zone)
         val nowMs = System.currentTimeMillis()
@@ -263,7 +270,9 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
+            if (!it.hasSameSelection(state)) return@update it
             it.copy(
+                hasLoaded = true,
                 totalScreenTime = total,
                 totalDelta = if (yesterdayTotal > 0) total - yesterdayTotal else null,
                 topApps = buildTopApps(perApp),
@@ -290,7 +299,9 @@ class UsageStatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadRange(start: LocalDate, end: LocalDate, computeDeltas: Boolean) {
+    private suspend fun loadRange(
+        state: UsageStatsUiState, start: LocalDate, end: LocalDate, computeDeltas: Boolean
+    ) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now()
         val days = (end.toEpochDay() - start.toEpochDay() + 1).toInt().coerceAtLeast(1)
@@ -310,7 +321,7 @@ class UsageStatsViewModel @Inject constructor(
         }
         val total = byDay.sumOf { it.totalTimeMs }
 
-        val selectedDay = _uiState.value.selectedDay
+        val selectedDay = state.selectedDay
         val focusRows = if (selectedDay != null) rows.filter { it.date == selectedDay } else rows
         val allFocusRows =
             if (selectedDay != null) allRows.filter { it.date == selectedDay } else allRows
@@ -378,7 +389,9 @@ class UsageStatsViewModel @Inject constructor(
         )
 
         _uiState.update {
+            if (!it.hasSameSelection(state)) return@update it
             it.copy(
+                hasLoaded = true,
                 totalScreenTime = total,
                 totalDelta = totalDelta,
                 topApps = buildTopApps(perApp),

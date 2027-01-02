@@ -117,4 +117,9 @@ data class UsageStatsUiState(
     val countsWebsites: Boolean = false,
     /** The browsers the time on websites can be counted in, by name; null until known. */
     val readableBrowsers: List<String>? = null
-)
+) {
+    /** Whether [other] has the same period and the same day in it selected. */
+    fun hasSameSelection(other: UsageStatsUiState): Boolean =
+        timeFrame == other.timeFrame && customStart == other.customStart &&
+                customEnd == other.customEnd && selectedDay == other.selectedDay
+}
