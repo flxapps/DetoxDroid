@@ -31,8 +31,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,7 +66,10 @@ private val ReferenceMonday: LocalDate = LocalDate.of(2024, 1, 1)
 /** The hours the axis below the bars is labelled with. */
 private val AxisHours = listOf(0, 6, 12, 18, 24)
 
-private val DayLabelWidth = 40.dp
+/** The least room the day names get before the bars, and the gap they keep to them. */
+private val MinDayLabelWidth = 40.dp
+private val DayLabelGap = 6.dp
+
 private val BarHeight = 14.dp
 
 /** How far the mark for the current moment reaches past today's bar, above and below. */
@@ -93,6 +100,24 @@ internal fun activeMinutes(rules: Collection<FeatureScheduleRule>, day: DayOfWee
 internal fun orderedWeekDays(locale: Locale): List<DayOfWeek> {
     val firstDay = WeekFields.of(locale).firstDayOfWeek
     return (0L until 7L).map { firstDay.plus(it) }
+}
+
+/**
+ * How wide the widest day name of the week is in [style], at the font size the phone is set to.
+ * Measured in bold, which is how the days that stand out are written.
+ */
+@Composable
+internal fun widestDayName(
+    nameStyle: TextStyle, locale: Locale, style: androidx.compose.ui.text.TextStyle
+): Dp {
+    val textMeasurer = rememberTextMeasurer()
+    val boldStyle = style.copy(fontWeight = FontWeight.Bold)
+    val width = DayOfWeek.entries.maxOf { day ->
+        textMeasurer.measure(
+            text = day.getDisplayName(nameStyle, locale), style = boldStyle, maxLines = 1
+        ).size.width
+    }
+    return with(LocalDensity.current) { width.toDp() }
 }
 
 /** An hour of the day, 0 to 24, as a short label: "18", or "6 PM" where [is24Hour] is off. */
@@ -173,6 +198,9 @@ fun WeekScheduleOverview(
     val now = rememberCurrentMinute()
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val nowColor = MaterialTheme.colorScheme.onSurface
+    val dayLabelStyle = MaterialTheme.typography.labelMedium
+    val dayLabelWidth = (widestDayName(TextStyle.SHORT, locale, dayLabelStyle) + DayLabelGap)
+        .coerceAtLeast(MinDayLabelWidth)
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -192,14 +220,14 @@ fun WeekScheduleOverview(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = day.getDisplayName(TextStyle.SHORT, locale),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = dayLabelStyle,
                         fontWeight = if (isToday) FontWeight.Bold else null,
                         color = if (isToday) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.width(DayLabelWidth)
+                        modifier = Modifier.width(dayLabelWidth)
                     )
                     Canvas(
                         modifier = Modifier
@@ -245,7 +273,7 @@ fun WeekScheduleOverview(
             }
             HourAxis(
                 locale = locale,
-                modifier = Modifier.padding(start = DayLabelWidth, top = 4.dp)
+                modifier = Modifier.padding(start = dayLabelWidth, top = 4.dp)
             )
         }
     }

@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
@@ -201,19 +202,23 @@ private fun ScheduleRuleRow(
 private fun WeekDayLetters(days: List<DayOfWeek>, accent: Color, modifier: Modifier = Modifier) {
     val locale = Locale.getDefault()
     val shownDays = days.ifEmpty { DayOfWeek.entries }
+    val letterStyle = MaterialTheme.typography.labelLarge
+    // wider than usual where a large font would push the letters into each other
+    val letterWidth = (widestDayName(TextStyle.NARROW, locale, letterStyle) + 4.dp)
+        .coerceAtLeast(18.dp)
     Row(modifier = modifier) {
         orderedWeekDays(locale).forEach { day ->
             val included = day in shownDays
             Text(
                 text = day.getDisplayName(TextStyle.NARROW, locale),
-                style = MaterialTheme.typography.labelLarge,
+                style = letterStyle,
                 fontWeight = if (included) FontWeight.Bold else FontWeight.Normal,
                 color = if (included) {
                     accent
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 },
-                modifier = Modifier.width(18.dp)
+                modifier = Modifier.width(letterWidth)
             )
         }
     }
