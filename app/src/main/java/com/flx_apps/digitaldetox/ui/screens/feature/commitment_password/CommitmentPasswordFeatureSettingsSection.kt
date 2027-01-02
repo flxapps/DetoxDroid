@@ -343,6 +343,7 @@ private fun UnlockToDisableDialog(
         passphrase = viewModel.passwordInput.collectAsState().value,
         onPassphraseChange = { viewModel.onPasswordInputChanged(it) },
         wrongPassphrase = viewModel.wrongPassphrase.collectAsState().value,
+        verifying = viewModel.verifying.collectAsState().value,
         onConfirm = { viewModel.verifyAndDisable(onFeatureStateChanged) },
         onDismiss = { viewModel.dismissDialog() }
     )

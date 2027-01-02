@@ -44,6 +44,9 @@ class CommitmentPasswordViewModel @Inject constructor(
     private val _wrongPassphrase = MutableStateFlow(false)
     val wrongPassphrase: StateFlow<Boolean> = _wrongPassphrase
 
+    private val _verifying = MutableStateFlow(false)
+    val verifying: StateFlow<Boolean> = _verifying
+
     private val _isRecoveryInProgress = MutableStateFlow(false)
     val isRecoveryInProgress: StateFlow<Boolean> = _isRecoveryInProgress
 
@@ -222,10 +225,14 @@ class CommitmentPasswordViewModel @Inject constructor(
     }
 
     fun verifyAndDisable(onDisabled: () -> Unit) {
+        // one check at a time: each one that fails uses up a try
+        if (_verifying.value) return
+        _verifying.value = true
         viewModelScope.launch {
             val isValid = withContext(Dispatchers.Default) {
                 CommitmentPasswordFeature.verifyPassword(context, _passwordInput.value)
             }
+            _verifying.value = false
             if (isValid) {
                 CommitmentPasswordFeature.clearPasswordData(context)
                 CommitmentPasswordFeature.lockSession()
