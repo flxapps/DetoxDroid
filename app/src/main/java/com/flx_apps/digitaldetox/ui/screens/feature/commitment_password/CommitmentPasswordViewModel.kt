@@ -197,6 +197,8 @@ class CommitmentPasswordViewModel @Inject constructor(
     fun completeRecovery() {
         viewModelScope.launch {
             if (CommitmentPasswordFeature.completeRecovery(context)) {
+                // with the recovery used up, its dialog would offer to start another one meanwhile
+                _showDialog.value = CommitmentPasswordDialog.NONE
                 CommitmentPasswordFeature.updateActivationState(false, dispatchLifecycle = true)
                 val password = CommitmentPasswordFeature.generatePassphrase()
                 _generatedPassword.value = password
