@@ -24,12 +24,13 @@ download_file() {
     url="$1"
     output="$2"
     if command -v curl >/dev/null 2>&1; then
-        curl -fL --retry 3 -o "$output" "$url"
+        curl -fL --retry 3 -o "$output.part" "$url"
     elif command -v wget >/dev/null 2>&1; then
-        wget -O "$output" "$url"
+        wget -O "$output.part" "$url"
     else
         fail "Neither curl nor wget is installed. Please install one of them and retry."
     fi
+    mv "$output.part" "$output"
 }
 
 if [ ! -f "platform-tools/adb" ]; then
@@ -69,7 +70,8 @@ platform-tools/adb install -r -t "$APK_FILE"
 
 echo "Granting Permissions"
 platform-tools/adb shell pm grant com.flx_apps.digitaldetox android.permission.WRITE_SECURE_SETTINGS
-platform-tools/adb shell "dpm set-device-owner com.flx_apps.digitaldetox/.system_integration.DetoxDroidDeviceAdminReceiver"
+platform-tools/adb shell "dpm set-device-owner com.flx_apps.digitaldetox/.system_integration.DetoxDroidDeviceAdminReceiver" \
+    || echo "Device owner was not set: it is set already, or the phone still has an account. Continuing without it."
 
 echo "Starting App"
 platform-tools/adb shell monkey -p com.flx_apps.digitaldetox 1
