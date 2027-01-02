@@ -200,6 +200,20 @@ class UsageStatsRepository @Inject constructor(
             )
         }
         dao.upsertAll(rows)
+
+        // a log that has already lost the start of the day must not lower what was saved
+        val saved = deviceStatsDao.getRange(last, last).firstOrNull()
+        if (saved != null && (events.unlockCount < saved.unlockCount ||
+                    events.hourBuckets.sum() < saved.launchHourBuckets.sum())
+        ) return
+        deviceStatsDao.upsert(
+            DailyDeviceStats(
+                date = last,
+                unlockCount = events.unlockCount,
+                unlockHourBuckets = events.unlockHourBuckets,
+                launchHourBuckets = events.hourBuckets
+            )
+        )
     }
 
     private suspend fun snapshotGrayscaleToday() {
