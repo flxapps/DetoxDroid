@@ -706,11 +706,76 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
     // the same key as the tap detection below, which holds on to this state
     var selectedIndex by remember(categoryDistribution) { mutableIntStateOf(-1) }
 
+    val density = LocalDensity.current
+    val totalText = formatDurationMsCompact(context, totalMs)
+
+    /** The legend's lines, each at most [maxWidth] wide. */
+    fun legendLayouts(maxWidth: Float): List<TextLayoutResult> = entries.map { entry ->
+        val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
+        // a long name gives way, never the number behind it
+        generateSequence(entry.key.length) { it - 1 }.takeWhile { it > 0 }.map { length ->
+            val name = if (length == entry.key.length) entry.key else entry.key.take(length).trimEnd() + "\u2026"
+            textMeasurer.measure(
+                context.getString(R.string.chart_percent, name, pct), style = labelStyle, maxLines = 1
+            )
+        }.run { firstOrNull { it.size.width <= maxWidth } ?: last() }
+    }
+
+    /** Where the ring and the legend go on a canvas of [width] and [height]; drawing and taps share it. */
+    fun donutLayout(width: Float, height: Float): DonutLayout = with(density) {
+        // the hole is at least as wide as the total in it
+        val minHoleRadius = textMeasurer.measure(totalText, style = labelStyle).size.width / 2f + 4.dp.toPx()
+        val lineGap = DONUT_LEGEND_LINE_GAP.toPx()
+        fun legendHeight(legend: List<TextLayoutResult>) =
+            legend.sumOf { it.size.height } + (legend.size - 1) * lineGap
+
+        fun holeRadius(radius: Float) =
+            minHoleRadius.coerceIn(radius * DONUT_HOLE_FRACTION, radius * DONUT_MAX_HOLE_FRACTION)
+
+        val besideRadius = width * DONUT_RADIUS_FRACTION
+        val besideX = width * DONUT_LEGEND_X_FRACTION
+        if (fontScale > 1f) {
+            val bulletWidth = 16.dp.toPx()
+            val legend = legendLayouts(width - bulletWidth)
+            val legendWidth = legend.maxOf { it.size.width }
+            val ringGap = 12.dp.toPx()
+            val radius = ((height - legendHeight(legend) - ringGap) / 2f)
+                .coerceAtMost(width * DONUT_STACKED_RADIUS_FRACTION)
+            val fitsBeside = legendWidth <= width - besideX &&
+                minHoleRadius <= besideRadius * DONUT_MAX_HOLE_FRACTION
+            // a large font leaves too little room beside the ring, so the legend goes below it
+            if (!fitsBeside && minHoleRadius <= radius * DONUT_MAX_HOLE_FRACTION) {
+                val top = (height - radius * 2 - ringGap - legendHeight(legend)) / 2f
+                return@with DonutLayout(
+                    center = Offset(width / 2f, top + radius),
+                    radius = radius,
+                    holeRadius = holeRadius(radius),
+                    legend = legend,
+                    legendTopLeft = Offset(
+                        (width - bulletWidth - legendWidth) / 2f + bulletWidth,
+                        top + radius * 2 + ringGap
+                    )
+                )
+            }
+        }
+        // legend, vertically centered next to the donut
+        val legend = legendLayouts(width - besideX)
+        DonutLayout(
+            center = Offset(width * DONUT_CENTER_X_FRACTION, height / 2f),
+            radius = besideRadius,
+            holeRadius = holeRadius(besideRadius),
+            legend = legend,
+            legendTopLeft = Offset(
+                besideX, ((height - legendHeight(legend)) / 2f).coerceAtLeast(8f)
+            )
+        )
+    }
+
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            // the legend has up to eight lines, which grow with the font
-            .height(220.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+            // the legend has up to eight lines, which grow with the font as the card does
+            .fillMaxHeight()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .spokenChart(entries.map { entry ->
                 val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
@@ -720,16 +785,14 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
                     formatDurationMsCompact(context, entry.value)
                 )
             })
-            .pointerInput(categoryDistribution) {
+            .pointerInput(categoryDistribution, density) {
                 detectTapGestures { tapOffset ->
-                    val centerX = size.width * DONUT_CENTER_X_FRACTION
-                    val centerY = size.height / 2f
-                    val radius = size.width * DONUT_RADIUS_FRACTION
-                    val dx = tapOffset.x - centerX
-                    val dy = tapOffset.y - centerY
+                    val donut = donutLayout(size.width.toFloat(), size.height.toFloat())
+                    val dx = tapOffset.x - donut.center.x
+                    val dy = tapOffset.y - donut.center.y
                     val distance = sqrt(dx * dx + dy * dy)
 
-                    if (distance > radius || distance < radius * DONUT_HOLE_FRACTION) {
+                    if (distance > donut.radius || distance < donut.holeRadius) {
                         selectedIndex = -1
                         return@detectTapGestures
                     }
@@ -750,9 +813,10 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
                 }
             }
     ) {
-        val centerX = size.width * DONUT_CENTER_X_FRACTION
-        val centerY = size.height / 2f
-        val radius = size.width * DONUT_RADIUS_FRACTION
+        val donut = donutLayout(size.width, size.height)
+        val centerX = donut.center.x
+        val centerY = donut.center.y
+        val radius = donut.radius
         var startAngle = -90f
 
         for ((index, entry) in entries.withIndex()) {
@@ -770,13 +834,11 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
 
         drawCircle(
             color = surfaceColor,
-            radius = radius * DONUT_HOLE_FRACTION,
-            center = Offset(centerX, centerY)
+            radius = donut.holeRadius,
+            center = donut.center
         )
 
-        val totalLayout = textMeasurer.measure(
-            formatDurationMsCompact(context, totalMs), style = labelStyle
-        )
+        val totalLayout = textMeasurer.measure(totalText, style = labelStyle)
         drawText(
             totalLayout,
             topLeft = Offset(
@@ -784,28 +846,15 @@ fun CategoryDonutChart(categoryDistribution: Map<String, Long>) {
             )
         )
 
-        // legend, vertically centered next to the donut
-        val legendX = size.width * DONUT_LEGEND_X_FRACTION
-        val legendLayouts = entries.map { entry ->
-            val pct = (entry.value.toFloat() / totalMs.toFloat() * 100).toInt()
-            // a long name gives way, never the number behind it
-            generateSequence(entry.key.length) { it - 1 }.takeWhile { it > 0 }.map { length ->
-                val name = if (length == entry.key.length) entry.key else entry.key.take(length).trimEnd() + "\u2026"
-                textMeasurer.measure(
-                    context.getString(R.string.chart_percent, name, pct), style = labelStyle, maxLines = 1
-                )
-            }.run { firstOrNull { it.size.width <= size.width - legendX } ?: last() }
-        }
-        val totalLegendHeight = legendLayouts.sumOf { it.size.height } +
-            (legendLayouts.size - 1) * 6.dp.toPx().toInt()
-        var legendY = (centerY - totalLegendHeight / 2f).coerceAtLeast(8f)
+        val legendX = donut.legendTopLeft.x
+        var legendY = donut.legendTopLeft.y
         for (i in entries.indices) {
             drawCircle(
                 colors[i], radius = 4.dp.toPx(),
                 center = Offset(legendX - 12.dp.toPx(), legendY + 5.dp.toPx())
             )
-            drawText(legendLayouts[i], topLeft = Offset(legendX, legendY))
-            legendY += legendLayouts[i].size.height.toFloat() + 6.dp.toPx()
+            drawText(donut.legend[i], topLeft = Offset(legendX, legendY))
+            legendY += donut.legend[i].size.height + DONUT_LEGEND_LINE_GAP.toPx()
         }
 
         if (selectedIndex >= 0) {
@@ -826,6 +875,18 @@ private const val DONUT_CENTER_X_FRACTION = 0.26f
 private const val DONUT_RADIUS_FRACTION = 0.25f
 private const val DONUT_LEGEND_X_FRACTION = 0.59f
 private const val DONUT_HOLE_FRACTION = 0.55f
+private const val DONUT_MAX_HOLE_FRACTION = 0.8f
+private const val DONUT_STACKED_RADIUS_FRACTION = 0.35f
+private val DONUT_LEGEND_LINE_GAP = 6.dp
+
+/** Where the category ring and its [legend] are on the canvas. */
+private class DonutLayout(
+    val center: Offset,
+    val radius: Float,
+    val holeRadius: Float,
+    val legend: List<TextLayoutResult>,
+    val legendTopLeft: Offset
+)
 
 @Composable
 fun ScrollIntensityChart(topApps: List<AppUsageStat>) {
