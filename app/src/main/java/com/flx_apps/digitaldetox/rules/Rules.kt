@@ -400,7 +400,9 @@ object Rules {
         if (active == lastActiveGroupIds && windows == lastBudgetWindows) return false
         lastActiveGroupIds = active
         lastBudgetWindows = windows
-        if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
+        // during a pause as well: a feature exempt from it still runs, and resuming leaves it alone.
+        // The ones the pause suspends are left out further down
+        if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Inactive) {
             reevaluateForeground()
             onMain { DisableAppsFeature.onLocksChanged(DetoxDroidApplication.appContext) }
         }
